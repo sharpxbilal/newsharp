@@ -15856,17 +15856,15 @@ function ESP.CreateNameLabel()
     if txt.SetJustification then txt:SetJustification(1) end  -- center
     ESP.SetFont(txt, 5)   -- very small: half of 9, stays inside bar
     ESP.SetTextColor(txt, ESPMKC(1.0, 1.0, 1.0, 1.0))  -- WHITE (SHARPSHOOTER)
-    -- NO shadow, NO stroke/outline at all
+    -- thin black stroke/outline
     pcall(function()
-      if txt.SetShadowOffset then txt:SetShadowOffset({X=0,Y=0}) end
-      if txt.SetShadowColorAndOpacity then txt:SetShadowColorAndOpacity({R=0,G=0,B=0,A=0}) end
-      -- Remove UMG outline (stroke)
+      if txt.SetShadowOffset then txt:SetShadowOffset({X=1,Y=1}) end
+      if txt.SetShadowColorAndOpacity then txt:SetShadowColorAndOpacity({R=0,G=0,B=0,A=0.9}) end
       if txt.SetOutlineSettings then
-        pcall(function() txt:SetOutlineSettings({OutlineSize=0, bSeparateFillAlpha=false, OutlineColor={R=0,G=0,B=0,A=0}}) end)
+        pcall(function() txt:SetOutlineSettings({OutlineSize=1, bSeparateFillAlpha=false, OutlineColor={R=0,G=0,B=0,A=1}}) end)
       end
-      -- Fallback stroke removal
       if txt.Font then
-        pcall(function() txt.Font.OutlineSettings = {OutlineSize=0} end)
+        pcall(function() txt.Font.OutlineSettings = {OutlineSize=1, OutlineColor={R=0,G=0,B=0,A=1}} end)
       end
     end)
     slot = canvas:AddChildToCanvas(txt)
