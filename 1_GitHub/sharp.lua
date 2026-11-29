@@ -14504,110 +14504,128 @@ ESP.Skeletons  = {} -- bone lines: key -> {array of {Widget,Slot} per bone pair}
 ESP.Meters     = {} -- head meter (above box top): key -> {bg, fill} each {Widget,Slot}
 -- ============================================================
 -- ============================================================
--- ENEMY COUNTER — SHARPSHOOTER EXACT
--- Hacks.h: DrawEnemyCount(Color(255,175,20),
---   Vec2(screenW/2 - screenH/9, screenH/14.2),
---   Vec2(screenW/2 + screenH/9, screenH/9.3))
--- ESPView.java: TRANSPARENT→Color→TRANSPARENT gradient (sine bell)
--- Text: playerCount+botCount (total), BLACK, size=screenH/35
---       position: screenW/2, screenH/10
--- Colors: enemies=Color(255,175,20) orange, clear=Color(91,255,79) green
+-- ENEMY COUNTER — REFERENCE EXACT PORT
+-- reference.lua: 50-layer concentric gradient, purple background
+-- Player: RED text (left), Bot: GREEN text (right)
+-- Width=260, Height=25, centered via Alignment(0.5,0)
 -- ============================================================
 local RedBoxOverlay = {
-  bActive        = false,
-  MainContainer  = nil,
-  WidgetSlot     = nil,
-  TextBlockCount = nil,   -- single total count or "CLEAR"
-  _CachedCount   = -2,
-  _CachedIsEnemy = nil,
-  _CachedPosVec  = nil,
-  _CachedSizeVec = nil,
-  _GradLayers    = {},    -- gradient Border strips
-  Width          = 240,
-  Height         = 40,
-  BoxX           = 0,
-  BoxY           = 76,
+  bActive         = false,
+  MainContainer   = nil,
+  WidgetSlot      = nil,
+  TextBlockPlayer = nil,
+  TextBlockBot    = nil,
+  Width           = 260,
+  Height          = 25,
+  OffsetY         = 10,
+  PlayerCount     = 0,
+  BotCount        = 0,
+  FontSize        = 14,
+  TextScaleValue  = 1.0,
+  NumLayers       = 50,
+  Red             = 0.7,
+  Green           = 0.3,
+  Blue            = 1.0,
+  LayerAlpha      = 0.06,
+  _CachedTextPlayer = "",
+  _CachedTextBot    = "",
+  _CachedPosVec     = nil,
 }
-local RBO_N = 14  -- gradient strip count (more = smoother)
-
-local function RBO_Alpha(i, N)
-  -- sine bell: 0 at edges, 1.0 at center
-  return math.sin(math.pi * i / (N - 1))
-end
 
 function RedBoxOverlay.Create()
   if RedBoxOverlay.MainContainer and ESPValid(RedBoxOverlay.MainContainer) then return true end
   local ParentCanvas = ESP.GetCanvas()
   if not ESPValid(ParentCanvas) then return false end
+
   local FLC = import("LinearColor") or _G.FLinearColor
   local FV2 = import("Vector2D")    or _G.FVector2D
-  local FA  = import("Anchors")     or import("/Script/SlateCore.Anchors")
   local FSC = import("SlateColor")  or import("/Script/SlateCore.SlateColor")
+  local FA  = import("Anchors")     or import("/Script/SlateCore.Anchors")
 
-  -- Compute SHARPSHOOTER-exact dimensions from ViewH
-  local vH = (ESP.ViewH and ESP.ViewH > 100) and ESP.ViewH or 1080.0
-  local vW = (ESP.ViewW and ESP.ViewW > 100) and ESP.ViewW or 1920.0
-  local boxW    = vH * (2.0 / 9.0)                   -- =240 at 1080p
-  local boxH    = vH * (1.0/9.3 - 1.0/14.2)          -- =~40 at 1080p
-  local boxX    = vW * 0.5 - boxW * 0.5              -- centered
-  local boxY    = vH / 14.2                           -- =~76 at 1080p
-  -- Text center: (screenW/2, screenH/10) → relative to box top-left
-  local textRelX = boxW * 0.5                         -- center of box
-  local textRelY = vH / 10.0 - boxY                  -- =~32 at 1080p
-  local fontSize = math.max(14, math.floor(vH / 35)) -- =~31 at 1080p
-  local stripW   = boxW / RBO_N
+  local color      = FLC(RedBoxOverlay.Red, RedBoxOverlay.Green, RedBoxOverlay.Blue, RedBoxOverlay.LayerAlpha)
+  local numLayers  = RedBoxOverlay.NumLayers
+  local totalWidth = RedBoxOverlay.Width
 
   local Container
   pcall(function() Container = CGame:NewObjectFromPath("/Script/UMG.CanvasPanel", ParentCanvas) end)
   if not ESPValid(Container) then return false end
 
-  -- Gradient strips: TRANSPARENT → orange → TRANSPARENT (sine bell)
-  RedBoxOverlay._GradLayers = {}
-  for i = 0, RBO_N - 1 do
-    local strip
-    pcall(function() strip = CGame:NewObjectFromPath("/Script/UMG.Border", Container) end)
-    if ESPValid(strip) then
-      local alpha = RBO_Alpha(i, RBO_N)
-      -- Default: orange  Color(255,175,20) → linear R=1 G=0.686 B=0.078
+  -- 50 concentric layers: small→large, centered → gradient brighter at center
+  for i = 1, numLayers do
+    local progress   = (i / numLayers) ^ 1.15
+    local layerWidth = progress * totalWidth
+    local layerX     = (totalWidth - layerWidth) / 2.0
+    local border
+    pcall(function() border = CGame:NewObjectFromPath("/Script/UMG.Border", Container) end)
+    if ESPValid(border) then
       pcall(function()
-        strip:SetBrushColor(FLC(1.0, 0.686, 0.078, alpha))
-        strip:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
+        border:SetBrushColor(color)
+        border:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
       end)
-      local sl = Container:AddChildToCanvas(strip)
-      if sl then pcall(function()
-        sl:SetPosition(FV2(i * stripW, 0))
-        sl:SetSize(FV2(stripW + 0.6, boxH))  -- +0.6 to close gaps
-        sl:SetZOrder(0)
+      local slot = Container:AddChildToCanvas(border)
+      if slot then pcall(function()
+        slot:SetPosition(FV2(layerX, 0))
+        slot:SetSize(FV2(layerWidth, RedBoxOverlay.Height))
       end) end
-      table.insert(RedBoxOverlay._GradLayers, strip)
     end
   end
 
-  -- Total count / CLEAR text — BLACK, centered
-  local txt
-  pcall(function() txt = CGame:NewObjectFromPath("/Script/UMG.TextBlock", Container) end)
-  if ESPValid(txt) then
+  -- Player text — RED, left side
+  local txtPlayer
+  pcall(function() txtPlayer = CGame:NewObjectFromPath("/Script/UMG.TextBlock", Container) end)
+  if ESPValid(txtPlayer) then
     pcall(function()
-      txt:SetText("0")
-      local blackCol = FLC(0.0, 0.0, 0.0, 1.0)
-      if FSC then txt:SetColorAndOpacity(FSC(blackCol))
-      else txt:SetColorAndOpacity(blackCol) end
-      if txt.Font then
-        local f = txt.Font
-        f.Size = fontSize
-        pcall(function() f.TypefaceFontName = "Bold" end)
-        txt.Font = f
+      local strP = string.format("Player: %d", RedBoxOverlay.PlayerCount)
+      txtPlayer:SetText(strP)
+      RedBoxOverlay._CachedTextPlayer = strP
+      local redCol = FLC(1.0, 0.0, 0.0, 1.0)
+      if FSC then txtPlayer:SetColorAndOpacity(FSC(redCol)) else txtPlayer:SetColorAndOpacity(redCol) end
+      if txtPlayer.Font then
+        local f = txtPlayer.Font
+        f.Size = RedBoxOverlay.FontSize
+        txtPlayer.Font = f
       end
-      txt:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
+      txtPlayer:SetRenderScale(FV2(RedBoxOverlay.TextScaleValue, RedBoxOverlay.TextScaleValue))
+      txtPlayer:SetRenderTransformPivot(FV2(0.5, 0.5))
+      txtPlayer:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
     end)
-    local sl = Container:AddChildToCanvas(txt)
+    local sl = Container:AddChildToCanvas(txtPlayer)
     if sl then pcall(function()
       sl:SetAutoSize(true)
       sl:SetAlignment(FV2(0.5, 0.5))
-      sl:SetPosition(FV2(textRelX, textRelY))
+      sl:SetPosition(FV2(totalWidth * 0.35, RedBoxOverlay.Height * 0.5))
       sl:SetZOrder(1000)
     end) end
-    RedBoxOverlay.TextBlockCount = txt
+    RedBoxOverlay.TextBlockPlayer = txtPlayer
+  end
+
+  -- Bot text — GREEN, right side
+  local txtBot
+  pcall(function() txtBot = CGame:NewObjectFromPath("/Script/UMG.TextBlock", Container) end)
+  if ESPValid(txtBot) then
+    pcall(function()
+      local strB = string.format("Bot: %d", RedBoxOverlay.BotCount)
+      txtBot:SetText(strB)
+      RedBoxOverlay._CachedTextBot = strB
+      local greenCol = FLC(0.0, 1.0, 0.0, 1.0)
+      if FSC then txtBot:SetColorAndOpacity(FSC(greenCol)) else txtBot:SetColorAndOpacity(greenCol) end
+      if txtBot.Font then
+        local f = txtBot.Font
+        f.Size = RedBoxOverlay.FontSize
+        txtBot.Font = f
+      end
+      txtBot:SetRenderScale(FV2(RedBoxOverlay.TextScaleValue, RedBoxOverlay.TextScaleValue))
+      txtBot:SetRenderTransformPivot(FV2(0.5, 0.5))
+      txtBot:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
+    end)
+    local sl = Container:AddChildToCanvas(txtBot)
+    if sl then pcall(function()
+      sl:SetAutoSize(true)
+      sl:SetAlignment(FV2(0.5, 0.5))
+      sl:SetPosition(FV2(totalWidth * 0.65, RedBoxOverlay.Height * 0.5))
+      sl:SetZOrder(1000)
+    end) end
+    RedBoxOverlay.TextBlockBot = txtBot
   end
 
   local MainSlot
@@ -14618,70 +14636,54 @@ function RedBoxOverlay.Create()
   pcall(function()
     MainSlot:SetAutoSize(false)
     MainSlot:SetZOrder(999)
-    if FA then MainSlot:SetAnchors(FA(0,0,0,0)) end
-    MainSlot:SetAlignment(FV2(0,0))
-    MainSlot:SetSize(FV2(boxW, boxH))
+    -- Alignment (0.5, 0.0): X position = widget center → auto-centers horizontally
+    MainSlot:SetAlignment(FV2(0.5, 0.0))
+    MainSlot:SetSize(FV2(RedBoxOverlay.Width, RedBoxOverlay.Height))
   end)
-  -- Store computed box dimensions for UpdatePosition
-  RedBoxOverlay.Width  = boxW
-  RedBoxOverlay.Height = boxH
-  RedBoxOverlay.BoxX   = boxX
-  RedBoxOverlay.BoxY   = boxY
   RedBoxOverlay.UpdatePosition()
   return true
 end
 
 function RedBoxOverlay.SetCounts(players, bots)
-  local total   = (players or 0) + (bots or 0)
-  local isEnemy = (total > 0)
-  if RedBoxOverlay._CachedCount == total then return end
-  RedBoxOverlay._CachedCount   = total
-  RedBoxOverlay._CachedIsEnemy = isEnemy
-  local FLC = import("LinearColor") or _G.FLinearColor
-  pcall(function()
-    -- Update text: total number or "CLEAR"
-    if ESPValid(RedBoxOverlay.TextBlockCount) then
-      if isEnemy then
-        RedBoxOverlay.TextBlockCount:SetText(tostring(total))
-      else
-        RedBoxOverlay.TextBlockCount:SetText("CLEAR")
+  local p = players or 0
+  local b = bots    or 0
+  if RedBoxOverlay.PlayerCount == p and RedBoxOverlay.BotCount == b then return end
+  RedBoxOverlay.PlayerCount = p
+  RedBoxOverlay.BotCount    = b
+  if ESPValid(RedBoxOverlay.TextBlockPlayer) then
+    pcall(function()
+      local strP = string.format("Player: %d", p)
+      if RedBoxOverlay._CachedTextPlayer ~= strP then
+        RedBoxOverlay.TextBlockPlayer:SetText(strP)
+        RedBoxOverlay._CachedTextPlayer = strP
       end
-    end
-    -- Recolor gradient strips
-    for i, strip in ipairs(RedBoxOverlay._GradLayers) do
-      if ESPValid(strip) then
-        local alpha = RBO_Alpha(i - 1, RBO_N)
-        if isEnemy then
-          -- orange: Color(255,175,20) → R=1 G=0.686 B=0.078
-          strip:SetBrushColor(FLC(1.0, 0.686, 0.078, alpha))
-        else
-          -- green: Color(91,255,79) → R=0.357 G=1.0 B=0.310
-          strip:SetBrushColor(FLC(0.357, 1.0, 0.310, alpha))
-        end
+    end)
+  end
+  if ESPValid(RedBoxOverlay.TextBlockBot) then
+    pcall(function()
+      local strB = string.format("Bot: %d", b)
+      if RedBoxOverlay._CachedTextBot ~= strB then
+        RedBoxOverlay.TextBlockBot:SetText(strB)
+        RedBoxOverlay._CachedTextBot = strB
       end
-    end
-  end)
+    end)
+  end
 end
 
 function RedBoxOverlay.UpdatePosition()
   local Slot = RedBoxOverlay.WidgetSlot
   if not Slot or not ESPValid(Slot) then return end
-  local bX = RedBoxOverlay.BoxX   or 0
-  local bY = RedBoxOverlay.BoxY   or 76
-  local bW = RedBoxOverlay.Width  or 240
-  local bH = RedBoxOverlay.Height or 40
-  if not RedBoxOverlay._CachedPosVec then
-    RedBoxOverlay._CachedPosVec  = ESPV2(bX, bY)
-    RedBoxOverlay._CachedSizeVec = ESPV2(bW, bH)
-  else
-    RedBoxOverlay._CachedPosVec.X  = bX
-    RedBoxOverlay._CachedPosVec.Y  = bY
-    RedBoxOverlay._CachedSizeVec.X = bW
-    RedBoxOverlay._CachedSizeVec.Y = bH
-  end
+  -- Screen center X: Alignment(0.5,0) makes this the widget center → auto-centers
+  local cX = (ESP.ViewW and ESP.ViewW > 100) and (ESP.ViewW * 0.5) or 960.0
+  local cY = RedBoxOverlay.OffsetY or 10
   pcall(function()
+    if not RedBoxOverlay._CachedPosVec then
+      RedBoxOverlay._CachedPosVec = ESPV2(cX, cY)
+    else
+      RedBoxOverlay._CachedPosVec.X = cX
+      RedBoxOverlay._CachedPosVec.Y = cY
+    end
     Slot:SetPosition(RedBoxOverlay._CachedPosVec)
-    Slot:SetSize(RedBoxOverlay._CachedSizeVec)
   end)
 end
 
@@ -14699,14 +14701,11 @@ function RedBoxOverlay.Stop()
   if ESPValid(RedBoxOverlay.MainContainer) then
     pcall(function() RedBoxOverlay.MainContainer:RemoveFromParent() RedBoxOverlay.MainContainer:ConditionalBeginDestroy() end)
   end
-  RedBoxOverlay.MainContainer  = nil
-  RedBoxOverlay.WidgetSlot     = nil
-  RedBoxOverlay.TextBlockCount = nil
-  RedBoxOverlay._GradLayers    = {}
-  RedBoxOverlay._CachedCount   = -2
-  RedBoxOverlay._CachedIsEnemy = nil
-  RedBoxOverlay._CachedPosVec  = nil
-  RedBoxOverlay._CachedSizeVec = nil
+  RedBoxOverlay.MainContainer   = nil
+  RedBoxOverlay.WidgetSlot      = nil
+  RedBoxOverlay.TextBlockPlayer = nil
+  RedBoxOverlay.TextBlockBot    = nil
+  RedBoxOverlay._CachedPosVec   = nil
 end
 
 -- SnapLine source-exact
