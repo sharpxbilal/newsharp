@@ -14505,26 +14505,24 @@ ESP.Meters     = {} -- head meter (above box top): key -> {bg, fill} each {Widge
 -- ============================================================
 -- ============================================================
 -- ENEMY COUNTER — REFERENCE EXACT PORT
--- reference.lua: 50-layer concentric gradient, purple background
--- Player: RED text (left), Bot: GREEN text (right)
--- Width=182 (30% smaller), Height=25, centered via Alignment(0.5,0)
--- Single total count (players+bots), 20% from top
+-- Golden background (#f6af15), 8% from top, Width=173
+-- total>0 → BLACK number | total=0 → GREEN "CLEAR"
 -- ============================================================
 local RedBoxOverlay = {
   bActive        = false,
   MainContainer  = nil,
   WidgetSlot     = nil,
-  TextBlockCount = nil,   -- single total number
-  Width          = 182,   -- 260 * 0.70 = 182
+  TextBlockCount = nil,
+  Width          = 173,   -- 182 * 0.95 = 173
   Height         = 25,
   PlayerCount    = 0,
   BotCount       = 0,
   FontSize       = 14,
   TextScaleValue = 1.0,
   NumLayers      = 50,
-  Red            = 0.7,
-  Green          = 0.3,
-  Blue           = 1.0,
+  Red            = 0.965, -- #f6af15 golden (246/255)
+  Green          = 0.686, -- (175/255)
+  Blue           = 0.082, -- (21/255)
   LayerAlpha     = 0.06,
   _CachedCount   = -1,
   _CachedPosVec  = nil,
@@ -14577,8 +14575,8 @@ function RedBoxOverlay.Create()
       local strT  = tostring(total)
       txtCount:SetText(strT)
       RedBoxOverlay._CachedCount = total
-      local whiteCol = FLC(1.0, 1.0, 1.0, 1.0)
-      if FSC then txtCount:SetColorAndOpacity(FSC(whiteCol)) else txtCount:SetColorAndOpacity(whiteCol) end
+      local blackCol = FLC(0.0, 0.0, 0.0, 1.0)
+      if FSC then txtCount:SetColorAndOpacity(FSC(blackCol)) else txtCount:SetColorAndOpacity(blackCol) end
       if txtCount.Font then
         local f = txtCount.Font
         f.Size = RedBoxOverlay.FontSize
@@ -14624,7 +14622,21 @@ function RedBoxOverlay.SetCounts(players, bots)
   if ESPValid(RedBoxOverlay.TextBlockCount) then
     pcall(function()
       if RedBoxOverlay._CachedCount ~= total then
-        RedBoxOverlay.TextBlockCount:SetText(tostring(total))
+        local FLC = import("LinearColor") or _G.FLinearColor
+        local FSC = import("SlateColor")  or import("/Script/SlateCore.SlateColor")
+        if total == 0 then
+          -- CLEAR state: green text
+          RedBoxOverlay.TextBlockCount:SetText("CLEAR")
+          local greenCol = FLC(0.0, 0.8, 0.1, 1.0)
+          if FSC then RedBoxOverlay.TextBlockCount:SetColorAndOpacity(FSC(greenCol))
+          else RedBoxOverlay.TextBlockCount:SetColorAndOpacity(greenCol) end
+        else
+          -- Enemy count: black text
+          RedBoxOverlay.TextBlockCount:SetText(tostring(total))
+          local blackCol = FLC(0.0, 0.0, 0.0, 1.0)
+          if FSC then RedBoxOverlay.TextBlockCount:SetColorAndOpacity(FSC(blackCol))
+          else RedBoxOverlay.TextBlockCount:SetColorAndOpacity(blackCol) end
+        end
         RedBoxOverlay._CachedCount = total
       end
     end)
@@ -14665,8 +14677,8 @@ function RedBoxOverlay.UpdatePosition()
   if pxW <= 200 then pxW = 1920 * scl end
   if pxH <= 100 then pxH = 1080 * scl end
   local cX = (pxW / 2.0) * (ESP.ScaleX or 1.0) + (ESP.OffsetX or 0)
-  -- 20% from top of screen in canvas coordinates
-  local cY = (pxH * 0.20) * (ESP.ScaleY or 1.0) + (ESP.OffsetY or 0)
+  -- 8% from top of screen in canvas coordinates (20% - 12% upar)
+  local cY = (pxH * 0.08) * (ESP.ScaleY or 1.0) + (ESP.OffsetY or 0)
   pcall(function()
     if not RedBoxOverlay._CachedPosVec then
       RedBoxOverlay._CachedPosVec = ESPV2(cX, cY)
