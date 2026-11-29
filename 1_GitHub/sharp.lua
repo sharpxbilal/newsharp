@@ -14486,7 +14486,7 @@ local function HealthColor(pct)
   pct = tonumber(pct) or 1.0
   if pct < 0 then pct = 0 end
   if pct > 1 then pct = 1 end
-  return ESPMKC(0.0, 1.0, 0.0, 0.60)  -- exact counter green (clear area wala)
+  return ESPMKC(0.0, 1.0, 0.0, 0.314)  -- SHARPSHOOTER original (alpha 80/255)
 end
 
 local ESP = {}
@@ -15779,7 +15779,7 @@ function ESP.EnsureHealthBorder(key)
   -- 4 thin black lines: top, bottom, left, right (no solid fill)
   t = {}
   for i = 1, 4 do
-    t[i] = ESP.NewLine(ESPMKC(0.0, 0.0, 0.0, 1.0), 30)
+    t[i] = ESP.NewLine(ESPMKC(0.0, 0.0, 0.0, 0.471), 30)  -- SHARPSHOOTER: alpha 120/255
   end
   ESP.HealthBorder[key] = t
   return t
@@ -15788,7 +15788,7 @@ end
 function ESP.EnsureHealthBg(key)
   local d = ESP.HealthBg[key]
   if d and ESPValid(d.Widget) then return d end
-  d = ESP.NewLine(ESPMKC(0.0, 0.0, 0.0, 0.0), 31)  -- bg completely transparent (no black layer)
+  d = ESP.NewLine(ESPMKC(0.0, 0.0, 0.0, 0.157), 31)  -- SHARPSHOOTER: black bg alpha 40/255
   ESP.HealthBg[key] = d
   return d
 end
@@ -15796,7 +15796,7 @@ end
 function ESP.EnsureHealthFill(key)
   local d = ESP.HealthFill[key]
   if d and ESPValid(d.Widget) then return d end
-  d = ESP.NewLine(ESPMKC(0.0, 1.0, 0.0, 0.60), 32)
+  d = ESP.NewLine(ESPMKC(0.0, 1.0, 0.0, 0.314), 32)
   ESP.HealthFill[key] = d
   return d
 end
@@ -15805,13 +15805,14 @@ end
 -- barH=14 so name text renders inside the bar
 function ESP.UpdateHealthBar(key, pct, boxL, boxR, headTopY)
   local border = ESP.EnsureHealthBorder(key)
+  local bg     = ESP.EnsureHealthBg(key)
   local fill   = ESP.EnsureHealthFill(key)
   if not fill then return end
 
   local rawW = boxR - boxL
   local barW = math.max(54, math.min(216, rawW * 1.8))
-  local barH = 12.7
-  local th   = 1.0   -- border line thickness
+  local barH = 22.0   -- SHARPSHOOTER: 44 units (halved for canvas scale)
+  local th   = 3.0    -- SHARPSHOOTER: thickness 3*mScaleY
   local gapAboveHead = 3.0
   local boxCX   = (boxL + boxR) * 0.5
   local barLeft = boxCX - barW * 0.5
@@ -15823,15 +15824,18 @@ function ESP.UpdateHealthBar(key, pct, boxL, boxR, headTopY)
   if pct < 0 then pct = 0 end
   if pct > 1 then pct = 1 end
 
-  -- black border: top, bottom, left, right
+  -- black background (SHARPSHOOTER: alpha 40/255)
+  if bg then ESP.DrawHBar(bg, barLeft, barTop, barW, barH) end
+
+  -- black border: top, bottom, left, right (SHARPSHOOTER: alpha 120/255, th=3)
   if border then
-    ESP.DrawLine(border[1], barLeft,  barTop,    barRight, barTop,    th)  -- top
-    ESP.DrawLine(border[2], barLeft,  barBottom, barRight, barBottom, th)  -- bottom
-    ESP.DrawLine(border[3], barLeft,  barTop,    barLeft,  barBottom, th)  -- left
-    ESP.DrawLine(border[4], barRight, barTop,    barRight, barBottom, th)  -- right
+    ESP.DrawLine(border[1], barLeft,  barTop,    barRight, barTop,    th)
+    ESP.DrawLine(border[2], barLeft,  barBottom, barRight, barBottom, th)
+    ESP.DrawLine(border[3], barLeft,  barTop,    barLeft,  barBottom, th)
+    ESP.DrawLine(border[4], barRight, barTop,    barRight, barBottom, th)
   end
 
-  -- green fill (pct based width)
+  -- green fill (pct based width, SHARPSHOOTER: alpha 80/255)
   local fw = barW * pct
   if fw < 1 then
     ESP.Hide(fill)
@@ -15854,12 +15858,12 @@ function ESP.CreateNameLabel()
     txt:SetText("")
     txt:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
     if txt.SetJustification then txt:SetJustification(1) end  -- center
-    ESP.SetFont(txt, 5)   -- very small: half of 9, stays inside bar
-    ESP.SetTextColor(txt, ESPMKC(1.0, 1.0, 1.0, 1.0))  -- WHITE (SHARPSHOOTER)
-    -- thin black stroke/outline
+    ESP.SetFont(txt, 9)   -- SHARPSHOOTER: mScaleY*30 original
+    ESP.SetTextColor(txt, ESPMKC(1.0, 1.0, 1.0, 0.784))  -- SHARPSHOOTER: white alpha 200/255
+    -- SHARPSHOOTER: glow shadow (setShadowLayer 7,0,0)
     pcall(function()
-      if txt.SetShadowOffset then txt:SetShadowOffset({X=1,Y=1}) end
-      if txt.SetShadowColorAndOpacity then txt:SetShadowColorAndOpacity({R=0,G=0,B=0,A=0.9}) end
+      if txt.SetShadowOffset then txt:SetShadowOffset({X=0,Y=0}) end
+      if txt.SetShadowColorAndOpacity then txt:SetShadowColorAndOpacity({R=0,G=0,B=0,A=0.85}) end
       if txt.SetOutlineSettings then
         pcall(function() txt:SetOutlineSettings({OutlineSize=1, bSeparateFillAlpha=false, OutlineColor={R=0,G=0,B=0,A=1}}) end)
       end
@@ -15878,7 +15882,7 @@ function ESP.CreateNameLabel()
   return { Widget = txt, Slot = slot }
 end
 
--- SHARPSHOOTER: name goes INSIDE the health bar
+-- SHARPSHOOTER: name goes BELOW the health bar (original: Y - mScaleY*22, ~20 below bar bottom)
 -- barLeft = left edge of health bar, barW = bar width, barTop = top Y of bar, barH = bar height
 function ESP.UpdateNameLabel(key, name, isBot, barLeft, barW, barTop, barH)
   local d = ESP.NameLabels[key]
@@ -15890,10 +15894,10 @@ function ESP.UpdateNameLabel(key, name, isBot, barLeft, barW, barTop, barH)
   if not d then return end
   local rawLbl = (name and name ~= "") and name or (isBot and "Bot" or "Enemy")
   local lbl = string.len(rawLbl) > 12 and string.sub(rawLbl, 1, 11) .. "." or rawLbl
-  local bH = barH or 12.7
-  local textH = 7.0   -- approx height of font size 5
+  local bH = barH or 22.0
+  local textH = 10.0   -- approx height of font size 9
   local nx = RND(barLeft)
-  local ny = RND(barTop + (bH - textH) * 0.5)   -- vertically centered inside bar
+  local ny = RND(barTop + bH + 4.0)   -- SHARPSHOOTER: below health bar
   pcall(function()
     if d.LastN ~= lbl then d.Widget:SetText(lbl) d.LastN = lbl end
     if d.nx ~= nx or d.ny ~= ny or d.nw ~= barW then
@@ -16074,6 +16078,7 @@ function ESP.HideTarget(key)
   if c then for i = 1, 8 do ESP.Hide(c[i]) end end
   local hb = ESP.HealthBorder[key]
   if hb then for i = 1, 4 do ESP.Hide(hb[i]) end end
+  ESP.Hide(ESP.HealthBg[key])
   ESP.Hide(ESP.HealthFill[key])
   local m = ESP.Marks[key]
   if m then for i = 1, 4 do ESP.Hide(m[i]) end end
