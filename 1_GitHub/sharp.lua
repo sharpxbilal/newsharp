@@ -15811,7 +15811,7 @@ function ESP.UpdateHealthBar(key, pct, boxL, boxR, headTopY)
 
   local rawW = boxR - boxL
   local barW = math.max(54, math.min(216, rawW * 1.8))
-  local barH = 22.0   -- SHARPSHOOTER: 44 units (halved for canvas scale)
+  local barH = math.max(10, math.min(22, barW * 0.18))  -- proportional: wider box = taller bar, no fat when far
   local th   = 3.0    -- SHARPSHOOTER: thickness 3*mScaleY
   local gapAboveHead = 3.0
   local boxCX   = (boxL + boxR) * 0.5
@@ -15858,7 +15858,7 @@ function ESP.CreateNameLabel()
     txt:SetText("")
     txt:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
     if txt.SetJustification then txt:SetJustification(1) end  -- center
-    ESP.SetFont(txt, 9)   -- SHARPSHOOTER: mScaleY*30
+    ESP.SetFont(txt, 11)  -- slightly bigger to fill bar width
     ESP.SetTextColor(txt, ESPMKC(1.0, 1.0, 1.0, 0.784))  -- white alpha 200/255
     -- SHARPSHOOTER: glow shadow (setShadowLayer 7,0,0, black alpha 200)
     pcall(function()
@@ -15895,15 +15895,15 @@ function ESP.UpdateNameLabel(key, name, isBot, barLeft, barW, barTop, barH)
   local rawLbl = (name and name ~= "") and name or (isBot and "Bot" or "Enemy")
   local lbl = string.len(rawLbl) > 12 and string.sub(rawLbl, 1, 11) .. "." or rawLbl
   local bH = barH or 22.0
-  local textH = 10.0   -- approx height of font size 9
+  local textH = 12.0   -- approx height of font size 11
   local nx = RND(barLeft)
-  local ny = RND(barTop + (bH - textH) * 0.5)   -- centered inside health bar
+  local ny = RND(barTop + (bH - textH) * 0.5 - 1.5)  -- centered, slightly higher
   pcall(function()
     if d.LastN ~= lbl then d.Widget:SetText(lbl) d.LastN = lbl end
     if d.nx ~= nx or d.ny ~= ny or d.nw ~= barW then
       d.nx, d.ny, d.nw = nx, ny, barW
       d.Slot:SetPosition(ESPV2(nx, ny))
-      d.Slot:SetSize(ESPV2(barW, textH))
+      d.Slot:SetSize(ESPV2(barW, textH + 2))
     end
     d.Widget:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
   end)
@@ -15932,6 +15932,7 @@ local SKEL_PAIRS = {
 -- SHARPSHOOTER: Color::Transform(dist,alpha) = RGB(255, min(dist,255), 0)
 -- Bot = White alpha 200/255
 local SKEL_COLOR_BOT = ESPMKC(1.0, 1.0, 1.0, 0.784)
+local SKEL_COLOR_VIS = ESPMKC(1.0, 0.0, 0.0, 0.784)  -- default red (overwritten by SetBrush)
 local function SkelTransform(dist, alpha)
   local g = math.min((dist or 0) / 255.0, 1.0)
   return ESPMKC(1.0, g, 0.0, alpha)
