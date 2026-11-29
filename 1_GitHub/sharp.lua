@@ -15859,16 +15859,16 @@ function ESP.CreateNameLabel()
     txt:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
     if txt.SetJustification then txt:SetJustification(1) end  -- center
     ESP.SetFont(txt, 9)   -- default; scaled per barH in UpdateNameLabel
-    ESP.SetTextColor(txt, ESPMKC(1.0, 1.0, 1.0, 0.784))  -- white alpha 200/255
-    -- SHARPSHOOTER: glow shadow (setShadowLayer 7,0,0, black alpha 200)
+    ESP.SetTextColor(txt, ESPMKC(1.0, 1.0, 1.0, 1.0))  -- pure white
+    -- black stroke outline
     pcall(function()
-      if txt.SetShadowOffset then txt:SetShadowOffset({X=0,Y=0}) end
-      if txt.SetShadowColorAndOpacity then txt:SetShadowColorAndOpacity({R=0,G=0,B=0,A=0.784}) end
+      if txt.SetShadowOffset then txt:SetShadowOffset({X=1,Y=1}) end
+      if txt.SetShadowColorAndOpacity then txt:SetShadowColorAndOpacity({R=0,G=0,B=0,A=1.0}) end
       if txt.SetOutlineSettings then
-        pcall(function() txt:SetOutlineSettings({OutlineSize=1, bSeparateFillAlpha=false, OutlineColor={R=0,G=0,B=0,A=1}}) end)
+        pcall(function() txt:SetOutlineSettings({OutlineSize=2, bSeparateFillAlpha=false, OutlineColor={R=0,G=0,B=0,A=1}}) end)
       end
       if txt.Font then
-        pcall(function() txt.Font.OutlineSettings = {OutlineSize=1, OutlineColor={R=0,G=0,B=0,A=1}} end)
+        pcall(function() txt.Font.OutlineSettings = {OutlineSize=2, OutlineColor={R=0,G=0,B=0,A=1}} end)
       end
     end)
     slot = canvas:AddChildToCanvas(txt)
@@ -15934,8 +15934,9 @@ local SKEL_PAIRS = {
 }
 -- SHARPSHOOTER: Color::Transform(dist,alpha) = RGB(255, min(dist,255), 0)
 -- Bot = White alpha 200/255
-local SKEL_COLOR_BOT = ESPMKC(1.0, 1.0, 1.0, 0.784)
-local SKEL_COLOR_VIS = ESPMKC(1.0, 0.0, 0.0, 0.784)  -- default red (overwritten by SetBrush)
+local SKEL_COLOR_BOT = ESPMKC(1.0, 0.0, 0.0, 0.9)    -- Bot = pure RED
+local SKEL_COLOR_VIS = ESPMKC(1.0, 0.0, 0.0, 0.784)  -- default (overwritten by SetBrush)
+local SKEL_HEAD_DOT  = ESPMKC(1.0, 0.0, 0.0, 1.0)    -- head dot red opaque
 local function SkelTransform(dist, alpha)
   local g = math.min((dist or 0) / 255.0, 1.0)
   return ESPMKC(1.0, g, 0.0, alpha)
@@ -15975,11 +15976,28 @@ function ESP.DrawSkeleton(key, pc, Character, bVis, isBot, dist)
     ESP.DrawLine(w, s1.X, s1.Y, s2.X, s2.Y, thick)
     ::cont::
   end
+  -- HEAD DOT: thick circle at head bone position
+  local headDotW = ESP.EnsureSkelLine(key, #SKEL_PAIRS + 1)
+  if headDotW then
+    local hpos = ESP.GetBonePos(Character, "head")
+    local hs = hpos and ESP.Project(pc, hpos)
+    if hs and hs.X >= 0 and hs.X <= ESP.ViewW then
+      local dotCol = isBot and SKEL_HEAD_DOT or SkelTransform(dist or 0, 1.0)
+      ESP.SetBrush(headDotW, dotCol, "headdot")
+      ESP.DrawLine(headDotW, hs.X, hs.Y, hs.X + 0.5, hs.Y, 9.0)  -- tiny line = round dot
+    else
+      ESP.Hide(headDotW)
+    end
+  end
 end
 
 function ESP.HideSkeleton(key)
   local t = ESP.Skeletons[key]
-  if t then for _, d in ipairs(t) do ESP.Hide(d) end end
+  if not t then return end
+  for _, d in ipairs(t) do ESP.Hide(d) end
+  -- also hide head dot (stored at index > #SKEL_PAIRS)
+  local hd = t[#SKEL_PAIRS + 1]
+  if hd then ESP.Hide(hd) end
 end
 
 function ESP.ReleaseSkeleton(key)
@@ -15989,7 +16007,7 @@ function ESP.ReleaseSkeleton(key)
 end
 
 -- ===== ESP RANGE LABEL — distance text above health bar (orange-yellow) =====
-local RANGE_COLOR = ESPMKC(1.0, 0.686, 0.078, 1.0)   -- orange-yellow RGB(255,175,20)
+local RANGE_COLOR = ESPMKC(1.0, 0.45, 0.0, 1.0)   -- pure orange RGB(255,115,0)
 
 function ESP.CreateMeter(key)
   local canvas = ESP.GetCanvas()
@@ -16288,8 +16306,8 @@ function ESP.Update()
                 -- SHARPSHOOTER: Bot=White | Enemy=Transform(dist,200) RED→YELLOW
                 local C_BOX, boxCK
                 if item.IsBot then
-                  C_BOX = ESPMKC(1.0, 1.0, 1.0, 0.784)  -- White alpha 200/255
-                  boxCK = "box_white"
+                  C_BOX = ESPMKC(1.0, 0.0, 0.0, 0.9)  -- Bot = pure RED
+                  boxCK = "box_botred"
                 else
                   local g = math.min((item.Distance or 0) / 255.0, 1.0)
                   C_BOX = ESPMKC(1.0, g, 0.0, 0.784)   -- Transform: RED→YELLOW by distance
