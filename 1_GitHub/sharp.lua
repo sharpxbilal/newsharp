@@ -14513,17 +14513,17 @@ local RedBoxOverlay = {
   MainContainer  = nil,
   WidgetSlot     = nil,
   TextBlockCount = nil,
-  BgBorder       = nil,   -- solid bg for CLEAR state (green)
-  Width          = 130,   -- 173 * 0.75 = 130 (25% smaller)
+  Layers         = {},    -- cached 50 layer borders for color switching
+  Width          = 130,
   Height         = 25,
   PlayerCount    = 0,
   BotCount       = 0,
   FontSize       = 14,
   TextScaleValue = 1.0,
   NumLayers      = 50,
-  Red            = 0.980, -- orange #fa8010 (250/255)
-  Green          = 0.502, -- (128/255)
-  Blue           = 0.063, -- (16/255)
+  Red            = 1.0,   -- vivid orange: pure R
+  Green          = 0.38,  -- slightly warm (more saturated)
+  Blue           = 0.0,   -- no blue
   LayerAlpha     = 0.06,
   _CachedCount   = -1,
   _CachedPosVec  = nil,
@@ -14547,25 +14547,9 @@ function RedBoxOverlay.Create()
   pcall(function() Container = CGame:NewObjectFromPath("/Script/UMG.CanvasPanel", ParentCanvas) end)
   if not ESPValid(Container) then return false end
 
-  -- Solid background border (color changes: orange=enemies, green=clear)
-  local bgBorder
-  pcall(function() bgBorder = CGame:NewObjectFromPath("/Script/UMG.Border", Container) end)
-  if ESPValid(bgBorder) then
-    pcall(function()
-      local bgCol = FLC(RedBoxOverlay.Red, RedBoxOverlay.Green, RedBoxOverlay.Blue, 0.55)
-      bgBorder:SetBrushColor(bgCol)
-      bgBorder:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
-    end)
-    local bgs = Container:AddChildToCanvas(bgBorder)
-    if bgs then pcall(function()
-      bgs:SetPosition(FV2(0, 0))
-      bgs:SetSize(FV2(totalWidth, RedBoxOverlay.Height))
-      bgs:SetZOrder(0)
-    end) end
-    RedBoxOverlay.BgBorder = bgBorder
-  end
-
-  -- 50 concentric layers: small→large, centered → gradient brighter at center
+  -- 50 concentric layers: small→large, centered → left/right fade
+  -- Cached so color can be switched (orange↔green) dynamically
+  RedBoxOverlay.Layers = {}
   for i = 1, numLayers do
     local progress   = (i / numLayers) ^ 1.15
     local layerWidth = progress * totalWidth
@@ -14582,6 +14566,7 @@ function RedBoxOverlay.Create()
         slot:SetPosition(FV2(layerX, 0))
         slot:SetSize(FV2(layerWidth, RedBoxOverlay.Height))
       end) end
+      RedBoxOverlay.Layers[i] = border
     end
   end
 
@@ -14643,26 +14628,22 @@ function RedBoxOverlay.SetCounts(players, bots)
       if RedBoxOverlay._CachedCount ~= total then
         local FLC = import("LinearColor") or _G.FLinearColor
         local FSC = import("SlateColor")  or import("/Script/SlateCore.SlateColor")
+        local blackCol = FLC(0.0, 0.0, 0.0, 1.0)
+        local layerCol
         if total == 0 then
-          -- CLEAR state: green background + black text
+          -- CLEAR: green gradient + black text
           RedBoxOverlay.TextBlockCount:SetText("CLEAR")
-          local blackCol = FLC(0.0, 0.0, 0.0, 1.0)
-          if FSC then RedBoxOverlay.TextBlockCount:SetColorAndOpacity(FSC(blackCol))
-          else RedBoxOverlay.TextBlockCount:SetColorAndOpacity(blackCol) end
-          -- BgBorder → green
-          if ESPValid(RedBoxOverlay.BgBorder) then
-            RedBoxOverlay.BgBorder:SetBrushColor(FLC(0.0, 0.78, 0.15, 0.80))
-          end
+          layerCol = FLC(0.0, 0.85, 0.18, RedBoxOverlay.LayerAlpha)
         else
-          -- Enemy count: orange background + black text
+          -- Enemies: orange gradient + black text
           RedBoxOverlay.TextBlockCount:SetText(tostring(total))
-          local blackCol = FLC(0.0, 0.0, 0.0, 1.0)
-          if FSC then RedBoxOverlay.TextBlockCount:SetColorAndOpacity(FSC(blackCol))
-          else RedBoxOverlay.TextBlockCount:SetColorAndOpacity(blackCol) end
-          -- BgBorder → orange
-          if ESPValid(RedBoxOverlay.BgBorder) then
-            RedBoxOverlay.BgBorder:SetBrushColor(FLC(RedBoxOverlay.Red, RedBoxOverlay.Green, RedBoxOverlay.Blue, 0.80))
-          end
+          layerCol = FLC(RedBoxOverlay.Red, RedBoxOverlay.Green, RedBoxOverlay.Blue, RedBoxOverlay.LayerAlpha)
+        end
+        if FSC then RedBoxOverlay.TextBlockCount:SetColorAndOpacity(FSC(blackCol))
+        else RedBoxOverlay.TextBlockCount:SetColorAndOpacity(blackCol) end
+        -- Update all cached layers color
+        for _, b in ipairs(RedBoxOverlay.Layers) do
+          pcall(function() if ESPValid(b) then b:SetBrushColor(layerCol) end end)
         end
         RedBoxOverlay._CachedCount = total
       end
@@ -14734,7 +14715,7 @@ function RedBoxOverlay.Stop()
   RedBoxOverlay.MainContainer   = nil
   RedBoxOverlay.WidgetSlot      = nil
   RedBoxOverlay.TextBlockCount  = nil
-  RedBoxOverlay.BgBorder        = nil
+  RedBoxOverlay.Layers          = {}
   RedBoxOverlay._CachedCount    = -1
   RedBoxOverlay._CachedPosVec   = nil
 end
