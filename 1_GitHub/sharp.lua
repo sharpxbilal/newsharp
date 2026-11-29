@@ -14513,16 +14513,17 @@ local RedBoxOverlay = {
   MainContainer  = nil,
   WidgetSlot     = nil,
   TextBlockCount = nil,
-  Width          = 173,   -- 182 * 0.95 = 173
+  BgBorder       = nil,   -- solid bg for CLEAR state (green)
+  Width          = 130,   -- 173 * 0.75 = 130 (25% smaller)
   Height         = 25,
   PlayerCount    = 0,
   BotCount       = 0,
   FontSize       = 14,
   TextScaleValue = 1.0,
   NumLayers      = 50,
-  Red            = 0.965, -- #f6af15 golden (246/255)
-  Green          = 0.686, -- (175/255)
-  Blue           = 0.082, -- (21/255)
+  Red            = 0.980, -- orange #fa8010 (250/255)
+  Green          = 0.502, -- (128/255)
+  Blue           = 0.063, -- (16/255)
   LayerAlpha     = 0.06,
   _CachedCount   = -1,
   _CachedPosVec  = nil,
@@ -14545,6 +14546,24 @@ function RedBoxOverlay.Create()
   local Container
   pcall(function() Container = CGame:NewObjectFromPath("/Script/UMG.CanvasPanel", ParentCanvas) end)
   if not ESPValid(Container) then return false end
+
+  -- Solid background border (color changes: orange=enemies, green=clear)
+  local bgBorder
+  pcall(function() bgBorder = CGame:NewObjectFromPath("/Script/UMG.Border", Container) end)
+  if ESPValid(bgBorder) then
+    pcall(function()
+      local bgCol = FLC(RedBoxOverlay.Red, RedBoxOverlay.Green, RedBoxOverlay.Blue, 0.55)
+      bgBorder:SetBrushColor(bgCol)
+      bgBorder:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
+    end)
+    local bgs = Container:AddChildToCanvas(bgBorder)
+    if bgs then pcall(function()
+      bgs:SetPosition(FV2(0, 0))
+      bgs:SetSize(FV2(totalWidth, RedBoxOverlay.Height))
+      bgs:SetZOrder(0)
+    end) end
+    RedBoxOverlay.BgBorder = bgBorder
+  end
 
   -- 50 concentric layers: small→large, centered → gradient brighter at center
   for i = 1, numLayers do
@@ -14625,17 +14644,25 @@ function RedBoxOverlay.SetCounts(players, bots)
         local FLC = import("LinearColor") or _G.FLinearColor
         local FSC = import("SlateColor")  or import("/Script/SlateCore.SlateColor")
         if total == 0 then
-          -- CLEAR state: green text
+          -- CLEAR state: green background + black text
           RedBoxOverlay.TextBlockCount:SetText("CLEAR")
-          local greenCol = FLC(0.0, 0.8, 0.1, 1.0)
-          if FSC then RedBoxOverlay.TextBlockCount:SetColorAndOpacity(FSC(greenCol))
-          else RedBoxOverlay.TextBlockCount:SetColorAndOpacity(greenCol) end
+          local blackCol = FLC(0.0, 0.0, 0.0, 1.0)
+          if FSC then RedBoxOverlay.TextBlockCount:SetColorAndOpacity(FSC(blackCol))
+          else RedBoxOverlay.TextBlockCount:SetColorAndOpacity(blackCol) end
+          -- BgBorder → green
+          if ESPValid(RedBoxOverlay.BgBorder) then
+            RedBoxOverlay.BgBorder:SetBrushColor(FLC(0.0, 0.78, 0.15, 0.80))
+          end
         else
-          -- Enemy count: black text
+          -- Enemy count: orange background + black text
           RedBoxOverlay.TextBlockCount:SetText(tostring(total))
           local blackCol = FLC(0.0, 0.0, 0.0, 1.0)
           if FSC then RedBoxOverlay.TextBlockCount:SetColorAndOpacity(FSC(blackCol))
           else RedBoxOverlay.TextBlockCount:SetColorAndOpacity(blackCol) end
+          -- BgBorder → orange
+          if ESPValid(RedBoxOverlay.BgBorder) then
+            RedBoxOverlay.BgBorder:SetBrushColor(FLC(RedBoxOverlay.Red, RedBoxOverlay.Green, RedBoxOverlay.Blue, 0.80))
+          end
         end
         RedBoxOverlay._CachedCount = total
       end
@@ -14707,6 +14734,7 @@ function RedBoxOverlay.Stop()
   RedBoxOverlay.MainContainer   = nil
   RedBoxOverlay.WidgetSlot      = nil
   RedBoxOverlay.TextBlockCount  = nil
+  RedBoxOverlay.BgBorder        = nil
   RedBoxOverlay._CachedCount    = -1
   RedBoxOverlay._CachedPosVec   = nil
 end
@@ -15932,10 +15960,11 @@ local SKEL_PAIRS = {
   { "calf_r",      "foot_r"      },
 }
 -- SHARPSHOOTER: Color::Transform(dist,alpha) = RGB(255, min(dist,255), 0)
--- Bot = White alpha 200/255
-local SKEL_COLOR_BOT = ESPMKC(1.0, 0.0, 0.0, 0.9)    -- Bot = pure RED
-local SKEL_COLOR_VIS = ESPMKC(1.0, 0.0, 0.0, 0.784)  -- default (overwritten by SetBrush)
-local SKEL_HEAD_DOT  = ESPMKC(1.0, 0.0, 0.0, 1.0)    -- head dot red opaque
+-- Bot skeleton: Visible=RED, Invisible=WHITE
+local SKEL_COLOR_BOT_VIS = ESPMKC(1.0, 0.0, 0.0, 0.9)    -- Bot visible = RED
+local SKEL_COLOR_BOT_INV = ESPMKC(1.0, 1.0, 1.0, 0.9)    -- Bot invisible = WHITE
+local SKEL_COLOR_VIS     = ESPMKC(1.0, 0.0, 0.0, 0.784)  -- default (overwritten by SetBrush)
+local SKEL_HEAD_DOT      = ESPMKC(1.0, 0.0, 0.0, 1.0)    -- head dot red opaque
 local function SkelTransform(dist, alpha)
   local g = math.min((dist or 0) / 255.0, 1.0)
   return ESPMKC(1.0, g, 0.0, alpha)
@@ -15957,7 +15986,12 @@ function ESP.DrawSkeleton(key, pc, Character, bVis, isBot, dist)
   local thick = 3.5   -- SHARPSHOOTER: mScaleY * 3.5
   local col, ck
   if isBot then
-    col = SKEL_COLOR_BOT; ck = "skbot"
+    -- Bot: Visible=RED, Invisible=WHITE
+    if bVis then
+      col = SKEL_COLOR_BOT_VIS; ck = "skbotvis"
+    else
+      col = SKEL_COLOR_BOT_INV; ck = "skbotinv"
+    end
   else
     col = SkelTransform(dist or 0, 0.784); ck = "sk"..tostring(math.floor((dist or 0)/10))
   end
@@ -15981,7 +16015,7 @@ function ESP.DrawSkeleton(key, pc, Character, bVis, isBot, dist)
     local hpos = ESP.GetBonePos(Character, "head")
     local hs = hpos and ESP.Project(pc, hpos)
     if hs and hs.X >= 0 and hs.X <= ESP.ViewW then
-      local dotCol = isBot and SKEL_HEAD_DOT or SkelTransform(dist or 0, 1.0)
+      local dotCol = isBot and (bVis and SKEL_HEAD_DOT or SKEL_COLOR_BOT_INV) or SkelTransform(dist or 0, 1.0)
       ESP.SetBrush(headDotW, dotCol, "headdot")
       ESP.DrawLine(headDotW, hs.X, hs.Y, hs.X + 0.5, hs.Y, 9.0)  -- tiny line = round dot
     else
@@ -16302,11 +16336,16 @@ function ESP.Update()
               -- 1) ESP BOX — full rectangle (thin straight lines, SHARPSHOOTER style)
               if _G.pghacksConfig.EspLoai9 then
                 local th = 1.8   -- thin box lines matching skeleton thickness
-                -- SHARPSHOOTER: Bot=White | Enemy=Transform(dist,200) RED→YELLOW
+                -- Bot: Visible=RED, Invisible=WHITE | Enemy: Transform RED→YELLOW by dist
                 local C_BOX, boxCK
                 if item.IsBot then
-                  C_BOX = ESPMKC(1.0, 0.0, 0.0, 0.9)  -- Bot = pure RED
-                  boxCK = "box_botred"
+                  if bVis then
+                    C_BOX = ESPMKC(1.0, 0.0, 0.0, 0.9)   -- Bot visible = RED
+                    boxCK = "box_botvis"
+                  else
+                    C_BOX = ESPMKC(1.0, 1.0, 1.0, 0.9)   -- Bot invisible = WHITE
+                    boxCK = "box_botinv"
+                  end
                 else
                   local g = math.min((item.Distance or 0) / 255.0, 1.0)
                   C_BOX = ESPMKC(1.0, g, 0.0, 0.784)   -- Transform: RED→YELLOW by distance
