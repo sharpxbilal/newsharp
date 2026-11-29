@@ -15813,7 +15813,7 @@ function ESP.UpdateHealthBar(key, pct, boxL, boxR, headTopY)
   local barW = math.max(54, math.min(216, rawW * 1.8))
   local barH = math.max(10, math.min(22, barW * 0.18))  -- proportional: wider box = taller bar, no fat when far
   local th   = 3.0    -- SHARPSHOOTER: thickness 3*mScaleY
-  local gapAboveHead = 3.0
+  local gapAboveHead = 8.0  -- health bar upar
   local boxCX   = (boxL + boxR) * 0.5
   local barLeft = boxCX - barW * 0.5
   local barTop  = headTopY - gapAboveHead - barH
@@ -15858,7 +15858,7 @@ function ESP.CreateNameLabel()
     txt:SetText("")
     txt:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
     if txt.SetJustification then txt:SetJustification(1) end  -- center
-    ESP.SetFont(txt, 11)  -- slightly bigger to fill bar width
+    ESP.SetFont(txt, 9)   -- default; scaled per barH in UpdateNameLabel
     ESP.SetTextColor(txt, ESPMKC(1.0, 1.0, 1.0, 0.784))  -- white alpha 200/255
     -- SHARPSHOOTER: glow shadow (setShadowLayer 7,0,0, black alpha 200)
     pcall(function()
@@ -15894,10 +15894,13 @@ function ESP.UpdateNameLabel(key, name, isBot, barLeft, barW, barTop, barH)
   if not d then return end
   local rawLbl = (name and name ~= "") and name or (isBot and "Bot" or "Enemy")
   local lbl = string.len(rawLbl) > 12 and string.sub(rawLbl, 1, 11) .. "." or rawLbl
-  local bH = barH or 22.0
-  local textH = 12.0   -- approx height of font size 11
+  local bH = barH or 10.0
+  -- font size scales with bar height: barH=10→7, barH=22→11
+  local fSize = math.max(7, math.min(11, math.floor(bH * 0.5)))
+  ESP.SetFont(d.Widget, fSize)
+  local textH = fSize + 1.0
   local nx = RND(barLeft)
-  local ny = RND(barTop + (bH - textH) * 0.5 - 1.5)  -- centered, slightly higher
+  local ny = RND(barTop + (bH - textH) * 0.5 - 1.0)  -- centered inside bar
   pcall(function()
     if d.LastN ~= lbl then d.Widget:SetText(lbl) d.LastN = lbl end
     if d.nx ~= nx or d.ny ~= ny or d.nw ~= barW then
@@ -16281,7 +16284,7 @@ function ESP.Update()
 
               -- 1) ESP BOX — full rectangle (thin straight lines, SHARPSHOOTER style)
               if _G.pghacksConfig.EspLoai9 then
-                local th = 3.5   -- SHARPSHOOTER: mScaleY * 3.5
+                local th = 1.8   -- thin box lines matching skeleton thickness
                 -- SHARPSHOOTER: Bot=White | Enemy=Transform(dist,200) RED→YELLOW
                 local C_BOX, boxCK
                 if item.IsBot then
@@ -16327,11 +16330,11 @@ function ESP.Update()
                 local pName = ""
                 pcall(function() pName = c:GetPlayerNameSafety() or "" end)
                 if pName == "" then pName = item.IsBot and "Bot" or "Enemy" end
-                -- match health bar position exactly
+                -- match health bar position exactly (same formula as UpdateHealthBar)
                 local rawW2   = R - L
                 local barW2   = math.max(54, math.min(216, rawW2 * 1.8))
-                local barH2   = 12.7
-                local gapHB2  = 3.0
+                local barH2   = math.max(10, math.min(22, barW2 * 0.18))
+                local gapHB2  = 8.0  -- same as gapAboveHead in UpdateHealthBar
                 local boxCX2  = (L + R) * 0.5
                 local barL2   = boxCX2 - barW2 * 0.5
                 local barT2   = T - gapHB2 - barH2
@@ -16374,8 +16377,11 @@ function ESP.Update()
               -- 4b) ESP METER — orange bar above head (SHARPSHOOTER style)
               -- 4b) RANGE LABEL — distance text above health bar (orange, Esp9_Meter flag)
               if _G.pghacksConfig.Esp9_Meter then
-                -- barTop = T - gapAboveHead(3) - barH(12.7) = T - 15.7
-                local barTopY = T - 3.0 - 12.7
+                -- barTop = T - gapAboveHead(8) - barH(proportional)
+                local _rw = R - L
+                local _bw = math.max(54, math.min(216, _rw * 1.8))
+                local _bh = math.max(10, math.min(22, _bw * 0.18))
+                local barTopY = T - 8.0 - _bh
                 ESP.UpdateMeter(key, item.Distance, L, R, barTopY)
               else
                 ESP.HideMeter(key)
