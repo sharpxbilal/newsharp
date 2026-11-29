@@ -14673,14 +14673,20 @@ end
 function RedBoxOverlay.UpdatePosition()
   local Slot = RedBoxOverlay.WidgetSlot
   if not Slot or not ESPValid(Slot) then return end
-  -- Screen center X: Alignment(0.5,0) makes this the widget center → auto-centers
-  local cX = (ESP.ViewW and ESP.ViewW > 100) and (ESP.ViewW * 0.5) or 960.0
+  -- ROOT-CAUSE FIX: NEVER use ESP.ViewW or hardcoded 960.
+  -- Always use the pixel-accurate formula (same as SL_GetStartPos):
+  --   screenPixelW/2 * ESP.ScaleX + ESP.OffsetX
+  -- With MainSlot:SetAlignment(0.5, 0.0), this X becomes widget CENTER
+  -- → counter is always at true screen center, same as snap line origin.
+  local PC = ESP.GetController()
+  local fromX, _ = SL_GetStartPos(PC, nil)
+  if not fromX or fromX <= 0 then return end   -- wait until valid; never fall back to wrong value
   local cY = RedBoxOverlay.OffsetY or 10
   pcall(function()
     if not RedBoxOverlay._CachedPosVec then
-      RedBoxOverlay._CachedPosVec = ESPV2(cX, cY)
+      RedBoxOverlay._CachedPosVec = ESPV2(fromX, cY)
     else
-      RedBoxOverlay._CachedPosVec.X = cX
+      RedBoxOverlay._CachedPosVec.X = fromX
       RedBoxOverlay._CachedPosVec.Y = cY
     end
     Slot:SetPosition(RedBoxOverlay._CachedPosVec)
