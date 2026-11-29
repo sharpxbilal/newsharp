@@ -14673,11 +14673,33 @@ end
 function RedBoxOverlay.UpdatePosition()
   local Slot = RedBoxOverlay.WidgetSlot
   if not Slot or not ESPValid(Slot) then return end
-  -- Use EXACT same center X as snap lines (SL_GetStartPos formula)
-  -- Alignment(0.5,0.0) means this X = widget center → true screen center
-  local PC = ESP.GetController()
-  local fromX, _ = SL_GetStartPos(PC, nil)
-  local cX = fromX or ((ESP.ViewW and ESP.ViewW > 100) and (ESP.ViewW * 0.5) or 960.0)
+  -- Inline pixel-accurate center X (same formula as snap lines, no external reference)
+  -- SetAlignment(0.5,0) → this X = widget center → true screen center
+  local PC   = ESP.GetController()
+  local pxW  = 0
+  local scl  = 1.0
+  pcall(function()
+    if PC and PC.GetViewportSize then
+      local vs = ESPV2(0,0); PC:GetViewportSize(vs)
+      if vs and vs.X and vs.X > 200 then pxW = vs.X end
+    end
+  end)
+  if pxW <= 200 then pcall(function()
+    local WLL = WidgetLayoutLibrary
+    if WLL and WLL.GetViewportSize then
+      local vs = WLL.GetViewportSize(PC)
+      if vs and vs.X and vs.X > 200 then pxW = vs.X end
+    end
+  end) end
+  pcall(function()
+    local WLL = WidgetLayoutLibrary
+    if WLL and WLL.GetViewportScale then
+      local s = WLL.GetViewportScale(PC)
+      if s and type(s)=="number" and s>0 then scl = s end
+    end
+  end)
+  if pxW <= 200 then pxW = 1920 * scl end
+  local cX = (pxW / 2.0) * (ESP.ScaleX or 1.0) + (ESP.OffsetX or 0)
   local cY = RedBoxOverlay.OffsetY or 10
   pcall(function()
     if not RedBoxOverlay._CachedPosVec then
