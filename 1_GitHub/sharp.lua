@@ -15941,11 +15941,13 @@ local SKEL_PAIRS = {
   { "calf_r",      "foot_r"      },
 }
 -- SHARPSHOOTER: Color::Transform(dist,alpha) = RGB(255, min(dist,255), 0)
--- Bot skeleton: Visible=RED, Invisible=WHITE
-local SKEL_COLOR_BOT_VIS = ESPMKC(1.0, 0.0, 0.0, 0.9)    -- Bot visible = RED
-local SKEL_COLOR_BOT_INV = ESPMKC(1.0, 1.0, 1.0, 0.9)    -- Bot invisible = WHITE
-local SKEL_COLOR_VIS     = ESPMKC(1.0, 0.0, 0.0, 0.784)  -- default (overwritten by SetBrush)
-local SKEL_HEAD_DOT      = ESPMKC(1.0, 0.0, 0.0, 1.0)    -- head dot red opaque
+-- Skeleton colors
+local SKEL_COLOR_BOT_VIS  = ESPMKC(1.0, 0.0, 0.0, 0.9)   -- Bot visible   = RED
+local SKEL_COLOR_BOT_INV  = ESPMKC(1.0, 1.0, 1.0, 0.9)   -- Bot invisible  = WHITE
+local SKEL_COLOR_REAL_VIS = ESPMKC(1.0, 0.0, 0.0, 0.9)   -- Real visible   = RED
+local SKEL_COLOR_REAL_INV = ESPMKC(0.0, 1.0, 0.2, 0.9)   -- Real invisible = GREEN
+local SKEL_COLOR_VIS      = ESPMKC(1.0, 0.0, 0.0, 0.784) -- default
+local SKEL_HEAD_DOT       = ESPMKC(1.0, 0.0, 0.0, 1.0)   -- head dot
 local function SkelTransform(dist, alpha)
   local g = math.min((dist or 0) / 255.0, 1.0)
   return ESPMKC(1.0, g, 0.0, alpha)
@@ -15974,7 +15976,12 @@ function ESP.DrawSkeleton(key, pc, Character, bVis, isBot, dist)
       col = SKEL_COLOR_BOT_INV; ck = "skbotinv"
     end
   else
-    col = SkelTransform(dist or 0, 0.784); ck = "sk"..tostring(math.floor((dist or 0)/10))
+    -- Real Player: Visible=RED, Invisible=GREEN
+    if bVis then
+      col = SKEL_COLOR_REAL_VIS; ck = "skrealvis"
+    else
+      col = SKEL_COLOR_REAL_INV; ck = "skrealInv"
+    end
   end
   for i, pair in ipairs(SKEL_PAIRS) do
     local w = ESP.EnsureSkelLine(key, i)
@@ -15996,7 +16003,12 @@ function ESP.DrawSkeleton(key, pc, Character, bVis, isBot, dist)
     local hpos = ESP.GetBonePos(Character, "head")
     local hs = hpos and ESP.Project(pc, hpos)
     if hs and hs.X >= 0 and hs.X <= ESP.ViewW then
-      local dotCol = isBot and (bVis and SKEL_HEAD_DOT or SKEL_COLOR_BOT_INV) or SkelTransform(dist or 0, 1.0)
+      local dotCol
+      if isBot then
+        dotCol = bVis and SKEL_HEAD_DOT or SKEL_COLOR_BOT_INV
+      else
+        dotCol = bVis and SKEL_COLOR_REAL_VIS or SKEL_COLOR_REAL_INV
+      end
       ESP.SetBrush(headDotW, dotCol, "headdot")
       ESP.DrawLine(headDotW, hs.X, hs.Y, hs.X + 0.5, hs.Y, 9.0)  -- tiny line = round dot
     else
@@ -16317,7 +16329,8 @@ function ESP.Update()
               -- 1) ESP BOX — full rectangle (thin straight lines, SHARPSHOOTER style)
               if _G.pghacksConfig.EspLoai9 then
                 local th = 1.8   -- thin box lines matching skeleton thickness
-                -- Bot: Visible=RED, Invisible=WHITE | Enemy: Transform RED→YELLOW by dist
+                -- Bot: Visible=RED, Invisible=WHITE
+                -- Real Player: Visible=RED, Invisible=GREEN
                 local C_BOX, boxCK
                 if item.IsBot then
                   if bVis then
@@ -16328,9 +16341,13 @@ function ESP.Update()
                     boxCK = "box_botinv"
                   end
                 else
-                  local g = math.min((item.Distance or 0) / 255.0, 1.0)
-                  C_BOX = ESPMKC(1.0, g, 0.0, 0.784)   -- Transform: RED→YELLOW by distance
-                  boxCK = "box_t"..tostring(math.floor(g*10))
+                  if bVis then
+                    C_BOX = ESPMKC(1.0, 0.0, 0.0, 0.9)   -- Real visible = RED
+                    boxCK = "box_realvis"
+                  else
+                    C_BOX = ESPMKC(0.0, 1.0, 0.2, 0.9)   -- Real invisible = GREEN
+                    boxCK = "box_realinv"
+                  end
                 end
                 local cd1 = ESP.EnsureCorner(key, 1, C_BOX)  -- top
                 local cd2 = ESP.EnsureCorner(key, 2, C_BOX)  -- bottom
