@@ -14619,13 +14619,13 @@ function RedBoxOverlay.SetCounts(players, bots)
         RedBoxOverlay._CachedTotalText = s
       end
     end
-    -- Box color: CLEAR=Green, enemies=Yellow
+    -- SHARPSHOOTER: CLEAR=RGB(91,255,79) | Enemies=RGB(255,175,20), gradient fade sides
     if ESPValid(RedBoxOverlay.BgBorder) then
       local LC = import("LinearColor") or _G.FLinearColor
       if isClear then
-        RedBoxOverlay.BgBorder:SetBrushColor(LC(0.0, 1.0, 0.0, 0.60))  -- Green
+        RedBoxOverlay.BgBorder:SetBrushColor(LC(0.357, 1.0, 0.31, 0.75))  -- Green (91,255,79)
       else
-        RedBoxOverlay.BgBorder:SetBrushColor(LC(1.0, 1.0, 0.0, 0.60))  -- Yellow
+        RedBoxOverlay.BgBorder:SetBrushColor(LC(1.0, 0.686, 0.078, 0.75)) -- Orange (255,175,20)
       end
     end
   end)
@@ -15858,12 +15858,12 @@ function ESP.CreateNameLabel()
     txt:SetText("")
     txt:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
     if txt.SetJustification then txt:SetJustification(1) end  -- center
-    ESP.SetFont(txt, 9)   -- SHARPSHOOTER: mScaleY*30 original
-    ESP.SetTextColor(txt, ESPMKC(1.0, 1.0, 1.0, 0.784))  -- SHARPSHOOTER: white alpha 200/255
-    -- SHARPSHOOTER: glow shadow (setShadowLayer 7,0,0)
+    ESP.SetFont(txt, 9)   -- SHARPSHOOTER: mScaleY*30
+    ESP.SetTextColor(txt, ESPMKC(1.0, 1.0, 1.0, 0.784))  -- white alpha 200/255
+    -- SHARPSHOOTER: glow shadow (setShadowLayer 7,0,0, black alpha 200)
     pcall(function()
       if txt.SetShadowOffset then txt:SetShadowOffset({X=0,Y=0}) end
-      if txt.SetShadowColorAndOpacity then txt:SetShadowColorAndOpacity({R=0,G=0,B=0,A=0.85}) end
+      if txt.SetShadowColorAndOpacity then txt:SetShadowColorAndOpacity({R=0,G=0,B=0,A=0.784}) end
       if txt.SetOutlineSettings then
         pcall(function() txt:SetOutlineSettings({OutlineSize=1, bSeparateFillAlpha=false, OutlineColor={R=0,G=0,B=0,A=1}}) end)
       end
@@ -15897,7 +15897,7 @@ function ESP.UpdateNameLabel(key, name, isBot, barLeft, barW, barTop, barH)
   local bH = barH or 22.0
   local textH = 10.0   -- approx height of font size 9
   local nx = RND(barLeft)
-  local ny = RND(barTop + bH + 4.0)   -- SHARPSHOOTER: below health bar
+  local ny = RND(barTop + (bH - textH) * 0.5)   -- centered inside health bar
   pcall(function()
     if d.LastN ~= lbl then d.Widget:SetText(lbl) d.LastN = lbl end
     if d.nx ~= nx or d.ny ~= ny or d.nw ~= barW then
@@ -15929,9 +15929,13 @@ local SKEL_PAIRS = {
   { "thigh_r",     "calf_r"      },
   { "calf_r",      "foot_r"      },
 }
-local SKEL_COLOR_VIS = ESPMKC(1.0, 0.0, 0.0, 0.85)   -- red = visible/open enemy (same as box)
-local SKEL_COLOR_HID = ESPMKC(0.0, 1.0, 0.0, 0.85)   -- green = cover/hidden (same as box)
-local SKEL_COLOR_BOT = ESPMKC(1.0, 1.0, 1.0, 0.85)   -- white for bot
+-- SHARPSHOOTER: Color::Transform(dist,alpha) = RGB(255, min(dist,255), 0)
+-- Bot = White alpha 200/255
+local SKEL_COLOR_BOT = ESPMKC(1.0, 1.0, 1.0, 0.784)
+local function SkelTransform(dist, alpha)
+  local g = math.min((dist or 0) / 255.0, 1.0)
+  return ESPMKC(1.0, g, 0.0, alpha)
+end
 
 function ESP.EnsureSkelLine(key, idx)
   local t = ESP.Skeletons[key]
@@ -15943,17 +15947,15 @@ function ESP.EnsureSkelLine(key, idx)
   return d
 end
 
--- bVis=visible, isBot=bot character
-function ESP.DrawSkeleton(key, pc, Character, bVis, isBot)
+-- bVis=visible, isBot=bot, dist=distance in meters
+function ESP.DrawSkeleton(key, pc, Character, bVis, isBot, dist)
   if not pc or not ESPValid(Character) then return end
-  local thick = 2.4
+  local thick = 3.5   -- SHARPSHOOTER: mScaleY * 3.5
   local col, ck
   if isBot then
-    col = SKEL_COLOR_BOT; ck = "skbot"           -- bot: white
-  elseif bVis then
-    col = SKEL_COLOR_VIS; ck = "skvis"           -- visible real enemy: green
+    col = SKEL_COLOR_BOT; ck = "skbot"
   else
-    col = SKEL_COLOR_HID; ck = "skhid"           -- hidden real enemy: red
+    col = SkelTransform(dist or 0, 0.784); ck = "sk"..tostring(math.floor((dist or 0)/10))
   end
   for i, pair in ipairs(SKEL_PAIRS) do
     local w = ESP.EnsureSkelLine(key, i)
@@ -16278,18 +16280,16 @@ function ESP.Update()
 
               -- 1) ESP BOX — full rectangle (thin straight lines, SHARPSHOOTER style)
               if _G.pghacksConfig.EspLoai9 then
-                local th = 2.0   -- 2x thick box
-                -- Visible/Open=RED | Cover/Hidden=GREEN | Bot=WHITE
+                local th = 3.5   -- SHARPSHOOTER: mScaleY * 3.5
+                -- SHARPSHOOTER: Bot=White | Enemy=Transform(dist,200) RED→YELLOW
                 local C_BOX, boxCK
                 if item.IsBot then
-                  C_BOX = ESPMKC(1.0, 1.0, 1.0, 0.90)  -- White (Bot)
+                  C_BOX = ESPMKC(1.0, 1.0, 1.0, 0.784)  -- White alpha 200/255
                   boxCK = "box_white"
-                elseif bVis then
-                  C_BOX = ESPMKC(1.0, 0.0, 0.0, 1.0)   -- Red (Visible/Open enemy)
-                  boxCK = "box_red"
                 else
-                  C_BOX = ESPMKC(0.0, 1.0, 0.0, 1.0)   -- Green (Cover/Hidden enemy)
-                  boxCK = "box_green"
+                  local g = math.min((item.Distance or 0) / 255.0, 1.0)
+                  C_BOX = ESPMKC(1.0, g, 0.0, 0.784)   -- Transform: RED→YELLOW by distance
+                  boxCK = "box_t"..tostring(math.floor(g*10))
                 end
                 local cd1 = ESP.EnsureCorner(key, 1, C_BOX)  -- top
                 local cd2 = ESP.EnsureCorner(key, 2, C_BOX)  -- bottom
@@ -16365,7 +16365,7 @@ function ESP.Update()
 
               -- 4a) ESP SKELETON — bone lines (SHARPSHOOTER style, white)
               if _G.pghacksConfig.Esp9_Skeleton then
-                ESP.DrawSkeleton(key, pc, c, bVis, item.IsBot)
+                ESP.DrawSkeleton(key, pc, c, bVis, item.IsBot, item.Distance)
               else
                 ESP.HideSkeleton(key)
               end
