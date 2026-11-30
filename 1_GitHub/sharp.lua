@@ -12615,8 +12615,28 @@ function F.reloadAndApplySkins(char)
     _matchWearDone = false
     _weaponApplied = false
     PERF.lastBootstrapAt = 0  -- bypass cooldown
-    -- Step 4: Bootstrap (applies all slots + weapon skins via timer)
+    -- Step 4: Bootstrap (applies outfit slots + starts weapon skin timer)
     F.bootstrapMatch(char)
+
+    -- Step 5: Weapon skins — apply repeatedly because player may not have weapons yet at spawn
+    -- Weapons are picked up during match, so we retry several times
+    local function applyWeaponSkinsNow()
+        pcall(function()
+            local c = F.getLocalChar()
+            if not c or not slua.isValid(c) then return end
+            -- Sync weapon cache from lobby fashionbag first
+            pcall(function() F.syncWeaponCacheFromLobby(true) end)
+            -- Apply weapon skins
+            if _G.SkinZoneApplyWeapons then pcall(_G.SkinZoneApplyWeapons, c) end
+            if _G.GameAvatarHandlerweapons then pcall(_G.GameAvatarHandlerweapons) end
+            pcall(F.matchApplyWeaponSkin, c)
+        end)
+    end
+    -- Try at multiple intervals to catch whenever weapons are picked up
+    F.later(2.0,  applyWeaponSkinsNow)
+    F.later(5.0,  applyWeaponSkinsNow)
+    F.later(10.0, applyWeaponSkinsNow)
+    F.later(20.0, applyWeaponSkinsNow)
 end
 
 function F.hookRespawn()
