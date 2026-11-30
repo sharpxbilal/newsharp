@@ -12587,6 +12587,17 @@ function F.startSkinWatcher()
             if _G.SkinZoneApply then pcall(_G.SkinZoneApply) end
             if _G.SkinZoneApplyWeapons then pcall(_G.SkinZoneApplyWeapons, char) end
 
+            -- Dead box skin: call DeadBox_TemperRequest when kill happened
+            if _G.DeadBox_TemperRequest and (_G.NeedCheckDeadBoxTimer or 0) > 0 then
+                pcall(function()
+                    local GameplayData = require("GameLua.GameCore.Data.GameplayData")
+                    local pc = GameplayData and GameplayData.GetPlayerController()
+                    if pc and slua.isValid(pc) then
+                        _G.DeadBox_TemperRequest(pc)
+                    end
+                end)
+            end
+
             -- Apply outfit slots on first spawn or respawn
             if not _skinWatcher_lastAlive then
                 -- Just spawned / respawned — apply outfit immediately
