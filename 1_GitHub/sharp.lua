@@ -12529,43 +12529,75 @@ function F.hookEnterGame()
 end
 end
 
+-- Reload Weow_outfit.json from disk and re-apply all skins fresh
+function F.reloadAndApplySkins(char)
+    char = char or F.getLocalChar()
+    if not char or not slua.isValid(char) then return end
+    -- Step 1: Re-read JSON from disk (bypass the one-time guard)
+    if io and io.open then
+        pcall(function()
+            for _, p in ipairs(CONFIG_PATHS) do
+                local f
+                pcall(function() f = io.open(p, "r") end)
+                if f then
+                    local txt = f:read("*a")
+                    f:close()
+                    local parsed = F.persistParse(txt)
+                    if parsed then
+                        PERSIST.loaded = parsed
+                        -- Reload outfit slots
+                        F.persistLoadSlotsFromSaved(parsed)
+                        -- Reload weapon skins
+                        if parsed.weapons then
+                            PERSIST.configWeapons = F.sanitizeConfigWeapons(parsed.weapons)
+                        end
+                        -- Reload vehicle skins
+                        if parsed.vehicleSlots then
+                            PERSIST.configVehicleSlots = parsed.vehicleSlots
+                        end
+                    end
+                    break  -- found and read, stop trying paths
+                end
+            end
+        end)
+    end
+    -- Step 2: Push loaded slots into the runtime cache
+    pcall(F.applyPersistSlotsToCache)
+    pcall(F.syncGlobalWearSkins)
+    -- Step 3: Reset wear flags so bootstrapMatch runs fully
+    F.stopMatchWatcher()
+    PERF.wearDoneThisMatch = false
+    _matchWearDone = false
+    _weaponApplied = false
+    PERF.lastBootstrapAt = 0  -- bypass cooldown
+    -- Step 4: Bootstrap (applies all slots + weapon skins via timer)
+    F.bootstrapMatch(char)
+end
+
 function F.hookRespawn()
     if _G.AddOutfitRespawnHooked then return end
     _G.AddOutfitRespawnHooked = true
 
-    -- ReceiveOnSpawn fires for EVERY spawn: 1st match, respawn after death, 2nd match
+    -- ReceiveOnSpawn fires for EVERY spawn: 1st match, 2nd match, respawn after death
     pcall(function()
         local origSpawn = BRPlayerCharacterBase.ReceiveOnSpawn
         BRPlayerCharacterBase.ReceiveOnSpawn = function(self)
             if origSpawn then pcall(origSpawn, self) end
             pcall(function()
-                -- Check if this is the local player char
-                local localChar = F.getLocalChar()
-                if not localChar or not slua.isValid(localChar) then return end
-                -- Compare by checking IsSelf if available, else skip
                 local isSelf = false
                 if self.IsSelf then
                     pcall(function() isSelf = self:IsSelf() end)
                 end
                 if not isSelf then return end
-                -- Reset all skin flags so skins always re-apply on every spawn
-                F.stopMatchWatcher()
-                PERF.wearDoneThisMatch = false
-                _matchWearDone = false
-                _weaponApplied = false
-                PERF.lastBootstrapAt = 0  -- bypass cooldown
-                -- Delay so char mesh is fully loaded before applying
-                F.later(1.5, function()
-                    local char = F.getLocalChar()
-                    if char and slua.isValid(char) then
-                        F.bootstrapMatch(char)
-                    end
+                -- Wait for mesh to load, then reload skins from JSON
+                F.later(2.0, function()
+                    F.reloadAndApplySkins()
                 end)
             end)
         end
     end)
 
-    -- Also hook BPOnRespawned as backup (fires specifically after death+respawn)
+    -- BPOnRespawned = extra backup specifically for death+respawn
     pcall(function()
         local origRespawn = BRPlayerCharacterBase.BPOnRespawned
         BRPlayerCharacterBase.BPOnRespawned = function(self)
@@ -12576,16 +12608,8 @@ function F.hookRespawn()
                     pcall(function() isSelf = self:IsSelf() end)
                 end
                 if not isSelf then return end
-                PERF.wearDoneThisMatch = false
-                _matchWearDone = false
-                _weaponApplied = false
-                PERF.lastBootstrapAt = 0
-                F.later(1.5, function()
-                    local char = F.getLocalChar()
-                    if char and slua.isValid(char) then
-                        F.stopMatchWatcher()
-                        F.bootstrapMatch(char)
-                    end
+                F.later(2.0, function()
+                    F.reloadAndApplySkins()
                 end)
             end)
         end
