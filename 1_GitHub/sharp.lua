@@ -5112,20 +5112,9 @@ do
             end
         end
         if changed then
+            -- Same approach as 1.lua: no ReloadAllEquippedAvatar needed
             pcall(function() CurWeapon:DelayHandleAvatarMeshChanged() end)
-            pcall(function()
-                _G.__attMeshTs = _G.__attMeshTs or setmetatable({}, { __mode = "k" })
-                local nowC2 = (os and os.clock and os.clock()) or 0
-                if nowC2 - (_G.__attMeshTs[CurWeapon] or 0) < 1.0 then return end
-                _G.__attMeshTs[CurWeapon] = nowC2
-                local wac = CurWeapon.WeaponAvatarComponent
-                if not (wac and slua.isValid(wac)) then return end
-                for s = 0, 5 do
-                    if wac.ClearMeshPathCacheBySlot then pcall(function() wac:ClearMeshPathCacheBySlot(s) end) end
-                    if wac.ClearMeshBySlot then pcall(function() wac:ClearMeshBySlot(s, true, true) end) end
-                end
-                if wac.ReloadAllEquippedAvatar then pcall(function() wac:ReloadAllEquippedAvatar(1) end) end
-            end)
+            pcall(function() CurWeapon:OnRep_synData() end)
         end
         return changed
     end
@@ -12104,19 +12093,10 @@ _G.SkinZoneApplyWeapons = function(char)
                     _G.__szAttFp[w] = fp
                 end
                 if needReload then
-                    local lastR = _G.__szReloadTs[w] or 0
-                    if nowC - lastR >= 1 then
-                        _G.__szReloadTs[w] = nowC
-                        local wac = w.WeaponAvatarComponent
-                        if slua.isValid(wac) then
-                            for s = 0, 5 do
-                                if wac.ClearMeshPathCacheBySlot then pcall(function() wac:ClearMeshPathCacheBySlot(s) end) end
-                                if wac.ClearMeshBySlot then pcall(function() wac:ClearMeshBySlot(s, true, true) end) end
-                            end
-                            if wac.ReloadAllEquippedAvatar then pcall(function() wac:ReloadAllEquippedAvatar(1) end) end
-                        end
-                        if w.DelayHandleAvatarMeshChanged then pcall(function() w:DelayHandleAvatarMeshChanged() end) end
-                    end
+                    -- Use same method as 1.lua: DelayHandleAvatarMeshChanged + OnRep_synData
+                    -- No ReloadAllEquippedAvatar needed - direct synData write triggers visual update
+                    if w.DelayHandleAvatarMeshChanged then pcall(function() w:DelayHandleAvatarMeshChanged() end) end
+                    if w.OnRep_synData then pcall(function() w:OnRep_synData() end) end
                 end
             end)
         end
@@ -12553,41 +12533,67 @@ local _skinWatcher_applied = false
 function F.startSkinWatcher()
     if _G.AddOutfitSkinWatcherId then return end
     if not _ticker or not _ticker.AddTimerLoop then return end
-    _G.AddOutfitSkinWatcherId = _ticker.AddTimerLoop(1.0, function()
+    -- Run every 0.5s like 1.lua (0.4s) — apply EVERY tick when alive, no "once per spawn" gate.
+    -- synData direct-write is idempotent: if skin already set, needReload=false, no-op.
+    _G.AddOutfitSkinWatcherId = _ticker.AddTimerLoop(0.5, function()
         pcall(function()
             local inMatch = F.isInRealMatch and F.isInRealMatch()
             local char = F.getLocalChar()
             local isAlive = char and slua.isValid(char)
 
-            -- Detect: just entered a match (lobby→match transition)
+            -- Detect match entry — reload outfit config from disk once per match
             if inMatch and not _skinWatcher_wasInMatch then
                 _skinWatcher_wasInMatch = true
-                _skinWatcher_applied = false
-                _skinWatcher_lastAlive = isAlive
+                _skinWatcher_lastAlive = false
+                -- Reload outfit JSON + outfit cache on match entry
+                F.later(0.3, function()
+                    if io and io.open then
+                        pcall(function()
+                            for _, p in ipairs(CONFIG_PATHS) do
+                                local f; pcall(function() f = io.open(p, "r") end)
+                                if f then
+                                    local txt = f:read("*a"); f:close()
+                                    local parsed = F.persistParse(txt)
+                                    if parsed then
+                                        PERSIST.loaded = parsed
+                                        F.persistLoadSlotsFromSaved(parsed)
+                                        if parsed.weapons then PERSIST.configWeapons = F.sanitizeConfigWeapons(parsed.weapons) end
+                                        if parsed.vehicleSlots then PERSIST.configVehicleSlots = parsed.vehicleSlots end
+                                    end
+                                    break
+                                end
+                            end
+                        end)
+                    end
+                    pcall(F.applyPersistSlotsToCache)
+                    if _G.SkinZoneApply then pcall(_G.SkinZoneApply) end
+                end)
             end
 
-            -- Detect: left match (back to lobby)
             if not inMatch and _skinWatcher_wasInMatch then
                 _skinWatcher_wasInMatch = false
-                _skinWatcher_applied = false
                 _skinWatcher_lastAlive = false
             end
 
-            -- Detect: respawn (was dead/nil, now alive again inside match)
-            if inMatch and isAlive and not _skinWatcher_lastAlive then
-                _skinWatcher_applied = false  -- force re-apply
+            if not inMatch or not isAlive then
+                _skinWatcher_lastAlive = isAlive
+                return
+            end
+
+            -- Always apply weapon skins every tick (idempotent — skips if already set)
+            if _G.SkinZoneApply then pcall(_G.SkinZoneApply) end
+            if _G.SkinZoneApplyWeapons then pcall(_G.SkinZoneApplyWeapons, char) end
+
+            -- Apply outfit slots on first spawn or respawn
+            if not _skinWatcher_lastAlive then
+                -- Just spawned / respawned — apply outfit
+                pcall(F.matchApplyAllSlots, char)
+                pcall(F.matchApplyHat, char)
+                pcall(F.matchApplyFaceWear, char)
             end
             _skinWatcher_lastAlive = isAlive
-
-            -- Apply skins if in match, alive, and not yet applied
-            if inMatch and isAlive and not _skinWatcher_applied then
-                _skinWatcher_applied = true
-                F.later(0.5, function()
-                    F.reloadAndApplySkins()
-                end)
-            end
         end)
-    end, -1, 1.0)
+    end, -1, 0.5)
 end
 
 -- Reload Weow_outfit.json from disk and re-apply all skins fresh
