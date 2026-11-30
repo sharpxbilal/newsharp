@@ -12136,6 +12136,9 @@ end
 local _matchTimer = nil
 local _matchWearDone = false
 
+-- Generation counter: incremented each respawn so old timer callbacks are no-ops
+_matchTimerGen = (_matchTimerGen or 0)
+
 function F.startMatchWatcher(char)
     if _matchTimer or PERF.matchActive then return end
     PERF.matchActive = true
@@ -12147,7 +12150,16 @@ function F.startMatchWatcher(char)
     _lastWeaponResID = 0
     local elapsed = 0
 
-    _matchTimer = char:AddGameTimer(MATCH_TICK_SEC, true, function()
+    -- Capture this generation — old timers from dead chars will have stale myGen
+    _matchTimerGen = _matchTimerGen + 1
+    local myGen = _matchTimerGen
+    local myTimer = nil
+
+    myTimer = char:AddGameTimer(MATCH_TICK_SEC, true, function()
+        -- Stale check: if another respawn started, this timer is obsolete
+        -- Don't touch _matchTimer or PERF.matchActive — new timer owns those
+        if myGen ~= _matchTimerGen then return end
+
         elapsed = elapsed + MATCH_TICK_SEC
         local cur = F.getLocalChar()
         if not cur or not slua.isValid(cur) then return end
@@ -12168,13 +12180,17 @@ function F.startMatchWatcher(char)
             if _matchWearDone then
                 PERF.wearDoneThisMatch = true
             end
-            if _matchTimer and cur.RemoveGameTimer then
-                pcall(function() cur:RemoveGameTimer(_matchTimer) end)
+            -- Only clean up if still our generation
+            if myGen == _matchTimerGen then
+                if myTimer and cur.RemoveGameTimer then
+                    pcall(function() cur:RemoveGameTimer(myTimer) end)
+                end
+                _matchTimer = nil
+                PERF.matchActive = false
             end
-            _matchTimer = nil
-            PERF.matchActive = false
         end
     end)
+    _matchTimer = myTimer
 end
 
 function F.stopMatchWatcher()
@@ -12609,13 +12625,15 @@ function F.reloadAndApplySkins(char)
     pcall(F.applyPersistSlotsToCache)
     pcall(F.syncGlobalWearSkins)
 
-    -- Step 3: Kill old match timer properly and reset state
-    -- stopMatchWatcher RemoveGameTimer on the NEW char (we're in respawn, new char is live)
-    -- This kills any orphaned timer from previous life that would otherwise
-    -- set _matchTimer=nil and kill our new timer (the 3rd-respawn bug)
-    local _savedWearDone = PERF.wearDoneThisMatch  -- preserve across stopMatchWatcher
-    pcall(F.stopMatchWatcher)
-    PERF.wearDoneThisMatch = _savedWearDone  -- restore (stopMatchWatcher resets this)
+    -- Step 3: Invalidate all old timers and start fresh
+    -- Bump generation FIRST so any old timer callbacks become instant no-ops
+    _matchTimerGen = (_matchTimerGen or 0) + 1
+    -- Now stopMatchWatcher: old timer handle may not cancel (wrong char) but that's OK —
+    -- the generation bump already neutralised its callbacks
+    local _savedWearDone = PERF.wearDoneThisMatch
+    _matchTimer = nil        -- drop stale handle so startMatchWatcher can proceed
+    PERF.matchActive = false -- allow startMatchWatcher
+    PERF.wearDoneThisMatch = _savedWearDone
     _matchWearDone = _savedWearDone
     _weaponApplied = false
     _avatarItemsRegistered = false
