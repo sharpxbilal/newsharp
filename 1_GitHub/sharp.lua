@@ -12642,38 +12642,124 @@ function F.reloadAndApplySkins(char)
 
     -- Step 6: Apply SkinZone weapon skins + attachments with retries
     -- SkinZone skins come from _G.pghacksConfig, not Weow_outfit.json
-    -- SkinZoneApply() reads pghacksConfig and sets WeaponSkinID + calls SkinZoneApplyWeapons
-    local function applySkinZoneNow()
+    -- Root cause 1: Recycled weapon UObject — defRef.TypeSpecificID stays set from prev life,
+    --   curID==target → needReload=false → visual stale. Must force reload directly.
+    -- Root cause 2: Attachment skins need SEPARATE reload on attachment UObjects.
+    --   SkinZoneApplyWeapons only touches weapon body. Scope/stock/grip are different UObjects
+    --   with their own WeaponAvatarComponent. Scope change works because it re-initializes
+    --   the attachment object's avatar fresh. We must do the same here.
+
+    -- Force avatar reload on a single weapon UObject and all its attachment UObjects
+    local function forceWeaponAndAttachmentReload(w)
+        if not slua.isValid(w) then return end
+        -- Reload weapon body avatar (bypass needReload gate)
+        local wac = w.WeaponAvatarComponent
+        if slua.isValid(wac) then
+            -- Clear extended slot range (0-15) to cover attachment mesh slots
+            for s = 0, 15 do
+                pcall(function() wac:ClearMeshPathCacheBySlot(s) end)
+                pcall(function() wac:ClearMeshBySlot(s, true, true) end)
+            end
+            pcall(function() wac:ReloadAllEquippedAvatar(1) end)
+        end
+        if w.DelayHandleAvatarMeshChanged then
+            pcall(function() w:DelayHandleAvatarMeshChanged() end)
+        end
+        -- Reload attachment UObjects — try multiple API patterns
+        -- Attachment UObjects have their own WeaponAvatarComponent
+        -- Scope change forces re-init of these; we do it manually here
+        local function reloadAttachment(att)
+            if not att or not slua.isValid(att) then return end
+            local attWac = att.WeaponAvatarComponent
+            if attWac and slua.isValid(attWac) then
+                for s = 0, 5 do
+                    pcall(function() attWac:ClearMeshPathCacheBySlot(s) end)
+                    pcall(function() attWac:ClearMeshBySlot(s, true, true) end)
+                end
+                pcall(function() attWac:ReloadAllEquippedAvatar(1) end)
+            end
+            if att.DelayHandleAvatarMeshChanged then
+                pcall(function() att:DelayHandleAvatarMeshChanged() end)
+            end
+        end
+        -- Method 1: slot-based getter
+        for slotIdx = 0, 7 do
+            pcall(function()
+                local att = nil
+                if w.GetAttachmentBySlot then att = w:GetAttachmentBySlot(slotIdx)
+                elseif w.GetAttachment then att = w:GetAttachment(slotIdx) end
+                reloadAttachment(att)
+            end)
+        end
+        -- Method 2: attachment manager
         pcall(function()
-            -- Clear ALL skin caches before retry
-            -- Critical: __szReloadTs blocks weapon avatar reload if < 1sec ago
-            -- Ticker re-sets it constantly, so we must clear before every apply
-            if _G.lastAppliedSkin then
-                for k in pairs(_G.lastAppliedSkin) do _G.lastAppliedSkin[k] = nil end
+            local am = w.AttachmentManager
+            if am and slua.isValid(am) then
+                for _, getter in ipairs({"GetAttachList","GetAllAttachments","GetAttachmentList"}) do
+                    pcall(function()
+                        local list = am[getter] and am[getter](am) or nil
+                        if list and slua.isValid(list) then
+                            for j = 0, list:Num()-1 do
+                                pcall(function() reloadAttachment(list:Get(j)) end)
+                            end
+                        end
+                    end)
+                end
             end
-            if _G.lastAppliedAttachmentFp then
-                for k in pairs(_G.lastAppliedAttachmentFp) do _G.lastAppliedAttachmentFp[k] = nil end
-            end
-            if _G.attachmentStateCache then _G.attachmentStateCache = {} end
-            -- These two are keyed by weapon UObject — if weapon recycled after respawn,
-            -- old timestamps block reload. Clear both every retry.
-            if _G.__szAttFp then
-                for k in pairs(_G.__szAttFp) do _G.__szAttFp[k] = nil end
-            end
-            if _G.__szReloadTs then
-                for k in pairs(_G.__szReloadTs) do _G.__szReloadTs[k] = nil end
-            end
-            -- Re-apply SkinZone: reads pghacksConfig → sets WeaponSkinID → applies skins
-            if _G.SkinZoneApply then pcall(_G.SkinZoneApply) end
-            -- Force direct apply on char
-            local c = F.getLocalChar()
-            if c and slua.isValid(c) then
-                if _G.SkinZoneApplyWeapons then pcall(_G.SkinZoneApplyWeapons, c) end
-                if _G.GameAvatarHandlerweapons then pcall(_G.GameAvatarHandlerweapons) end
+        end)
+        -- Method 3: component children (Unreal actor components)
+        pcall(function()
+            if w.GetComponents then
+                local comps = w:GetComponents()
+                if comps and slua.isValid(comps) then
+                    for j = 0, comps:Num()-1 do
+                        pcall(function()
+                            local comp = comps:Get(j)
+                            if comp and slua.isValid(comp) and comp.WeaponAvatarComponent then
+                                reloadAttachment(comp)
+                            end
+                        end)
+                    end
+                end
             end
         end)
     end
-    -- Retry multiple times — weapons are picked up during match, not at spawn
+
+    local function applySkinZoneNow()
+        pcall(function()
+            -- Clear ALL caches before every retry
+            if _G.lastAppliedSkin then for k in pairs(_G.lastAppliedSkin) do _G.lastAppliedSkin[k] = nil end end
+            if _G.lastAppliedAttachmentFp then for k in pairs(_G.lastAppliedAttachmentFp) do _G.lastAppliedAttachmentFp[k] = nil end end
+            if _G.attachmentStateCache then _G.attachmentStateCache = {} end
+            -- Keyed by weapon UObject: clear so recycled objects don't block reload
+            if _G.__szAttFp then for k in pairs(_G.__szAttFp) do _G.__szAttFp[k] = nil end end
+            if _G.__szReloadTs then for k in pairs(_G.__szReloadTs) do _G.__szReloadTs[k] = nil end end
+
+            -- Update WeaponSkinID from pghacksConfig
+            if _G.SkinZoneApply then pcall(_G.SkinZoneApply) end
+
+            local c = F.getLocalChar()
+            if c and slua.isValid(c) then
+                -- SkinZoneApplyWeapons sets defRef.TypeSpecificID on each weapon
+                if _G.SkinZoneApplyWeapons then pcall(_G.SkinZoneApplyWeapons, c) end
+                if _G.GameAvatarHandlerweapons then pcall(_G.GameAvatarHandlerweapons) end
+
+                -- FORCE visual reload on every weapon + their attachment UObjects
+                -- This bypasses needReload gate (which fails for recycled UObjects)
+                -- and handles attachment skins that SkinZoneApplyWeapons misses
+                pcall(function()
+                    local wm = c:GetWeaponManager()
+                    if not wm or not slua.isValid(wm) then return end
+                    local wl = wm:GetAllInventoryWeaponList(false)
+                    if not wl or not slua.isValid(wl) then return end
+                    for i = 0, wl:Num() - 1 do
+                        pcall(function() forceWeaponAndAttachmentReload(wl:Get(i)) end)
+                    end
+                end)
+            end
+        end)
+    end
+    -- Retry multiple times — weapons are picked up gradually during match
     applySkinZoneNow()
     F.later(2.0,  applySkinZoneNow)
     F.later(6.0,  applySkinZoneNow)
