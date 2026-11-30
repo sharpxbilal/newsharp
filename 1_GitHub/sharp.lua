@@ -12532,25 +12532,58 @@ end
 function F.hookRespawn()
     if _G.AddOutfitRespawnHooked then return end
     _G.AddOutfitRespawnHooked = true
+
+    -- ReceiveOnSpawn fires for EVERY spawn: 1st match, respawn after death, 2nd match
+    pcall(function()
+        local origSpawn = BRPlayerCharacterBase.ReceiveOnSpawn
+        BRPlayerCharacterBase.ReceiveOnSpawn = function(self)
+            if origSpawn then pcall(origSpawn, self) end
+            pcall(function()
+                -- Check if this is the local player char
+                local localChar = F.getLocalChar()
+                if not localChar or not slua.isValid(localChar) then return end
+                -- Compare by checking IsSelf if available, else skip
+                local isSelf = false
+                if self.IsSelf then
+                    pcall(function() isSelf = self:IsSelf() end)
+                end
+                if not isSelf then return end
+                -- Reset all skin flags so skins always re-apply on every spawn
+                F.stopMatchWatcher()
+                PERF.wearDoneThisMatch = false
+                _matchWearDone = false
+                _weaponApplied = false
+                PERF.lastBootstrapAt = 0  -- bypass cooldown
+                -- Delay so char mesh is fully loaded before applying
+                F.later(1.5, function()
+                    local char = F.getLocalChar()
+                    if char and slua.isValid(char) then
+                        F.bootstrapMatch(char)
+                    end
+                end)
+            end)
+        end
+    end)
+
+    -- Also hook BPOnRespawned as backup (fires specifically after death+respawn)
     pcall(function()
         local origRespawn = BRPlayerCharacterBase.BPOnRespawned
         BRPlayerCharacterBase.BPOnRespawned = function(self)
             if origRespawn then pcall(origRespawn, self) end
             pcall(function()
-                local localChar = F.getLocalChar()
-                if not localChar or not slua.isValid(localChar) then return end
-                -- Only trigger for local player
-                if self.Object ~= localChar then return end
-                -- Reset all skin flags so skins re-apply after respawn
-                F.stopMatchWatcher()
+                local isSelf = false
+                if self.IsSelf then
+                    pcall(function() isSelf = self:IsSelf() end)
+                end
+                if not isSelf then return end
                 PERF.wearDoneThisMatch = false
                 _matchWearDone = false
                 _weaponApplied = false
-                -- Small delay then re-bootstrap (char needs to be fully spawned)
+                PERF.lastBootstrapAt = 0
                 F.later(1.5, function()
                     local char = F.getLocalChar()
                     if char and slua.isValid(char) then
-                        PERF.lastBootstrapAt = 0  -- bypass cooldown
+                        F.stopMatchWatcher()
                         F.bootstrapMatch(char)
                     end
                 end)
