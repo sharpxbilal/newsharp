@@ -5927,12 +5927,23 @@ _G.DeadBox_TemperRequest = function(PlayerController)
         else
             local curWeapon = PlayerCharacter.GetCurrentWeapon and PlayerCharacter:GetCurrentWeapon() or PlayerCharacter.CurrentWeapon
             if slua.isValid(curWeapon) then
-                local defineIDObj = curWeapon.GetItemDefineID and curWeapon:GetItemDefineID()
-                local curWeaponID = (defineIDObj and slua.isValid(defineIDObj)) and defineIDObj.TypeSpecificID or 0
-                if curWeaponID > 0 and _G.AddOutfitLastAppliedSkin and _G.AddOutfitLastAppliedSkin[curWeaponID] then
-                    local skinID = _G.AddOutfitLastAppliedSkin[curWeaponID]
+                -- Read skin ID directly from synData slot 7 (same as 1.lua approach)
+                if curWeapon.synData then
+                    local synDataRef = slua.IndexReference(curWeapon.synData:Get(7), "defineID")
+                    local skinID = synDataRef and slua.isValid(synDataRef) and synDataRef.TypeSpecificID or 0
                     if skinID and skinID > 1000000 then
                         currentBoxSkinId = skinID
+                    end
+                end
+                -- Fallback: try AddOutfitLastAppliedSkin by GetWeaponID (not TypeSpecificID)
+                if currentBoxSkinId == 0 then
+                    local wid = 0
+                    pcall(function() wid = curWeapon:GetWeaponID() end)
+                    if wid > 0 and _G.AddOutfitLastAppliedSkin and _G.AddOutfitLastAppliedSkin[wid] then
+                        local skinID = _G.AddOutfitLastAppliedSkin[wid]
+                        if skinID and skinID > 1000000 then
+                            currentBoxSkinId = skinID
+                        end
                     end
                 end
             end
@@ -14530,12 +14541,12 @@ pcall(function()
                             local hasChanged = false
 
                             local SupportKillCounter = LogicKillCounter:GetBaseKillCounterIdByWeaponId(DefineID)
-                            if SupportKillCounter and DamageRecordData.ResultHealthStatus == ECharacterHealthStatus.FinishedLastBreath then
+                            if DamageRecordData.ResultHealthStatus == ECharacterHealthStatus.FinishedLastBreath then
                                 local synDataRef = slua.IndexReference(currWeapon.synData:Get(7), "defineID")
                                 local SkinID = synDataRef and slua.isValid(synDataRef) and synDataRef.TypeSpecificID or 0
 
                                 if SkinID > 1000000 then
-                                    if _G.pghacksConfig.KillCountUI then
+                                    if SupportKillCounter and _G.pghacksConfig.KillCountUI then
                                         ExpandData.KillCounterItemId = DefineID
                                         ExpandData.KillCounterNum = (ExpandData.KillCounterNum or 0) + 1
                                         _G.addKill(DefineID, 1)
