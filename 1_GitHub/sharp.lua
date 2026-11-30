@@ -5963,7 +5963,7 @@ _G.DeadBox_TemperRequest = function(PlayerController)
             if slua.isValid(damageCauser) and damageCauser.PlayerKey == myPlayerKey then
                 local DeadBoxAvatarComponent = deadBoxActor.DeadBoxAvatarComponent_BP
                 if slua.isValid(DeadBoxAvatarComponent) then
-                    -- Apply skin if not done yet
+                    -- Apply skin once
                     if not deadBoxActor.bIsTDSkinApplied then
                         pcall(function()
                             DeadBoxAvatarComponent:ResetItemAvatar()
@@ -5972,9 +5972,16 @@ _G.DeadBox_TemperRequest = function(PlayerController)
                         end)
                         deadBoxActor.bIsTDSkinApplied = true
                     end
-                    -- Always re-trigger smoke/particle (retry until it works)
+                    -- Trigger proper skin effects (retry until smoke confirmed)
                     if not deadBoxActor.bIsTDSmokeApplied then
                         local smokeOk = false
+                        -- HandleOnItemHandleLoaded = PUBG's internal call that fires skin smoke/particles
+                        pcall(function()
+                            if DeadBoxAvatarComponent.HandleOnItemHandleLoaded then
+                                DeadBoxAvatarComponent:HandleOnItemHandleLoaded()
+                                smokeOk = true
+                            end
+                        end)
                         pcall(function()
                             if deadBoxActor.PlaySmokeAnim then
                                 deadBoxActor:PlaySmokeAnim()
@@ -5994,6 +6001,22 @@ _G.DeadBox_TemperRequest = function(PlayerController)
                         end)
                         if smokeOk then
                             deadBoxActor.bIsTDSmokeApplied = true
+                        end
+                        -- Use box's own timer for one more retry (most reliable)
+                        if not smokeOk then
+                            pcall(function()
+                                if deadBoxActor.AddGameTimer then
+                                    deadBoxActor:AddGameTimer(0.2, false, function()
+                                        if not slua.isValid(deadBoxActor) then return end
+                                        local comp = deadBoxActor.DeadBoxAvatarComponent_BP
+                                        if slua.isValid(comp) then
+                                            if comp.HandleOnItemHandleLoaded then pcall(function() comp:HandleOnItemHandleLoaded() end) end
+                                            if deadBoxActor.PlaySmokeAnim then pcall(function() deadBoxActor:PlaySmokeAnim() end) end
+                                            if deadBoxActor.DeadParticleSystem then pcall(function() deadBoxActor.DeadParticleSystem:Activate(true) end) end
+                                        end
+                                    end)
+                                end
+                            end)
                         end
                     end
                 end
