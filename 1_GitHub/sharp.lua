@@ -12578,7 +12578,8 @@ end
 function F.reloadAndApplySkins(char)
     char = char or F.getLocalChar()
     if not char or not slua.isValid(char) then return end
-    -- Step 1: Re-read JSON from disk (bypass the one-time guard)
+
+    -- Step 1: Re-read Weow_outfit.json from disk
     if io and io.open then
         pcall(function()
             for _, p in ipairs(CONFIG_PATHS) do
@@ -12590,53 +12591,70 @@ function F.reloadAndApplySkins(char)
                     local parsed = F.persistParse(txt)
                     if parsed then
                         PERSIST.loaded = parsed
-                        -- Reload outfit slots
                         F.persistLoadSlotsFromSaved(parsed)
-                        -- Reload weapon skins
                         if parsed.weapons then
                             PERSIST.configWeapons = F.sanitizeConfigWeapons(parsed.weapons)
                         end
-                        -- Reload vehicle skins
                         if parsed.vehicleSlots then
                             PERSIST.configVehicleSlots = parsed.vehicleSlots
                         end
                     end
-                    break  -- found and read, stop trying paths
+                    break
                 end
             end
         end)
     end
-    -- Step 2: Push loaded slots into the runtime cache
+
+    -- Step 2: Push outfit slots into runtime cache
     pcall(F.applyPersistSlotsToCache)
     pcall(F.syncGlobalWearSkins)
-    -- Step 3: Reset wear flags so bootstrapMatch runs fully
-    F.stopMatchWatcher()
+
+    -- Step 3: Reset wear flags (DON'T call stopMatchWatcher — avoids progressive damage)
     PERF.wearDoneThisMatch = false
     _matchWearDone = false
     _weaponApplied = false
-    PERF.lastBootstrapAt = 0  -- bypass cooldown
-    -- Step 4: Bootstrap (applies outfit slots + starts weapon skin timer)
-    F.bootstrapMatch(char)
+    PERF.lastBootstrapAt = 0
 
-    -- Step 5: Weapon skins — apply repeatedly because player may not have weapons yet at spawn
-    -- Weapons are picked up during match, so we retry several times
+    -- Step 4: Apply outfit skins directly
+    pcall(F.matchApplyAllSlots, char)
+    pcall(F.matchApplyHat, char)
+    pcall(F.matchApplyFaceWear, char)
+
+    -- Step 5: Clear attachment caches so attachments re-apply fresh (KEY FIX)
+    -- Without clearing these, same stateKey blocks re-application
+    pcall(function()
+        if _G.lastAppliedSkin then
+            for k in pairs(_G.lastAppliedSkin) do _G.lastAppliedSkin[k] = nil end
+        end
+        if _G.lastAppliedAttachmentFp then
+            for k in pairs(_G.lastAppliedAttachmentFp) do _G.lastAppliedAttachmentFp[k] = nil end
+        end
+        if _G.attachmentStateCache then
+            _G.attachmentStateCache = {}
+        end
+        if _G.__szAttFp then
+            for k in pairs(_G.__szAttFp) do _G.__szAttFp[k] = nil end
+        end
+        if _G.__szReloadTs then
+            for k in pairs(_G.__szReloadTs) do _G.__szReloadTs[k] = nil end
+        end
+    end)
+
+    -- Step 6: Apply weapon skins + attachments with multiple retries
+    -- Player may not have weapons at spawn — retry as they pick them up
     local function applyWeaponSkinsNow()
         pcall(function()
             local c = F.getLocalChar()
             if not c or not slua.isValid(c) then return end
-            -- Sync weapon cache from lobby fashionbag first
-            pcall(function() F.syncWeaponCacheFromLobby(true) end)
-            -- Apply weapon skins
             if _G.SkinZoneApplyWeapons then pcall(_G.SkinZoneApplyWeapons, c) end
             if _G.GameAvatarHandlerweapons then pcall(_G.GameAvatarHandlerweapons) end
-            pcall(F.matchApplyWeaponSkin, c)
         end)
     end
-    -- Try at multiple intervals to catch whenever weapons are picked up
+    applyWeaponSkinsNow()
     F.later(2.0,  applyWeaponSkinsNow)
-    F.later(5.0,  applyWeaponSkinsNow)
-    F.later(10.0, applyWeaponSkinsNow)
-    F.later(20.0, applyWeaponSkinsNow)
+    F.later(6.0,  applyWeaponSkinsNow)
+    F.later(12.0, applyWeaponSkinsNow)
+    F.later(25.0, applyWeaponSkinsNow)
 end
 
 function F.hookRespawn()
