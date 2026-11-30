@@ -12614,6 +12614,9 @@ function F.reloadAndApplySkins(char)
     _matchWearDone = false
     _weaponApplied = false
     PERF.lastBootstrapAt = 0
+    -- Critical: reset avatar registration flag so registerWeaponAvatarItems re-runs
+    -- Without this, PC never gets AddWeaponAvatarItem/InitWeaponAvatarItems on respawn
+    _avatarItemsRegistered = false
 
     -- Step 4: Apply outfit skins directly
     pcall(F.matchApplyAllSlots, char)
@@ -12734,19 +12737,27 @@ function F.reloadAndApplySkins(char)
             -- Keyed by weapon UObject: clear so recycled objects don't block reload
             if _G.__szAttFp then for k in pairs(_G.__szAttFp) do _G.__szAttFp[k] = nil end end
             if _G.__szReloadTs then for k in pairs(_G.__szReloadTs) do _G.__szReloadTs[k] = nil end end
+            -- Force re-registration so PC gets AddWeaponAvatarItem/InitWeaponAvatarItems
+            _avatarItemsRegistered = false
 
             -- Update WeaponSkinID from pghacksConfig
             if _G.SkinZoneApply then pcall(_G.SkinZoneApply) end
 
             local c = F.getLocalChar()
             if c and slua.isValid(c) then
-                -- SkinZoneApplyWeapons sets defRef.TypeSpecificID on each weapon
-                if _G.SkinZoneApplyWeapons then pcall(_G.SkinZoneApplyWeapons, c) end
-                if _G.GameAvatarHandlerweapons then pcall(_G.GameAvatarHandlerweapons) end
+                -- matchApplyWeaponSkin is what scope-change triggers naturally:
+                --   1. registerWeaponAvatarItems → pc:AddWeaponAvatarItem + InitWeaponAvatarItems + OnWeaponAvatarUpdate
+                --   2. SkinZoneApplyWeapons → direct avatar component manipulation
+                --   3. GameAvatarHandlerweapons → global handler
+                -- This is the EXACT same path as scope change, so it must work
+                pcall(F.matchApplyWeaponSkin, c)
 
-                -- FORCE visual reload on every weapon + their attachment UObjects
-                -- This bypasses needReload gate (which fails for recycled UObjects)
-                -- and handles attachment skins that SkinZoneApplyWeapons misses
+                -- Also force reload current held weapon with proper enum values
+                -- (scope change also triggers this for the currently held weapon)
+                pcall(F.reloadCurrentWeaponAvatar, c)
+
+                -- Force direct avatar reload on all weapons + attachment UObjects
+                -- Handles recycled UObject case where curID==target but visual stale
                 pcall(function()
                     local wm = c:GetWeaponManager()
                     if not wm or not slua.isValid(wm) then return end
