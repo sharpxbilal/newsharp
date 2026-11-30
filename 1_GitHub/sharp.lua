@@ -11722,7 +11722,10 @@ function F.matchApplyHat(char)
             applyData:Add(entry)
             ok = true
         end
-
+        -- Trigger visual refresh after writing to SlotSyncData
+        if ok and comp.OnRep_BodySlotStateChanged then
+            comp:OnRep_BodySlotStateChanged()
+        end
     end)
     return ok
 end
@@ -12586,10 +12589,18 @@ function F.startSkinWatcher()
 
             -- Apply outfit slots on first spawn or respawn
             if not _skinWatcher_lastAlive then
-                -- Just spawned / respawned — apply outfit
+                -- Just spawned / respawned — apply outfit immediately
                 pcall(F.matchApplyAllSlots, char)
                 pcall(F.matchApplyHat, char)
                 pcall(F.matchApplyFaceWear, char)
+                -- Also retry after 1s in case model not fully loaded yet
+                F.later(1.0, function()
+                    local c = F.getLocalChar()
+                    if c and slua.isValid(c) then
+                        pcall(F.matchApplyAllSlots, c)
+                        pcall(F.matchApplyHat, c)
+                    end
+                end)
             end
             _skinWatcher_lastAlive = isAlive
         end)
