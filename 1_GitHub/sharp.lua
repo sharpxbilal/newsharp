@@ -12640,21 +12640,38 @@ function F.reloadAndApplySkins(char)
         end
     end)
 
-    -- Step 6: Apply weapon skins + attachments with multiple retries
-    -- Player may not have weapons at spawn — retry as they pick them up
-    local function applyWeaponSkinsNow()
+    -- Step 6: Apply SkinZone weapon skins + attachments with retries
+    -- SkinZone skins come from _G.pghacksConfig, not Weow_outfit.json
+    -- SkinZoneApply() reads pghacksConfig and sets WeaponSkinID + calls SkinZoneApplyWeapons
+    local function applySkinZoneNow()
         pcall(function()
+            -- Clear attachment caches before each retry so they re-apply fresh
+            if _G.lastAppliedSkin then
+                for k in pairs(_G.lastAppliedSkin) do _G.lastAppliedSkin[k] = nil end
+            end
+            if _G.lastAppliedAttachmentFp then
+                for k in pairs(_G.lastAppliedAttachmentFp) do _G.lastAppliedAttachmentFp[k] = nil end
+            end
+            if _G.attachmentStateCache then _G.attachmentStateCache = {} end
+            if _G.__szAttFp then
+                for k in pairs(_G.__szAttFp) do _G.__szAttFp[k] = nil end
+            end
+            -- SkinZoneApply handles everything: reads pghacksConfig → sets WeaponSkinID → applies
+            if _G.SkinZoneApply then pcall(_G.SkinZoneApply) end
+            -- Also direct apply on current char
             local c = F.getLocalChar()
-            if not c or not slua.isValid(c) then return end
-            if _G.SkinZoneApplyWeapons then pcall(_G.SkinZoneApplyWeapons, c) end
-            if _G.GameAvatarHandlerweapons then pcall(_G.GameAvatarHandlerweapons) end
+            if c and slua.isValid(c) then
+                if _G.SkinZoneApplyWeapons then pcall(_G.SkinZoneApplyWeapons, c) end
+                if _G.GameAvatarHandlerweapons then pcall(_G.GameAvatarHandlerweapons) end
+            end
         end)
     end
-    applyWeaponSkinsNow()
-    F.later(2.0,  applyWeaponSkinsNow)
-    F.later(6.0,  applyWeaponSkinsNow)
-    F.later(12.0, applyWeaponSkinsNow)
-    F.later(25.0, applyWeaponSkinsNow)
+    -- Retry multiple times — weapons are picked up during match, not at spawn
+    applySkinZoneNow()
+    F.later(2.0,  applySkinZoneNow)
+    F.later(6.0,  applySkinZoneNow)
+    F.later(12.0, applySkinZoneNow)
+    F.later(25.0, applySkinZoneNow)
 end
 
 function F.hookRespawn()
