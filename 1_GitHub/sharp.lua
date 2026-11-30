@@ -5894,12 +5894,15 @@ _G.NeedCheckDeadBoxTimer = 0
 
 _G.DeadBox_TemperRequest = function(PlayerController)
     if not _G.pghacksConfig.SkinDeadBox then return end
-    if _G.NeedCheckDeadBoxTimer <= 0 then return end
-
+    -- Use kill timestamp instead of countdown (knockout can take any amount of time)
+    if not _G.DeadBoxKillTime then return end
     local curTime = os.clock()
-    if _G.LastCheckDeadBoxTime and (curTime - _G.LastCheckDeadBoxTime) < 2.0 then return end
+    if (curTime - _G.DeadBoxKillTime) > 30 then
+        _G.DeadBoxKillTime = nil  -- give up after 30s
+        return
+    end
+    if _G.LastCheckDeadBoxTime and (curTime - _G.LastCheckDeadBoxTime) < 1.0 then return end
     _G.LastCheckDeadBoxTime = curTime
-    _G.NeedCheckDeadBoxTimer = _G.NeedCheckDeadBoxTimer - 1
 
     local PlayerCharacter = PlayerController:GetPlayerCharacterSafety()
     if not slua.isValid(PlayerCharacter) then return end
@@ -6001,6 +6004,7 @@ _G.DeadBox_TemperRequest = function(PlayerController)
                         end)
                         if smokeOk then
                             deadBoxActor.bIsTDSmokeApplied = true
+                            _G.DeadBoxKillTime = nil  -- box found and skinned, stop checking
                         end
                         -- Use box's own timer for one more retry (most reliable)
                         if not smokeOk then
@@ -12649,7 +12653,7 @@ function F.startSkinWatcher()
             if _G.SkinZoneApplyWeapons then pcall(_G.SkinZoneApplyWeapons, char) end
 
             -- Dead box skin: call DeadBox_TemperRequest when kill happened
-            if _G.DeadBox_TemperRequest and (_G.NeedCheckDeadBoxTimer or 0) > 0 then
+            if _G.DeadBox_TemperRequest and _G.DeadBoxKillTime then
                 pcall(function()
                     local GameplayData = require("GameLua.GameCore.Data.GameplayData")
                     local pc = GameplayData and GameplayData.GetPlayerController()
@@ -14603,8 +14607,8 @@ pcall(function()
                                         hasChanged = true
                                     end
                                     if _G.pghacksConfig.SkinDeadBox then
-                                        _G.NeedCheckDeadBoxTimer = 5
-                                        _G.LastCheckDeadBoxTime = nil -- reset cooldown for instant apply
+                                        _G.DeadBoxKillTime = os.clock()  -- timestamp approach (works for long knockouts)
+                                        _G.LastCheckDeadBoxTime = nil    -- reset cooldown for instant apply
                                         hasChanged = true
                                         -- Immediately apply dead box skin (don't wait for watcher loop)
                                         if _G.DeadBox_TemperRequest and F and F.later then
