@@ -12537,7 +12537,7 @@ local _skinWatcher_applied = false
 function F.startSkinWatcher()
     if _G.AddOutfitSkinWatcherId then return end
     if not _ticker or not _ticker.AddTimerLoop then return end
-    _G.AddOutfitSkinWatcherId = _ticker.AddTimerLoop(3.0, function()
+    _G.AddOutfitSkinWatcherId = _ticker.AddTimerLoop(1.0, function()
         pcall(function()
             local inMatch = F.isInRealMatch and F.isInRealMatch()
             local char = F.getLocalChar()
@@ -12566,12 +12566,12 @@ function F.startSkinWatcher()
             -- Apply skins if in match, alive, and not yet applied
             if inMatch and isAlive and not _skinWatcher_applied then
                 _skinWatcher_applied = true
-                F.later(2.0, function()
+                F.later(0.5, function()
                     F.reloadAndApplySkins()
                 end)
             end
         end)
-    end, -1, 3.0)
+    end, -1, 1.0)
 end
 
 -- Reload Weow_outfit.json from disk and re-apply all skins fresh
@@ -12609,18 +12609,18 @@ function F.reloadAndApplySkins(char)
     pcall(F.applyPersistSlotsToCache)
     pcall(F.syncGlobalWearSkins)
 
-    -- Step 3: Reset state for fresh skin application
-    -- DON'T call stopMatchWatcher() — that caused progressive degradation (v5)
-    -- Instead: orphan the old timer and start fresh on new char
-    -- (stopMatchWatcher tries RemoveGameTimer on possibly-dead char AND resets wearDoneThisMatch)
-    _matchTimer = nil           -- orphan old timer (let it expire naturally)
-    PERF.matchActive = false    -- allow startMatchWatcher to proceed
-    _matchWearDone = false
+    -- Step 3: Kill old match timer properly and reset state
+    -- stopMatchWatcher RemoveGameTimer on the NEW char (we're in respawn, new char is live)
+    -- This kills any orphaned timer from previous life that would otherwise
+    -- set _matchTimer=nil and kill our new timer (the 3rd-respawn bug)
+    local _savedWearDone = PERF.wearDoneThisMatch  -- preserve across stopMatchWatcher
+    pcall(F.stopMatchWatcher)
+    PERF.wearDoneThisMatch = _savedWearDone  -- restore (stopMatchWatcher resets this)
+    _matchWearDone = _savedWearDone
     _weaponApplied = false
     _avatarItemsRegistered = false
     _lastWeaponResID = 0
     PERF.lastBootstrapAt = 0
-    -- DO NOT reset wearDoneThisMatch — outfit already applied this match
 
     -- Step 4: Apply outfit skins directly
     pcall(F.matchApplyAllSlots, char)
