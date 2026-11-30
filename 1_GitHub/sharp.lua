@@ -12609,14 +12609,18 @@ function F.reloadAndApplySkins(char)
     pcall(F.applyPersistSlotsToCache)
     pcall(F.syncGlobalWearSkins)
 
-    -- Step 3: Reset wear flags (DON'T call stopMatchWatcher — avoids progressive damage)
-    PERF.wearDoneThisMatch = false
+    -- Step 3: Reset state for fresh skin application
+    -- DON'T call stopMatchWatcher() — that caused progressive degradation (v5)
+    -- Instead: orphan the old timer and start fresh on new char
+    -- (stopMatchWatcher tries RemoveGameTimer on possibly-dead char AND resets wearDoneThisMatch)
+    _matchTimer = nil           -- orphan old timer (let it expire naturally)
+    PERF.matchActive = false    -- allow startMatchWatcher to proceed
     _matchWearDone = false
     _weaponApplied = false
-    PERF.lastBootstrapAt = 0
-    -- Critical: reset avatar registration flag so registerWeaponAvatarItems re-runs
-    -- Without this, PC never gets AddWeaponAvatarItem/InitWeaponAvatarItems on respawn
     _avatarItemsRegistered = false
+    _lastWeaponResID = 0
+    PERF.lastBootstrapAt = 0
+    -- DO NOT reset wearDoneThisMatch — outfit already applied this match
 
     -- Step 4: Apply outfit skins directly
     pcall(F.matchApplyAllSlots, char)
@@ -12728,36 +12732,31 @@ function F.reloadAndApplySkins(char)
         end)
     end
 
+    -- Step 6a: Update WeaponSkinID from pghacksConfig first
+    if _G.SkinZoneApply then pcall(_G.SkinZoneApply) end
+
+    -- Step 6b: Start a fresh match watcher on the new char
+    -- This is EXACTLY what first spawn does via bootstrapMatch → startMatchWatcher
+    -- startMatchWatcher uses char:AddGameTimer which is game-native, not ticker
+    -- It calls matchApplyWeaponSkin each tick until _weaponApplied = true
+    -- This is the same path scope change uses, so it MUST work for weapons+attachments
+    pcall(F.startMatchWatcher, char)
+
+    -- Step 6c: Also do direct SkinZone retries (belt + suspenders)
     local function applySkinZoneNow()
         pcall(function()
-            -- Clear ALL caches before every retry
+            -- Clear all caches
             if _G.lastAppliedSkin then for k in pairs(_G.lastAppliedSkin) do _G.lastAppliedSkin[k] = nil end end
             if _G.lastAppliedAttachmentFp then for k in pairs(_G.lastAppliedAttachmentFp) do _G.lastAppliedAttachmentFp[k] = nil end end
             if _G.attachmentStateCache then _G.attachmentStateCache = {} end
-            -- Keyed by weapon UObject: clear so recycled objects don't block reload
             if _G.__szAttFp then for k in pairs(_G.__szAttFp) do _G.__szAttFp[k] = nil end end
             if _G.__szReloadTs then for k in pairs(_G.__szReloadTs) do _G.__szReloadTs[k] = nil end end
-            -- Force re-registration so PC gets AddWeaponAvatarItem/InitWeaponAvatarItems
             _avatarItemsRegistered = false
-
-            -- Update WeaponSkinID from pghacksConfig
             if _G.SkinZoneApply then pcall(_G.SkinZoneApply) end
-
             local c = F.getLocalChar()
             if c and slua.isValid(c) then
-                -- matchApplyWeaponSkin is what scope-change triggers naturally:
-                --   1. registerWeaponAvatarItems → pc:AddWeaponAvatarItem + InitWeaponAvatarItems + OnWeaponAvatarUpdate
-                --   2. SkinZoneApplyWeapons → direct avatar component manipulation
-                --   3. GameAvatarHandlerweapons → global handler
-                -- This is the EXACT same path as scope change, so it must work
                 pcall(F.matchApplyWeaponSkin, c)
-
-                -- Also force reload current held weapon with proper enum values
-                -- (scope change also triggers this for the currently held weapon)
                 pcall(F.reloadCurrentWeaponAvatar, c)
-
-                -- Force direct avatar reload on all weapons + attachment UObjects
-                -- Handles recycled UObject case where curID==target but visual stale
                 pcall(function()
                     local wm = c:GetWeaponManager()
                     if not wm or not slua.isValid(wm) then return end
@@ -12770,7 +12769,6 @@ function F.reloadAndApplySkins(char)
             end
         end)
     end
-    -- Retry multiple times — weapons are picked up gradually during match
     applySkinZoneNow()
     F.later(2.0,  applySkinZoneNow)
     F.later(6.0,  applySkinZoneNow)
