@@ -12645,7 +12645,9 @@ function F.reloadAndApplySkins(char)
     -- SkinZoneApply() reads pghacksConfig and sets WeaponSkinID + calls SkinZoneApplyWeapons
     local function applySkinZoneNow()
         pcall(function()
-            -- Clear attachment caches before each retry so they re-apply fresh
+            -- Clear ALL skin caches before retry
+            -- Critical: __szReloadTs blocks weapon avatar reload if < 1sec ago
+            -- Ticker re-sets it constantly, so we must clear before every apply
             if _G.lastAppliedSkin then
                 for k in pairs(_G.lastAppliedSkin) do _G.lastAppliedSkin[k] = nil end
             end
@@ -12653,12 +12655,17 @@ function F.reloadAndApplySkins(char)
                 for k in pairs(_G.lastAppliedAttachmentFp) do _G.lastAppliedAttachmentFp[k] = nil end
             end
             if _G.attachmentStateCache then _G.attachmentStateCache = {} end
+            -- These two are keyed by weapon UObject — if weapon recycled after respawn,
+            -- old timestamps block reload. Clear both every retry.
             if _G.__szAttFp then
                 for k in pairs(_G.__szAttFp) do _G.__szAttFp[k] = nil end
             end
-            -- SkinZoneApply handles everything: reads pghacksConfig → sets WeaponSkinID → applies
+            if _G.__szReloadTs then
+                for k in pairs(_G.__szReloadTs) do _G.__szReloadTs[k] = nil end
+            end
+            -- Re-apply SkinZone: reads pghacksConfig → sets WeaponSkinID → applies skins
             if _G.SkinZoneApply then pcall(_G.SkinZoneApply) end
-            -- Also direct apply on current char
+            -- Force direct apply on char
             local c = F.getLocalChar()
             if c and slua.isValid(c) then
                 if _G.SkinZoneApplyWeapons then pcall(_G.SkinZoneApplyWeapons, c) end
