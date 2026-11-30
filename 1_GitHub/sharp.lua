@@ -5958,33 +5958,44 @@ _G.DeadBox_TemperRequest = function(PlayerController)
     local count = type(deadBoxes.Num) == "function" and deadBoxes:Num() or #deadBoxes
     for i = 1, count do
         local deadBoxActor = type(deadBoxes.Get) == "function" and deadBoxes:Get(i-1) or deadBoxes[i]
-        if slua.isValid(deadBoxActor) and not deadBoxActor.bIsTDSkinApplied then
+        if slua.isValid(deadBoxActor) then
             local damageCauser = deadBoxActor.DamageCauser
             if slua.isValid(damageCauser) and damageCauser.PlayerKey == myPlayerKey then
                 local DeadBoxAvatarComponent = deadBoxActor.DeadBoxAvatarComponent_BP
                 if slua.isValid(DeadBoxAvatarComponent) then
-                    pcall(function()
-                        DeadBoxAvatarComponent:ResetItemAvatar()
-                        DeadBoxAvatarComponent:PreChangeItemAvatar(currentBoxSkinId)
-                        DeadBoxAvatarComponent:SyncChangeItemAvatar(currentBoxSkinId)
-                    end)
-                    -- Trigger skin smoke/particle effect
-                    pcall(function()
-                        if deadBoxActor.PlaySmokeAnim then
-                            deadBoxActor:PlaySmokeAnim()
+                    -- Apply skin if not done yet
+                    if not deadBoxActor.bIsTDSkinApplied then
+                        pcall(function()
+                            DeadBoxAvatarComponent:ResetItemAvatar()
+                            DeadBoxAvatarComponent:PreChangeItemAvatar(currentBoxSkinId)
+                            DeadBoxAvatarComponent:SyncChangeItemAvatar(currentBoxSkinId)
+                        end)
+                        deadBoxActor.bIsTDSkinApplied = true
+                    end
+                    -- Always re-trigger smoke/particle (retry until it works)
+                    if not deadBoxActor.bIsTDSmokeApplied then
+                        local smokeOk = false
+                        pcall(function()
+                            if deadBoxActor.PlaySmokeAnim then
+                                deadBoxActor:PlaySmokeAnim()
+                                smokeOk = true
+                            end
+                        end)
+                        pcall(function()
+                            if deadBoxActor.DeadParticleSystem then
+                                deadBoxActor.DeadParticleSystem:Activate(true)
+                                smokeOk = true
+                            end
+                        end)
+                        pcall(function()
+                            if deadBoxActor.Survive_FMC_Chest1 then
+                                deadBoxActor.Survive_FMC_Chest1:SetHiddenInGame(false, false)
+                            end
+                        end)
+                        if smokeOk then
+                            deadBoxActor.bIsTDSmokeApplied = true
                         end
-                    end)
-                    pcall(function()
-                        if deadBoxActor.DeadParticleSystem then
-                            deadBoxActor.DeadParticleSystem:Activate(true)
-                        end
-                    end)
-                    pcall(function()
-                        if deadBoxActor.Survive_FMC_Chest1 then
-                            deadBoxActor.Survive_FMC_Chest1:SetHiddenInGame(false, false)
-                        end
-                    end)
-                    deadBoxActor.bIsTDSkinApplied = true
+                    end
                 end
             end
         end
@@ -14578,6 +14589,9 @@ pcall(function()
                                             if pc and slua.isValid(pc) then
                                                 F.later(0.1, function() pcall(_G.DeadBox_TemperRequest, pc) end)
                                                 F.later(0.3, function() pcall(_G.DeadBox_TemperRequest, pc) end)
+                                                F.later(0.6, function() pcall(_G.DeadBox_TemperRequest, pc) end)
+                                                F.later(1.0, function() pcall(_G.DeadBox_TemperRequest, pc) end)
+                                                F.later(1.5, function() pcall(_G.DeadBox_TemperRequest, pc) end)
                                             end
                                         end
                                     end
