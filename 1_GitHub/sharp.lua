@@ -12529,6 +12529,36 @@ function F.hookEnterGame()
 end
 end
 
+function F.hookRespawn()
+    if _G.AddOutfitRespawnHooked then return end
+    _G.AddOutfitRespawnHooked = true
+    pcall(function()
+        local origRespawn = BRPlayerCharacterBase.BPOnRespawned
+        BRPlayerCharacterBase.BPOnRespawned = function(self)
+            if origRespawn then pcall(origRespawn, self) end
+            pcall(function()
+                local localChar = F.getLocalChar()
+                if not localChar or not slua.isValid(localChar) then return end
+                -- Only trigger for local player
+                if self.Object ~= localChar then return end
+                -- Reset all skin flags so skins re-apply after respawn
+                F.stopMatchWatcher()
+                PERF.wearDoneThisMatch = false
+                _matchWearDone = false
+                _weaponApplied = false
+                -- Small delay then re-bootstrap (char needs to be fully spawned)
+                F.later(1.5, function()
+                    local char = F.getLocalChar()
+                    if char and slua.isValid(char) then
+                        PERF.lastBootstrapAt = 0  -- bypass cooldown
+                        F.bootstrapMatch(char)
+                    end
+                end)
+            end)
+        end
+    end)
+end
+
 function F.afterInjectApply(firstTime)
     if true then return end
     F.mergeInjectedArmorySkins()
@@ -12584,6 +12614,7 @@ function F.start()
     st("equipRectify", F.hookEquipmentRectify)
     st("weaponSpawn", F.hookWeaponSpawn)
     st("enterGame", F.hookEnterGame)
+    st("respawnHook", F.hookRespawn)
 
     st("vehTicker", F.startVehicleSkinTicker)
     if not _G.AddOutfitVehInitTimers then
@@ -15662,8 +15693,7 @@ function ESP.UpdateInfo(key, Character, isBot, distM, bVisible, footX, footY)
     if false and _G.pghacksConfig.Esp9_Name then
       if d.LastN ~= name then
         d.Name:SetText(name) d.LastN = name
-        if isBot then ESP.SetTextColor(d.Name, C_BLUE)
-        else ESP.SetTextColor(d.Name, C_WHITE) end
+        ESP.SetTextColor(d.Name, C_YELLOW)
       end
     else
       if d.LastN ~= "" then d.Name:SetText("") d.LastN = "" end
@@ -15867,7 +15897,7 @@ function ESP.CreateNameLabel()
     txt:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
     if txt.SetJustification then txt:SetJustification(1) end  -- center
     ESP.SetFont(txt, 9)   -- default; scaled per barH in UpdateNameLabel
-    ESP.SetTextColor(txt, ESPMKC(1.0, 1.0, 1.0, 1.0))  -- pure white
+    ESP.SetTextColor(txt, ESPMKC(1.0, 0.90, 0.0, 1.0))  -- yellow
     -- black stroke outline
     pcall(function()
       if txt.SetShadowOffset then txt:SetShadowOffset({X=1,Y=1}) end
