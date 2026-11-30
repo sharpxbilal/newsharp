@@ -5968,6 +5968,22 @@ _G.DeadBox_TemperRequest = function(PlayerController)
                         DeadBoxAvatarComponent:PreChangeItemAvatar(currentBoxSkinId)
                         DeadBoxAvatarComponent:SyncChangeItemAvatar(currentBoxSkinId)
                     end)
+                    -- Trigger skin smoke/particle effect
+                    pcall(function()
+                        if deadBoxActor.PlaySmokeAnim then
+                            deadBoxActor:PlaySmokeAnim()
+                        end
+                    end)
+                    pcall(function()
+                        if deadBoxActor.DeadParticleSystem then
+                            deadBoxActor.DeadParticleSystem:Activate(true)
+                        end
+                    end)
+                    pcall(function()
+                        if deadBoxActor.Survive_FMC_Chest1 then
+                            deadBoxActor.Survive_FMC_Chest1:SetHiddenInGame(false, false)
+                        end
+                    end)
                     deadBoxActor.bIsTDSkinApplied = true
                 end
             end
@@ -14554,7 +14570,16 @@ pcall(function()
                                     end
                                     if _G.pghacksConfig.SkinDeadBox then
                                         _G.NeedCheckDeadBoxTimer = 5
+                                        _G.LastCheckDeadBoxTime = nil -- reset cooldown for instant apply
                                         hasChanged = true
+                                        -- Immediately apply dead box skin (don't wait for watcher loop)
+                                        if _G.DeadBox_TemperRequest and F and F.later then
+                                            local pc = slua_GameFrontendHUD and slua_GameFrontendHUD:GetPlayerController()
+                                            if pc and slua.isValid(pc) then
+                                                F.later(0.1, function() pcall(_G.DeadBox_TemperRequest, pc) end)
+                                                F.later(0.3, function() pcall(_G.DeadBox_TemperRequest, pc) end)
+                                            end
+                                        end
                                     end
                                 end
                             end
