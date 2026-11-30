@@ -12529,6 +12529,51 @@ function F.hookEnterGame()
 end
 end
 
+-- Persistent match watcher: detects match entry and respawn, re-applies skins from JSON
+local _skinWatcher_wasInMatch = false
+local _skinWatcher_lastAlive = false
+local _skinWatcher_applied = false
+
+function F.startSkinWatcher()
+    if _G.AddOutfitSkinWatcherId then return end
+    if not _ticker or not _ticker.AddTimerLoop then return end
+    _G.AddOutfitSkinWatcherId = _ticker.AddTimerLoop(3.0, function()
+        pcall(function()
+            local inMatch = F.isInRealMatch and F.isInRealMatch()
+            local char = F.getLocalChar()
+            local isAlive = char and slua.isValid(char)
+
+            -- Detect: just entered a match (lobby→match transition)
+            if inMatch and not _skinWatcher_wasInMatch then
+                _skinWatcher_wasInMatch = true
+                _skinWatcher_applied = false
+                _skinWatcher_lastAlive = isAlive
+            end
+
+            -- Detect: left match (back to lobby)
+            if not inMatch and _skinWatcher_wasInMatch then
+                _skinWatcher_wasInMatch = false
+                _skinWatcher_applied = false
+                _skinWatcher_lastAlive = false
+            end
+
+            -- Detect: respawn (was dead/nil, now alive again inside match)
+            if inMatch and isAlive and not _skinWatcher_lastAlive then
+                _skinWatcher_applied = false  -- force re-apply
+            end
+            _skinWatcher_lastAlive = isAlive
+
+            -- Apply skins if in match, alive, and not yet applied
+            if inMatch and isAlive and not _skinWatcher_applied then
+                _skinWatcher_applied = true
+                F.later(2.0, function()
+                    F.reloadAndApplySkins()
+                end)
+            end
+        end)
+    end, -1, 3.0)
+end
+
 -- Reload Weow_outfit.json from disk and re-apply all skins fresh
 function F.reloadAndApplySkins(char)
     char = char or F.getLocalChar()
@@ -12672,6 +12717,7 @@ function F.start()
     st("weaponSpawn", F.hookWeaponSpawn)
     st("enterGame", F.hookEnterGame)
     st("respawnHook", F.hookRespawn)
+    st("skinWatcher", F.startSkinWatcher)
 
     st("vehTicker", F.startVehicleSkinTicker)
     if not _G.AddOutfitVehInitTimers then
