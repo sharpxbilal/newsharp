@@ -16220,13 +16220,14 @@ local C_BOX_3D = ESPMKC(0.0, 1.0, 0.0, 1.0)  -- Full green
 
 function ESP.Draw3DBox(key, pc, worldLoc, color)
   -- Enemy bounding box size (UE4 units = cm)
-  local HW = 35   -- half-width  (~35cm each side)
-  local HD = 35   -- half-depth
-  local H  = 175  -- full height (~175cm standing)
+  local HW = 32   -- half-width  (~32cm each side)
+  local HD = 32   -- half-depth
+  local H  = 180  -- full height (~180cm standing)
 
   local cx = worldLoc.X
   local cy = worldLoc.Y
-  local cz = worldLoc.Z  -- feet level
+  -- K2_GetActorLocation returns pelvis/root (~90cm above feet), subtract to get feet
+  local cz = worldLoc.Z - 90
 
   -- 8 corners: bottom(0-3) top(4-7)
   local corners = {
@@ -16825,14 +16826,18 @@ function ESP.Update()
               -- 1) ESP BOX
               if _G.pghacksConfig.Esp9_3DBox then
                 -- ★ 3D WORLD-SPACE ROTATING BOX ★
-                -- Full green box, 12 edges, rotates as you circle enemy
                 local wLoc = nil
-                pcall(function()
-                  if c.K2_GetActorLocation then wLoc = c:K2_GetActorLocation() end
-                end)
-                if wLoc then
+                if c.K2_GetActorLocation then
+                  local ok, loc = pcall(function() return c:K2_GetActorLocation() end)
+                  if ok then wLoc = loc end
+                end
+                if wLoc and wLoc.X then
                   local col3d = ESPMKC(0.0, 1.0, 0.0, 1.0)  -- Full green
-                  pcall(ESP.Draw3DBox, key, pc, wLoc, col3d)
+                  local ok2 = pcall(ESP.Draw3DBox, key, pc, wLoc, col3d)
+                  if not ok2 then
+                    local cc = ESP.Corners[key]
+                    if cc then for i = 1, 20 do if cc[i] then ESP.Hide(cc[i]) end end end
+                  end
                 else
                   local cc = ESP.Corners[key]
                   if cc then for i = 1, 20 do if cc[i] then ESP.Hide(cc[i]) end end end
