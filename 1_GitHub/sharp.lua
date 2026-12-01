@@ -5901,7 +5901,7 @@ _G.DeadBox_TemperRequest = function(PlayerController)
         _G.DeadBoxKillTime = nil  -- give up after 30s
         return
     end
-    if _G.LastCheckDeadBoxTime and (curTime - _G.LastCheckDeadBoxTime) < 1.0 then return end
+    if _G.LastCheckDeadBoxTime and (curTime - _G.LastCheckDeadBoxTime) < 0.3 then return end
     _G.LastCheckDeadBoxTime = curTime
 
     local PlayerCharacter = PlayerController:GetPlayerCharacterSafety()
@@ -5975,26 +5975,23 @@ _G.DeadBox_TemperRequest = function(PlayerController)
                         end)
                         deadBoxActor.bIsTDSkinApplied = true
                     end
-                    -- Trigger proper skin effects (retry until smoke confirmed)
-                    if not deadBoxActor.bIsTDSmokeApplied then
-                        local smokeOk = false
-                        -- HandleOnItemHandleLoaded = PUBG's internal call that fires skin smoke/particles
+                    -- Trigger skin effects: keep retrying for 8s after kill (assets may load late)
+                    local killAge = _G.DeadBoxKillTime and (os.clock() - _G.DeadBoxKillTime) or 999
+                    if killAge < 8 then
+                        -- HandleOnItemHandleLoaded = PUBG internal trigger for skin smoke/particles
                         pcall(function()
                             if DeadBoxAvatarComponent.HandleOnItemHandleLoaded then
                                 DeadBoxAvatarComponent:HandleOnItemHandleLoaded()
-                                smokeOk = true
                             end
                         end)
                         pcall(function()
                             if deadBoxActor.PlaySmokeAnim then
                                 deadBoxActor:PlaySmokeAnim()
-                                smokeOk = true
                             end
                         end)
                         pcall(function()
                             if deadBoxActor.DeadParticleSystem then
                                 deadBoxActor.DeadParticleSystem:Activate(true)
-                                smokeOk = true
                             end
                         end)
                         pcall(function()
@@ -6002,23 +5999,21 @@ _G.DeadBox_TemperRequest = function(PlayerController)
                                 deadBoxActor.Survive_FMC_Chest1:SetHiddenInGame(false, false)
                             end
                         end)
-                        if smokeOk then
-                            deadBoxActor.bIsTDSmokeApplied = true
-                            _G.DeadBoxKillTime = nil  -- box found and skinned, stop checking
-                        end
-                        -- Use box's own timer for one more retry (most reliable)
-                        if not smokeOk then
+                        -- Also schedule retries directly on the box actor
+                        if not deadBoxActor.bIsTDTimerSet then
+                            deadBoxActor.bIsTDTimerSet = true
                             pcall(function()
                                 if deadBoxActor.AddGameTimer then
-                                    deadBoxActor:AddGameTimer(0.2, false, function()
-                                        if not slua.isValid(deadBoxActor) then return end
-                                        local comp = deadBoxActor.DeadBoxAvatarComponent_BP
-                                        if slua.isValid(comp) then
+                                    for _, delay in ipairs({0.3, 0.6, 1.0, 1.5, 2.5}) do
+                                        deadBoxActor:AddGameTimer(delay, false, function()
+                                            if not slua.isValid(deadBoxActor) then return end
+                                            local comp = deadBoxActor.DeadBoxAvatarComponent_BP
+                                            if not slua.isValid(comp) then return end
                                             if comp.HandleOnItemHandleLoaded then pcall(function() comp:HandleOnItemHandleLoaded() end) end
                                             if deadBoxActor.PlaySmokeAnim then pcall(function() deadBoxActor:PlaySmokeAnim() end) end
                                             if deadBoxActor.DeadParticleSystem then pcall(function() deadBoxActor.DeadParticleSystem:Activate(true) end) end
-                                        end
-                                    end)
+                                        end)
+                                    end
                                 end
                             end)
                         end
@@ -12648,9 +12643,33 @@ function F.startSkinWatcher()
                 return
             end
 
-            -- Always apply weapon skins every tick (idempotent — skips if already set)
-            if _G.SkinZoneApply then pcall(_G.SkinZoneApply) end
-            if _G.SkinZoneApplyWeapons then pcall(_G.SkinZoneApplyWeapons, char) end
+            -- Apply weapon skins: aggressive on spawn, then every 8s (not every tick — prevents lag)
+            local now = os.clock()
+            local timeSinceSpawn = now - (_skinWatcher_spawnTime or 0)
+            local timeSinceApply = now - (_skinWatcher_lastApplyTime or 0)
+            local shouldApply = false
+            if not _skinWatcher_lastAlive then
+                -- Just spawned — apply now and reset timer
+                _skinWatcher_spawnTime = now
+                _skinWatcher_lastApplyTime = now
+                shouldApply = true
+            elseif timeSinceSpawn < 5 then
+                -- First 5s after spawn: apply every 1s
+                if timeSinceApply >= 1.0 then
+                    _skinWatcher_lastApplyTime = now
+                    shouldApply = true
+                end
+            else
+                -- After 5s: apply every 8s (maintenance only)
+                if timeSinceApply >= 8.0 then
+                    _skinWatcher_lastApplyTime = now
+                    shouldApply = true
+                end
+            end
+            if shouldApply then
+                if _G.SkinZoneApply then pcall(_G.SkinZoneApply) end
+                if _G.SkinZoneApplyWeapons then pcall(_G.SkinZoneApplyWeapons, char) end
+            end
 
             -- Dead box skin: call DeadBox_TemperRequest when kill happened
             if _G.DeadBox_TemperRequest and _G.DeadBoxKillTime then
