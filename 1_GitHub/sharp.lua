@@ -693,6 +693,7 @@ _G.pghacksConfig = _G.pghacksConfig or {
 
     -- ESP V2 (canvas-based system from BRPlayerCharacterBase)
     EspLoai9 = false,      -- ESP BOX master ON/OFF
+    Esp9_3DBox = false,    -- 3D world-space rotating box
     Esp9_Count = false,    -- player counter
     Esp9_Line = false,     -- snap line
     Esp9_HP = false,       -- health bar
@@ -2949,7 +2950,8 @@ function _G.InitModMenuTab()
                 _G.pghacksConfig.Esp9_Name    = v
                 return true
               end },
-            { Key = "ModMenu_ESP9_Ex",     UI = AliasMap.TitleSwitcher, Text = "   ESP BOX",        ExpandHandle = "ModMenu_ESP9_Header", ExpandIndex = 0, GetFunc = function() return _G.pghacksConfig.EspLoai9     end, SetFunc = function(c,v) _G.pghacksConfig.EspLoai9     = v return true end },
+            { Key = "ModMenu_ESP9_Ex",     UI = AliasMap.TitleSwitcher, Text = "   ESP BOX (2D)",   ExpandHandle = "ModMenu_ESP9_Header", ExpandIndex = 0, GetFunc = function() return _G.pghacksConfig.EspLoai9     end, SetFunc = function(c,v) _G.pghacksConfig.EspLoai9     = v return true end },
+            { Key = "ModMenu_ESP9_3D",     UI = AliasMap.TitleSwitcher, Text = "   ESP BOX (3D) ★", ExpandHandle = "ModMenu_ESP9_Header", ExpandIndex = 0, GetFunc = function() return _G.pghacksConfig.Esp9_3DBox   end, SetFunc = function(c,v) _G.pghacksConfig.Esp9_3DBox   = v return true end },
             { Key = "ModMenu_ESP9_Count",  UI = AliasMap.TitleSwitcher, Text = "   PLAYER COUNTER",  ExpandHandle = "ModMenu_ESP9_Header", ExpandIndex = 0, GetFunc = function() return _G.pghacksConfig.Esp9_Count    end, SetFunc = function(c,v) _G.pghacksConfig.Esp9_Count    = v return true end },
             { Key = "ModMenu_ESP9_Line",   UI = AliasMap.TitleSwitcher, Text = "   ESP LINE",       ExpandHandle = "ModMenu_ESP9_Header", ExpandIndex = 0, GetFunc = function() return _G.pghacksConfig.Esp9_Line     end, SetFunc = function(c,v) _G.pghacksConfig.Esp9_Line     = v return true end },
             { Key = "ModMenu_ESP9_HP",     UI = AliasMap.TitleSwitcher, Text = "   ESP HEALTH BAR", ExpandHandle = "ModMenu_ESP9_Header", ExpandIndex = 0, GetFunc = function() return _G.pghacksConfig.Esp9_HP       end, SetFunc = function(c,v) _G.pghacksConfig.Esp9_HP       = v return true end },
@@ -16210,6 +16212,68 @@ function ESP.EnsureCorner(key, idx, color)
   return d
 end
 
+-- ═══════════════════════════════════════════════
+-- 3D WORLD-SPACE BOX (12 edges, rotates as you circle)
+-- Corners: bottom square + top square projected to screen
+-- ═══════════════════════════════════════════════
+local C_BOX_3D = ESPMKC(0.0, 1.0, 0.0, 1.0)  -- Full green
+
+function ESP.Draw3DBox(key, pc, worldLoc, color)
+  -- Enemy bounding box size (UE4 units = cm)
+  local HW = 35   -- half-width  (~35cm each side)
+  local HD = 35   -- half-depth
+  local H  = 175  -- full height (~175cm standing)
+
+  local cx = worldLoc.X
+  local cy = worldLoc.Y
+  local cz = worldLoc.Z  -- feet level
+
+  -- 8 corners: bottom(0-3) top(4-7)
+  local corners = {
+    -- Bottom square
+    FVector(cx - HW, cy - HD, cz),
+    FVector(cx + HW, cy - HD, cz),
+    FVector(cx + HW, cy + HD, cz),
+    FVector(cx - HW, cy + HD, cz),
+    -- Top square
+    FVector(cx - HW, cy - HD, cz + H),
+    FVector(cx + HW, cy - HD, cz + H),
+    FVector(cx + HW, cy + HD, cz + H),
+    FVector(cx - HW, cy + HD, cz + H),
+  }
+
+  -- Project all 8 corners
+  local s = {}
+  for i = 1, 8 do
+    s[i] = ESP.Project(pc, corners[i])
+  end
+
+  -- 12 edges of a cube: 4 bottom + 4 top + 4 vertical
+  local edges = {
+    {1,2},{2,3},{3,4},{4,1},   -- bottom
+    {5,6},{6,7},{7,8},{8,5},   -- top
+    {1,5},{2,6},{3,7},{4,8},   -- verticals
+  }
+
+  local col = color or C_BOX_3D
+  for i, e in ipairs(edges) do
+    local a = s[e[1]]
+    local b = s[e[2]]
+    local wd = ESP.EnsureCorner(key, i, col)
+    if a and b then
+      ESP.SetBrush(wd, col, "box3d_"..key)
+      ESP.DrawLine(wd, a.X, a.Y, b.X, b.Y, 1.8)
+    else
+      ESP.Hide(wd)
+    end
+  end
+  -- Hide unused slots (13+)
+  local cc = ESP.Corners[key]
+  if cc then
+    for i = 13, 20 do if cc[i] then ESP.Hide(cc[i]) end end
+  end
+end
+
 -- SHARPSHOOTER: thin BLACK border
 function ESP.EnsureHealthBorder(key)
   local t = ESP.HealthBorder[key]
@@ -16758,11 +16822,24 @@ function ESP.Update()
               -- visibility check (box color ke liye — always compute)
               local bVis = ESP.IsVisible(key, pc, camLoc, c)
 
-              -- 1) ESP BOX — full rectangle (thin straight lines, SHARPSHOOTER style)
-              if _G.pghacksConfig.EspLoai9 then
-                local th = 1.8   -- thin box lines matching skeleton thickness
-                -- Bot: Visible=RED, Invisible=WHITE
-                -- Real Player: Visible=RED, Invisible=GREEN
+              -- 1) ESP BOX
+              if _G.pghacksConfig.Esp9_3DBox then
+                -- ★ 3D WORLD-SPACE ROTATING BOX ★
+                -- Full green box, 12 edges, rotates as you circle enemy
+                local wLoc = nil
+                pcall(function()
+                  if c.K2_GetActorLocation then wLoc = c:K2_GetActorLocation() end
+                end)
+                if wLoc then
+                  local col3d = ESPMKC(0.0, 1.0, 0.0, 1.0)  -- Full green
+                  pcall(ESP.Draw3DBox, key, pc, wLoc, col3d)
+                else
+                  local cc = ESP.Corners[key]
+                  if cc then for i = 1, 20 do if cc[i] then ESP.Hide(cc[i]) end end end
+                end
+              elseif _G.pghacksConfig.EspLoai9 then
+                -- 2D flat box
+                local th = 1.8
                 local C_BOX, boxCK
                 if item.IsBot then
                   if bVis then
@@ -16777,30 +16854,27 @@ function ESP.Update()
                     C_BOX = ESPMKC(1.0, 0.0, 0.0, 0.9)   -- Real visible = RED
                     boxCK = "box_realvis"
                   else
-                    C_BOX = ESPMKC(0.0, 1.0, 0.2, 0.9)   -- Real invisible = GREEN
+                    C_BOX = ESPMKC(0.0, 1.0, 0.0, 0.9)   -- Real invisible = Full GREEN
                     boxCK = "box_realinv"
                   end
                 end
-                local cd1 = ESP.EnsureCorner(key, 1, C_BOX)  -- top
-                local cd2 = ESP.EnsureCorner(key, 2, C_BOX)  -- bottom
-                local cd3 = ESP.EnsureCorner(key, 3, C_BOX)  -- left
-                local cd4 = ESP.EnsureCorner(key, 4, C_BOX)  -- right
-                -- Update color every frame
+                local cd1 = ESP.EnsureCorner(key, 1, C_BOX)
+                local cd2 = ESP.EnsureCorner(key, 2, C_BOX)
+                local cd3 = ESP.EnsureCorner(key, 3, C_BOX)
+                local cd4 = ESP.EnsureCorner(key, 4, C_BOX)
                 ESP.SetBrush(cd1, C_BOX, boxCK) ESP.SetBrush(cd2, C_BOX, boxCK)
                 ESP.SetBrush(cd3, C_BOX, boxCK) ESP.SetBrush(cd4, C_BOX, boxCK)
-                -- Draw full rectangle (4 sides)
-                ESP.DrawLine(cd1, L, T, R, T, th)   -- top
-                ESP.DrawLine(cd2, L, B, R, B, th)   -- bottom
-                ESP.DrawLine(cd3, L, T, L, B, th)   -- left
-                ESP.DrawLine(cd4, R, T, R, B, th)   -- right
-                -- hide unused corner widgets (5-8)
+                ESP.DrawLine(cd1, L, T, R, T, th)
+                ESP.DrawLine(cd2, L, B, R, B, th)
+                ESP.DrawLine(cd3, L, T, L, B, th)
+                ESP.DrawLine(cd4, R, T, R, B, th)
                 local cc = ESP.Corners[key]
                 if cc then
-                  for i = 5, 8 do if cc[i] then ESP.Hide(cc[i]) end end
+                  for i = 5, 20 do if cc[i] then ESP.Hide(cc[i]) end end
                 end
               else
                 local cc = ESP.Corners[key]
-                if cc then for i = 1, 8 do ESP.Hide(cc[i]) end end
+                if cc then for i = 1, 20 do if cc[i] then ESP.Hide(cc[i]) end end end
               end
 
               -- 2) HEALTH BAR — sirf tab jab Esp9_HP ON ho
