@@ -2950,8 +2950,8 @@ function _G.InitModMenuTab()
                 _G.pghacksConfig.Esp9_Name    = v
                 return true
               end },
-            { Key = "ModMenu_ESP9_Ex",     UI = AliasMap.TitleSwitcher, Text = "   ESP BOX (2D)",   ExpandHandle = "ModMenu_ESP9_Header", ExpandIndex = 0, GetFunc = function() return _G.pghacksConfig.EspLoai9     end, SetFunc = function(c,v) _G.pghacksConfig.EspLoai9     = v return true end },
-            { Key = "ModMenu_ESP9_3D",     UI = AliasMap.TitleSwitcher, Text = "   ESP BOX (3D) ★", ExpandHandle = "ModMenu_ESP9_Header", ExpandIndex = 0, GetFunc = function() return _G.pghacksConfig.Esp9_3DBox   end, SetFunc = function(c,v) _G.pghacksConfig.Esp9_3DBox   = v return true end },
+            { Key = "ModMenu_ESP9_Ex",     UI = AliasMap.TitleSwitcher, Text = "   ESP BOX",          ExpandHandle = "ModMenu_ESP9_Header", ExpandIndex = 0, GetFunc = function() return _G.pghacksConfig.EspLoai9     end, SetFunc = function(c,v) _G.pghacksConfig.EspLoai9 = v if v then _G.pghacksConfig.Esp9_3DBox = false end return true end },
+            { Key = "ModMenu_ESP9_3D",     UI = AliasMap.TitleSwitcher, Text = "   ESP BOX (2D + 3D)", ExpandHandle = "ModMenu_ESP9_Header", ExpandIndex = 0, GetFunc = function() return _G.pghacksConfig.Esp9_3DBox   end, SetFunc = function(c,v) _G.pghacksConfig.Esp9_3DBox = v if v then _G.pghacksConfig.EspLoai9 = false end return true end },
             { Key = "ModMenu_ESP9_Count",  UI = AliasMap.TitleSwitcher, Text = "   PLAYER COUNTER",  ExpandHandle = "ModMenu_ESP9_Header", ExpandIndex = 0, GetFunc = function() return _G.pghacksConfig.Esp9_Count    end, SetFunc = function(c,v) _G.pghacksConfig.Esp9_Count    = v return true end },
             { Key = "ModMenu_ESP9_Line",   UI = AliasMap.TitleSwitcher, Text = "   ESP LINE",       ExpandHandle = "ModMenu_ESP9_Header", ExpandIndex = 0, GetFunc = function() return _G.pghacksConfig.Esp9_Line     end, SetFunc = function(c,v) _G.pghacksConfig.Esp9_Line     = v return true end },
             { Key = "ModMenu_ESP9_HP",     UI = AliasMap.TitleSwitcher, Text = "   ESP HEALTH BAR", ExpandHandle = "ModMenu_ESP9_Header", ExpandIndex = 0, GetFunc = function() return _G.pghacksConfig.Esp9_HP       end, SetFunc = function(c,v) _G.pghacksConfig.Esp9_HP       = v return true end },
@@ -16256,19 +16256,32 @@ function ESP.Draw3DBox(key, pc, worldLoc, color)
     {1,5},{2,6},{3,7},{4,8},   -- verticals
   }
 
+  -- Count how many corners are visible (behind camera = nil)
+  local visCount = 0
+  for i = 1, 8 do if s[i] then visCount = visCount + 1 end end
+
   local col = color or C_BOX_3D
+  local vw = ESP.ViewW or 1280
+  local vh = ESP.ViewH or 720
+
   for i, e in ipairs(edges) do
     local a = s[e[1]]
     local b = s[e[2]]
     local wd = ESP.EnsureCorner(key, i, col)
-    if a and b then
+    -- Hide edge if: either endpoint behind camera, OR less than 3 corners visible (box mostly behind cam)
+    if a and b and visCount >= 3 then
+      -- Clamp to screen bounds to prevent off-screen stuck widgets
+      local ax = math.max(-50, math.min(vw + 50, a.X))
+      local ay = math.max(-50, math.min(vh + 50, a.Y))
+      local bx = math.max(-50, math.min(vw + 50, b.X))
+      local by = math.max(-50, math.min(vh + 50, b.Y))
       ESP.SetBrush(wd, col, "box3d_"..key)
-      ESP.DrawLine(wd, a.X, a.Y, b.X, b.Y, 1.8)
+      ESP.DrawLine(wd, ax, ay, bx, by, 1.8)
     else
       ESP.Hide(wd)
     end
   end
-  -- Hide unused slots (13+)
+  -- Hide unused slots
   local cc = ESP.Corners[key]
   if cc then
     for i = 13, 20 do if cc[i] then ESP.Hide(cc[i]) end end
@@ -16622,7 +16635,7 @@ end
 
 function ESP.HideTarget(key)
   local c = ESP.Corners[key]
-  if c then for i = 1, 8 do ESP.Hide(c[i]) end end
+  if c then for i = 1, 20 do if c[i] then ESP.Hide(c[i]) end end end  -- 1-20 covers both 2D(4) and 3D(12) boxes
   local hb = ESP.HealthBorder[key]
   if hb then for i = 1, 4 do ESP.Hide(hb[i]) end end
   ESP.Hide(ESP.HealthBg[key])
@@ -16825,20 +16838,38 @@ function ESP.Update()
 
               -- 1) ESP BOX
               if _G.pghacksConfig.Esp9_3DBox then
-                -- ★ 3D WORLD-SPACE ROTATING BOX ★
+                -- ★ ESP BOX (2D + 3D): 50m tak 3D, baad mein 2D auto ★
+                local isAlive3D = false
+                pcall(function() if c.IsAlive then isAlive3D = c:IsAlive() end end)
                 local wLoc = nil
-                if c.K2_GetActorLocation then
+                if isAlive3D and c.K2_GetActorLocation then
                   local ok, loc = pcall(function() return c:K2_GetActorLocation() end)
-                  if ok then wLoc = loc end
+                  if ok and loc and loc.X then wLoc = loc end
                 end
-                if wLoc and wLoc.X then
-                  local col3d = ESPMKC(0.0, 1.0, 0.0, 1.0)  -- Full green
-                  local ok2 = pcall(ESP.Draw3DBox, key, pc, wLoc, col3d)
-                  if not ok2 then
-                    local cc = ESP.Corners[key]
-                    if cc then for i = 1, 20 do if cc[i] then ESP.Hide(cc[i]) end end end
-                  end
+                local dist3D = item.Distance or 999
+                if wLoc and dist3D <= 5000 then
+                  -- Close (<=50m): full 3D rotating box
+                  local col3d = ESPMKC(0.0, 1.0, 0.0, 1.0)
+                  pcall(ESP.Draw3DBox, key, pc, wLoc, col3d)
+                elseif isAlive3D then
+                  -- Far (>50m): fallback to 2D box, hide 3D edges
+                  local cc = ESP.Corners[key]
+                  if cc then for i = 5, 20 do if cc[i] then ESP.Hide(cc[i]) end end end
+                  local th = 1.8
+                  local C_BOX2 = bVis and ESPMKC(1.0, 0.0, 0.0, 0.9) or ESPMKC(0.0, 1.0, 0.0, 0.9)
+                  local ck2 = bVis and "b3d_vis" or "b3d_inv"
+                  local d1 = ESP.EnsureCorner(key, 1, C_BOX2)
+                  local d2 = ESP.EnsureCorner(key, 2, C_BOX2)
+                  local d3 = ESP.EnsureCorner(key, 3, C_BOX2)
+                  local d4 = ESP.EnsureCorner(key, 4, C_BOX2)
+                  ESP.SetBrush(d1,C_BOX2,ck2) ESP.SetBrush(d2,C_BOX2,ck2)
+                  ESP.SetBrush(d3,C_BOX2,ck2) ESP.SetBrush(d4,C_BOX2,ck2)
+                  ESP.DrawLine(d1, L, T, R, T, th)
+                  ESP.DrawLine(d2, L, B, R, B, th)
+                  ESP.DrawLine(d3, L, T, L, B, th)
+                  ESP.DrawLine(d4, R, T, R, B, th)
                 else
+                  -- Dead — hide everything
                   local cc = ESP.Corners[key]
                   if cc then for i = 1, 20 do if cc[i] then ESP.Hide(cc[i]) end end end
                 end
