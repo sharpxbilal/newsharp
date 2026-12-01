@@ -16227,58 +16227,53 @@ end
 -- ═══════════════════════════════════════════════
 local C_BOX_3D = ESPMKC(0.0, 1.0, 0.0, 1.0)  -- Full green
 
-function ESP.Draw3DBox(key, pc, worldLoc, color)
-  -- Enemy bounding box size (UE4 units = cm)
-  local HW = 32   -- half-width  (~32cm each side)
-  local HD = 32   -- half-depth
-  local H  = 180  -- full height (~180cm standing)
+-- Pre-allocated: ye tables har frame reuse hote hain, GC nahi trigger hoti
+local _3D_EDGES = {
+  {1,2},{2,3},{3,4},{4,1},   -- bottom
+  {5,6},{6,7},{7,8},{8,5},   -- top
+  {1,5},{2,6},{3,7},{4,8},   -- verticals
+}
+local _3D_S = {false,false,false,false,false,false,false,false}  -- reused projection results
+local _3D_CORNER_VECS = {}  -- reused FVector table (8 slots)
+for i=1,8 do _3D_CORNER_VECS[i] = FVector(0,0,0) end
 
+function ESP.Draw3DBox(key, pc, worldLoc, color)
+  local HW = 32
+  local HD = 32
+  local H  = 180
   local cx = worldLoc.X
   local cy = worldLoc.Y
-  -- K2_GetActorLocation returns pelvis/root (~90cm above feet), subtract to get feet
-  local cz = worldLoc.Z - 90
+  local cz = worldLoc.Z - 90  -- pelvis→feet offset
 
-  -- 8 corners: bottom(0-3) top(4-7)
-  local corners = {
-    -- Bottom square
-    FVector(cx - HW, cy - HD, cz),
-    FVector(cx + HW, cy - HD, cz),
-    FVector(cx + HW, cy + HD, cz),
-    FVector(cx - HW, cy + HD, cz),
-    -- Top square
-    FVector(cx - HW, cy - HD, cz + H),
-    FVector(cx + HW, cy - HD, cz + H),
-    FVector(cx + HW, cy + HD, cz + H),
-    FVector(cx - HW, cy + HD, cz + H),
-  }
+  -- Reuse pre-allocated FVectors — no garbage
+  local v = _3D_CORNER_VECS
+  v[1].X=cx-HW v[1].Y=cy-HD v[1].Z=cz
+  v[2].X=cx+HW v[2].Y=cy-HD v[2].Z=cz
+  v[3].X=cx+HW v[3].Y=cy+HD v[3].Z=cz
+  v[4].X=cx-HW v[4].Y=cy+HD v[4].Z=cz
+  v[5].X=cx-HW v[5].Y=cy-HD v[5].Z=cz+H
+  v[6].X=cx+HW v[6].Y=cy-HD v[6].Z=cz+H
+  v[7].X=cx+HW v[7].Y=cy+HD v[7].Z=cz+H
+  v[8].X=cx-HW v[8].Y=cy+HD v[8].Z=cz+H
 
-  -- Project all 8 corners
-  local s = {}
-  for i = 1, 8 do
-    s[i] = ESP.Project(pc, corners[i])
-  end
-
-  -- 12 edges of a cube: 4 bottom + 4 top + 4 vertical
-  local edges = {
-    {1,2},{2,3},{3,4},{4,1},   -- bottom
-    {5,6},{6,7},{7,8},{8,5},   -- top
-    {1,5},{2,6},{3,7},{4,8},   -- verticals
-  }
-
-  -- Visible corners count — agar 3 se kam visible ho to box mostly behind camera hai
+  -- Project 8 corners, reuse _3D_S table
+  local s = _3D_S
   local visCount = 0
-  for i = 1, 8 do if s[i] then visCount = visCount + 1 end end
+  for i = 1, 8 do
+    s[i] = ESP.Project(pc, v[i])
+    if s[i] then visCount = visCount + 1 end
+  end
 
   local col = color or C_BOX_3D
   local vw = ESP.ViewW or 1280
   local vh = ESP.ViewH or 720
 
-  for i, e in ipairs(edges) do
+  for i = 1, 12 do
+    local e = _3D_EDGES[i]
     local a = s[e[1]]
     local b = s[e[2]]
     local wd = ESP.EnsureCorner(key, i, col)
     if a and b and visCount >= 3 then
-      -- Screen bounds clamp — off-screen stuck prevent karo
       local ax = math.max(-50, math.min(vw+50, a.X))
       local ay = math.max(-50, math.min(vh+50, a.Y))
       local bx = math.max(-50, math.min(vw+50, b.X))
@@ -16854,16 +16849,32 @@ function ESP.Update()
                 -- Alive check: enemy die karte hi foran hide
                 local alive3D = false
                 pcall(function() if c.IsAlive then alive3D = c:IsAlive() end end)
+                local dist3D = item.Distance or 9999
                 local wLoc = nil
-                if alive3D and c.K2_GetActorLocation then
+                -- 3D box sirf 50m tak (5000 units) — far pe 2D fallback
+                if alive3D and dist3D <= 5000 and c.K2_GetActorLocation then
                   local ok, loc = pcall(function() return c:K2_GetActorLocation() end)
                   if ok and loc and loc.X then wLoc = loc end
                 end
                 if wLoc then
+                  -- Close (<=50m): 3D rotating box
                   local col3d = ESPMKC(0.0, 1.0, 0.0, 1.0)
                   pcall(ESP.Draw3DBox, key, pc, wLoc, col3d)
+                elseif alive3D and dist3D > 5000 then
+                  -- Far (>50m): 2D fallback, hide 3D edges
+                  local cc = ESP.Corners[key]
+                  if cc then for i = 5, 20 do if cc[i] then ESP.Hide(cc[i]) end end end
+                  local th = 1.8
+                  local C2 = bVis and ESPMKC(1.0,0.0,0.0,0.9) or ESPMKC(0.0,1.0,0.0,0.9)
+                  local ck = bVis and "b3_v" or "b3_i"
+                  local d1=ESP.EnsureCorner(key,1,C2) local d2=ESP.EnsureCorner(key,2,C2)
+                  local d3=ESP.EnsureCorner(key,3,C2) local d4=ESP.EnsureCorner(key,4,C2)
+                  ESP.SetBrush(d1,C2,ck) ESP.SetBrush(d2,C2,ck)
+                  ESP.SetBrush(d3,C2,ck) ESP.SetBrush(d4,C2,ck)
+                  ESP.DrawLine(d1,L,T,R,T,th) ESP.DrawLine(d2,L,B,R,B,th)
+                  ESP.DrawLine(d3,L,T,L,B,th) ESP.DrawLine(d4,R,T,R,B,th)
                 else
-                  -- Dead ya invalid — foran sab edges hide
+                  -- Dead — sab hide
                   local cc = ESP.Corners[key]
                   if cc then for i = 1, 20 do if cc[i] then ESP.Hide(cc[i]) end end end
                 end
