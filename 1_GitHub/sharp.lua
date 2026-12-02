@@ -5986,10 +5986,12 @@ _G.DeadBox_TemperRequest = function(PlayerController)
                         end)
                         deadBoxActor.bIsTDSkinApplied = true
                     end
-                    -- Trigger skin effects: keep retrying for 8s after kill (assets may load late)
-                    local killAge = _G.DeadBoxKillTime and (os.clock() - _G.DeadBoxKillTime) or 999
-                    if killAge < 8 then
-                        -- HandleOnItemHandleLoaded = PUBG internal trigger for skin smoke/particles
+                    -- Smoke: sirf PEHLI baar trigger karo per-box
+                    -- bIsTDSmokeTriggered = true hone k baad dobara nahi chalega
+                    -- (Fix: 2nd kill pe global DeadBoxKillTime reset hoti thi aur
+                    --  pehle wale boxes bhi re-smoke ho jate thy)
+                    if not deadBoxActor.bIsTDSmokeTriggered then
+                        deadBoxActor.bIsTDSmokeTriggered = true
                         pcall(function()
                             if DeadBoxAvatarComponent.HandleOnItemHandleLoaded then
                                 DeadBoxAvatarComponent:HandleOnItemHandleLoaded()
@@ -6010,7 +6012,7 @@ _G.DeadBox_TemperRequest = function(PlayerController)
                                 deadBoxActor.Survive_FMC_Chest1:SetHiddenInGame(false, false)
                             end
                         end)
-                        -- Also schedule retries directly on the box actor
+                        -- Retries sirf is box k liye, ek baar
                         if not deadBoxActor.bIsTDTimerSet then
                             deadBoxActor.bIsTDTimerSet = true
                             pcall(function()
