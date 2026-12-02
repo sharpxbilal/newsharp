@@ -16644,7 +16644,7 @@ function ESP.UpdateNationFlag(key, pc, c, headTopY, boxCX)
     -- Create Image widget on ESPCanvas for the flag
     local img, slot = nil, nil
     pcall(function()
-      local canvas = ESP.ESPCanvas
+      local canvas = ESP.GetCanvas()
       if not canvas or not ESPValid(canvas) then return end
       img = CGame:NewObjectFromPath('/Script/UMG.Image', canvas)
       if not img or not ESPValid(img) then img = nil; return end
@@ -16725,7 +16725,7 @@ function ESP.TickAimArrows(pc, vw, vh)
 
   for idx, item in ipairs(enemies) do
     local key = item.Key
-    local c = item.Char
+    local c = item.Character
     if not c then goto continue_arrow end
     local ok2 = false pcall(function() ok2 = c:IsAlive() end)
     if not ok2 then goto continue_arrow end
@@ -17425,12 +17425,10 @@ do
 
     local pc = ESP.GetController and ESP.GetController()
     local seen = {}
-    for KeyStr, item in pairs(ESP.EnemyCache and {} or {}) do end  -- placeholder
-    -- Use ESP.EnemyCache array
     local cache = ESP.EnemyCache or {}
     for _, item in ipairs(cache) do
       local KeyStr = item.Key
-      local ch = item.Char
+      local ch = item.Character
       if ch and mmValid(ch) then
         local alive = false pcall(function() alive = ch:IsAlive() end)
         if alive then
