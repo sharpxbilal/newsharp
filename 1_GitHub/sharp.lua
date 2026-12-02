@@ -16328,15 +16328,16 @@ end
 
 -- SHARPSHOOTER Health Bar: tall bar (fits name inside), black border, dark green fill
 -- barH=14 so name text renders inside the bar
-function ESP.UpdateHealthBar(key, pct, boxL, boxR, headTopY)
+function ESP.UpdateHealthBar(key, pct, boxL, boxR, headTopY, boost)
   local border = ESP.EnsureHealthBorder(key)
   local bg     = ESP.EnsureHealthBg(key)
   local fill   = ESP.EnsureHealthFill(key)
   if not fill then return end
 
   local rawW = boxR - boxL
-  local barW = math.max(54, math.min(216, rawW * 1.8))
-  local barH = math.max(10, math.min(22, barW * 0.18))  -- proportional: wider box = taller bar, no fat when far
+  local boost = boost or 1.0   -- long range boost (default 1.0 = no change)
+  local barW = math.max(54, math.min(216, rawW * 1.8)) * boost
+  local barH = math.max(10, math.min(23, barW * 0.18)) * boost
   local th   = 3.0    -- SHARPSHOOTER: thickness 3*mScaleY
   local gapAboveHead = 8.0  -- health bar upar
   local boxCX   = (boxL + boxR) * 0.5
@@ -16370,8 +16371,8 @@ function ESP.UpdateHealthBar(key, pct, boxL, boxR, headTopY)
   ESP.DrawHBar(fill, barLeft, barTop, fw, barH)
 end
 
--- ===== NAME LABEL (SRCHUB style) =====
--- White, no outline, no shadow, font 12, AutoSize, center-top anchor
+-- ===== NAME INSIDE HEALTH BAR (SHARPSHOOTER style) =====
+-- White, no shadow, no stroke — renders OVER the green fill inside the bar
 function ESP.CreateNameLabel()
   local canvas = ESP.GetCanvas()
   if not ESPValid(canvas) then return nil end
@@ -16383,38 +16384,32 @@ function ESP.CreateNameLabel()
     txt:SetText("")
     txt:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
     if txt.SetJustification then txt:SetJustification(1) end  -- center
-    -- SRCHUB: font 12, no outline, no shadow
-    local f = txt.Font
-    if f then
-      f.Size = 12
-      if f.OutlineSettings then
-        f.OutlineSettings.OutlineSize = 0
-        f.OutlineSettings.OutlineColor = ESPMKC(0,0,0,1)
-      end
-      pcall(function() if txt.SetFont then txt:SetFont(f) else txt.Font = f end end)
-    else
-      ESP.SetFont(txt, 12)
-    end
-    -- SRCHUB: white color
-    ESP.SetTextColor(txt, ESPMKC(1.0, 1.0, 1.0, 1.0))
-    -- no shadow (SRCHUB style)
+    ESP.SetFont(txt, 9)   -- default; scaled per barH in UpdateNameLabel
+    ESP.SetTextColor(txt, ESPMKC(1.0, 1.0, 1.0, 1.0))  -- WHITE (clean, SRCHUB style)
+    -- clean black outline (readable on any background)
     pcall(function()
-      if txt.SetShadowOffset then txt:SetShadowOffset({X=0,Y=0}) end
-      if txt.SetShadowColorAndOpacity then txt:SetShadowColorAndOpacity({R=0,G=0,B=0,A=0}) end
+      if txt.SetShadowOffset then txt:SetShadowOffset({X=1,Y=1}) end
+      if txt.SetShadowColorAndOpacity then txt:SetShadowColorAndOpacity({R=0,G=0,B=0,A=0.85}) end
+      if txt.SetOutlineSettings then
+        pcall(function() txt:SetOutlineSettings({OutlineSize=1, bSeparateFillAlpha=false, OutlineColor={R=0,G=0,B=0,A=1}}) end)
+      end
+      if txt.Font then
+        pcall(function() txt.Font.OutlineSettings = {OutlineSize=1, OutlineColor={R=0,G=0,B=0,A=1}} end)
+      end
     end)
     slot = canvas:AddChildToCanvas(txt)
   end)
   if not slot then ESP.Destroy({Widget=txt}) return nil end
   pcall(function()
-    slot:SetAutoSize(true)                   -- SRCHUB: auto width
-    slot:SetAlignment(ESPV2(0.5, 0.0))       -- center-top anchor
-    slot:SetZOrder(1000)                     -- SRCHUB: z=1000
+    slot:SetAutoSize(false)
+    slot:SetAlignment(ESPV2(0.0, 0.0))  -- top-left anchor
+    slot:SetZOrder(38)  -- above health fill (z=32)
   end)
   return { Widget = txt, Slot = slot }
 end
 
--- SRCHUB style: name centered ABOVE health bar, white, AutoSize
--- barCX = center X of bar, barTop = top Y of bar, barH = bar height
+-- SHARPSHOOTER: name goes BELOW the health bar (original: Y - mScaleY*22, ~20 below bar bottom)
+-- barLeft = left edge of health bar, barW = bar width, barTop = top Y of bar, barH = bar height
 function ESP.UpdateNameLabel(key, name, isBot, barLeft, barW, barTop, barH)
   local d = ESP.NameLabels[key]
   if not d or not ESPValid(d.Widget) then
@@ -16424,16 +16419,20 @@ function ESP.UpdateNameLabel(key, name, isBot, barLeft, barW, barTop, barH)
   end
   if not d then return end
   local rawLbl = (name and name ~= "") and name or (isBot and "Bot" or "Enemy")
-  -- SRCHUB: bot = "BOT", real player = name as-is
-  local lbl = isBot and "BOT" or rawLbl
-  -- SRCHUB: position = center X of bar, center Y of bar (slot alignment 0.5,0 = center-top)
-  local barCX = RND(barLeft + barW * 0.5)
-  local namY  = RND(barTop + (barH or 10) * 0.5 - 6)  -- slightly above bar center
+  local lbl = string.len(rawLbl) > 12 and string.sub(rawLbl, 1, 11) .. "." or rawLbl
+  local bH = barH or 10.0
+  -- font size scales with bar height (bar already has boost applied)
+  local fSize = math.max(7, math.min(12, math.floor(bH * 0.5)))
+  ESP.SetFont(d.Widget, fSize)
+  local textH = fSize + 1.0
+  local nx = RND(barLeft)
+  local ny = RND(barTop + (bH - textH) * 0.5 - 1.0)  -- centered inside bar
   pcall(function()
     if d.LastN ~= lbl then d.Widget:SetText(lbl) d.LastN = lbl end
-    if d.nx ~= barCX or d.ny ~= namY then
-      d.nx, d.ny = barCX, namY
-      d.Slot:SetPosition(ESPV2(barCX, namY))
+    if d.nx ~= nx or d.ny ~= ny or d.nw ~= barW then
+      d.nx, d.ny, d.nw = nx, ny, barW
+      d.Slot:SetPosition(ESPV2(nx, ny))
+      d.Slot:SetSize(ESPV2(barW, textH + 2))
     end
     d.Widget:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
   end)
@@ -16928,9 +16927,12 @@ function ESP.Update()
               end
 
               -- 2) HEALTH BAR — sirf tab jab Esp9_HP ON ho
+              -- long range (>50m): 5% size boost taake bar visible rahe
+              local distM9 = (item.Distance or 0) / 100
+              local sizeBoost = distM9 > 50 and 1.05 or 1.0
               if _G.pghacksConfig.Esp9_HP then
                 local pct = ESP.GetHealthPct(c)
-                ESP.UpdateHealthBar(key, pct, L, R, T)
+                ESP.UpdateHealthBar(key, pct, L, R, T, sizeBoost)
               else
                 ESP.Hide(ESP.HealthFill[key])
               end
@@ -16942,8 +16944,8 @@ function ESP.Update()
                 if pName == "" then pName = item.IsBot and "Bot" or "Enemy" end
                 -- match health bar position exactly (same formula as UpdateHealthBar)
                 local rawW2   = R - L
-                local barW2   = math.max(54, math.min(216, rawW2 * 1.8))
-                local barH2   = math.max(10, math.min(22, barW2 * 0.18))
+                local barW2   = math.max(54, math.min(216, rawW2 * 1.8)) * sizeBoost
+                local barH2   = math.max(10, math.min(22, barW2 * 0.18)) * sizeBoost
                 local gapHB2  = 8.0  -- same as gapAboveHead in UpdateHealthBar
                 local boxCX2  = (L + R) * 0.5
                 local barL2   = boxCX2 - barW2 * 0.5
