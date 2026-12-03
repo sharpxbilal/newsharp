@@ -14911,13 +14911,24 @@ local CFG = {
   SizeHyst = 2.0,           -- px, viewport me itna farq ignore
 }
 
--- esplook.png colors
-local C_WHITE  = ESPMKC(1.0, 1.0, 1.0, 1.0)
-local C_BLACK  = ESPMKC(0.0, 0.0, 0.0, 1.0)
-local C_GREEN  = ESPMKC(0.12, 1.0, 0.25, 1.0)   -- snap line + "Open"
-local C_RED    = ESPMKC(1.0, 0.15, 0.15, 1.0)   -- low health + "Close"
-local C_YELLOW = ESPMKC(1.0, 0.90, 0.30, 1.0)   -- double chevron
-local C_BLUE   = ESPMKC(0.38, 0.72, 1.0, 1.0)   -- "Bot" name
+-- ══════════════════════════════════════════
+-- NEXUS ENGINE v38 — Color Palette
+-- ══════════════════════════════════════════
+local C_WHITE  = ESPMKC(1.0,  1.0,  1.0,  1.0)
+local C_BLACK  = ESPMKC(0.0,  0.0,  0.0,  1.0)
+-- Cyan (real enemy visible / snap line)
+local C_CYAN   = ESPMKC(0.0,  0.92, 1.0,  1.0)
+-- Purple (real enemy invisible)
+local C_PURPLE = ESPMKC(0.70, 0.10, 1.0,  1.0)
+-- Orange (bot visible)
+local C_ORANGE = ESPMKC(1.0,  0.50, 0.05, 1.0)
+-- Soft white (bot invisible)
+local C_GREY   = ESPMKC(0.85, 0.85, 0.85, 0.9)
+-- Legacy aliases (kept for other systems)
+local C_GREEN  = C_CYAN                           -- snap line "Open"
+local C_RED    = ESPMKC(1.0,  0.12, 0.12, 1.0)   -- low health / "Close"
+local C_YELLOW = ESPMKC(1.0,  0.88, 0.0,  1.0)   -- misc
+local C_BLUE   = C_CYAN                           -- name text
 
 local function RND(v)
   if v ~= v then return 0 end
@@ -14926,13 +14937,30 @@ end
 
 local function Lerp(a, b, t) return a + (b - a) * t end
 
--- Health color: 100% green | 70% green+halka yellow | 40% red+halka white | 20% red
--- SHARPSHOOTER style: dark green, opacity same as ESP counter (0.60)
+-- NEXUS Health Color: dynamic gradient
+--   >70% → Bright Cyan-Green  (full hp = cool)
+--   40-70% → Electric Yellow  (warning)
+--   <40%  → Hot Red           (danger)
 local function HealthColor(pct)
   pct = tonumber(pct) or 1.0
   if pct < 0 then pct = 0 end
   if pct > 1 then pct = 1 end
-  return ESPMKC(0.0, 1.0, 0.0, 0.314)  -- SHARPSHOOTER original (alpha 80/255)
+  local alpha = 0.88
+  if pct > 0.70 then
+    -- Cyan-green
+    return ESPMKC(0.0, 1.0, 0.72, alpha)
+  elseif pct > 0.40 then
+    -- Yellow-orange blend
+    local t = (pct - 0.40) / 0.30   -- 0..1
+    local r = Lerp(1.0, 0.95, t)
+    local g = Lerp(0.75, 0.95, t)
+    return ESPMKC(r, g, 0.0, alpha)
+  else
+    -- Red (danger)
+    local t = pct / 0.40   -- 0..1
+    local g = Lerp(0.0, 0.20, t)
+    return ESPMKC(1.0, g, 0.0, alpha)
+  end
 end
 
 local ESP = {}
@@ -15253,16 +15281,16 @@ local function SL_UpdateSnapLine(key, canvasPos, bOnScreen, fromX, fromY, isBot,
     return
   end
   if not LineData then
-    -- Bot=White, Real=Red
-    local c = isBot and ESPMKC(1,1,1,0.85) or ESPMKC(1,0,0,0.85)
+    -- NEXUS: Bot=Orange, Real=Cyan
+    local c = isBot and ESPMKC(1.0,0.50,0.05,0.88) or ESPMKC(0.0,0.92,1.0,0.90)
     LineData = SL_CreateSnapLine(c)
     if not LineData or not LineData.Widget or not LineData.Slot then return end
     SnapLineWidgets[key] = LineData
   end
   local Widget = LineData.Widget
   local Slot   = LineData.Slot
-  -- color: Bot=White, Real=Red (always update)
-  local lineColor = isBot and ESPMKC(1,1,1,0.85) or ESPMKC(1,0,0,0.85)
+  -- NEXUS: Bot=Orange, Real=Cyan (always update)
+  local lineColor = isBot and ESPMKC(1.0,0.50,0.05,0.88) or ESPMKC(0.0,0.92,1.0,0.90)
   pcall(function() Widget:SetBrushColor(lineColor) end)
   pcall(function() Widget:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible) end)
   if not LineData._PivotSet then
@@ -16227,7 +16255,7 @@ end
 -- 3D WORLD-SPACE BOX (12 edges, rotates as you circle)
 -- Corners: bottom square + top square projected to screen
 -- ═══════════════════════════════════════════════
-local C_BOX_3D = ESPMKC(0.0, 1.0, 0.0, 1.0)  -- Full green
+local C_BOX_3D = ESPMKC(0.0, 0.92, 1.0, 1.0)  -- NEXUS: Electric Cyan
 
 -- Pre-allocated: ye tables har frame reuse hote hain, GC nahi trigger hoti
 local _3D_EDGES = {
@@ -16304,7 +16332,7 @@ function ESP.EnsureHealthBorder(key)
   -- 4 thin black lines: top, bottom, left, right (no solid fill)
   t = {}
   for i = 1, 4 do
-    t[i] = ESP.NewLine(ESPMKC(0.0, 0.0, 0.0, 0.471), 30)  -- SHARPSHOOTER: alpha 120/255
+    t[i] = ESP.NewLine(ESPMKC(0.0, 0.75, 0.9, 0.55), 30)  -- NEXUS: thin cyan border
   end
   ESP.HealthBorder[key] = t
   return t
@@ -16313,7 +16341,7 @@ end
 function ESP.EnsureHealthBg(key)
   local d = ESP.HealthBg[key]
   if d and ESPValid(d.Widget) then return d end
-  d = ESP.NewLine(ESPMKC(0.0, 0.0, 0.0, 0.157), 31)  -- SHARPSHOOTER: black bg alpha 40/255
+  d = ESP.NewLine(ESPMKC(0.02, 0.02, 0.08, 0.72), 31)  -- NEXUS: deep dark navy bg
   ESP.HealthBg[key] = d
   return d
 end
@@ -16385,7 +16413,7 @@ function ESP.CreateNameLabel()
     txt:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
     if txt.SetJustification then txt:SetJustification(1) end  -- center
     ESP.SetFont(txt, 9)   -- default; scaled per barH in UpdateNameLabel
-    ESP.SetTextColor(txt, ESPMKC(1.0, 1.0, 1.0, 1.0))  -- WHITE (clean, SRCHUB style)
+    ESP.SetTextColor(txt, ESPMKC(0.0, 0.92, 1.0, 1.0))  -- NEXUS: Cyan default (overridden in Update)
     -- clean black outline (readable on any background)
     pcall(function()
       if txt.SetShadowOffset then txt:SetShadowOffset({X=1,Y=1}) end
@@ -16424,6 +16452,9 @@ function ESP.UpdateNameLabel(key, name, isBot, barLeft, barW, barTop, barH)
   -- font size scales with bar height (bar already has boost applied)
   local fSize = math.max(7, math.min(12, math.floor(bH * 0.5)))
   ESP.SetFont(d.Widget, fSize)
+  -- NEXUS: Cyan for real player, Orange for bot
+  local nCol = isBot and ESPMKC(1.0, 0.50, 0.05, 1.0) or ESPMKC(0.0, 0.92, 1.0, 1.0)
+  ESP.SetTextColor(d.Widget, nCol)
   local textH = fSize + 1.0
   local nx = RND(barLeft)
   local ny = RND(barTop + (bH - textH) * 0.5 - 1.0)  -- centered inside bar
@@ -16460,12 +16491,13 @@ local SKEL_PAIRS = {
 }
 -- SHARPSHOOTER: Color::Transform(dist,alpha) = RGB(255, min(dist,255), 0)
 -- Skeleton colors
-local SKEL_COLOR_BOT_VIS  = ESPMKC(1.0, 0.0, 0.0, 0.9)   -- Bot visible   = RED
-local SKEL_COLOR_BOT_INV  = ESPMKC(1.0, 1.0, 1.0, 0.9)   -- Bot invisible  = WHITE
-local SKEL_COLOR_REAL_VIS = ESPMKC(1.0, 0.0, 0.0, 0.9)   -- Real visible   = RED
-local SKEL_COLOR_REAL_INV = ESPMKC(0.0, 1.0, 0.2, 0.9)   -- Real invisible = GREEN
-local SKEL_COLOR_VIS      = ESPMKC(1.0, 0.0, 0.0, 0.784) -- default
-local SKEL_HEAD_DOT       = ESPMKC(1.0, 0.0, 0.0, 1.0)   -- head dot
+-- NEXUS ENGINE — Skeleton Colors
+local SKEL_COLOR_BOT_VIS  = ESPMKC(1.0,  0.50, 0.05, 0.90)  -- Bot visible   = ORANGE
+local SKEL_COLOR_BOT_INV  = ESPMKC(0.85, 0.85, 0.85, 0.75)  -- Bot invisible = GREY
+local SKEL_COLOR_REAL_VIS = ESPMKC(0.0,  0.92, 1.0,  0.95)  -- Real visible  = CYAN
+local SKEL_COLOR_REAL_INV = ESPMKC(0.70, 0.10, 1.0,  0.80)  -- Real invisible= PURPLE
+local SKEL_COLOR_VIS      = ESPMKC(0.0,  0.92, 1.0,  0.90)  -- default = CYAN
+local SKEL_HEAD_DOT       = ESPMKC(0.0,  0.92, 1.0,  1.0)   -- head dot = CYAN
 local function SkelTransform(dist, alpha)
   local g = math.min((dist or 0) / 255.0, 1.0)
   return ESPMKC(1.0, g, 0.0, alpha)
@@ -16484,7 +16516,7 @@ end
 -- bVis=visible, isBot=bot, dist=distance in meters
 function ESP.DrawSkeleton(key, pc, Character, bVis, isBot, dist)
   if not pc or not ESPValid(Character) then return end
-  local thick = 3.5   -- SHARPSHOOTER: mScaleY * 3.5
+  local thick = 2.8   -- NEXUS: slim elegant lines
   local col, ck
   if isBot then
     -- Bot: Visible=RED, Invisible=WHITE
@@ -16523,9 +16555,9 @@ function ESP.DrawSkeleton(key, pc, Character, bVis, isBot, dist)
     if hs and hs.X >= 0 and hs.X <= ESP.ViewW then
       local dotCol
       if isBot then
-        dotCol = bVis and SKEL_HEAD_DOT or SKEL_COLOR_BOT_INV
+        dotCol = bVis and ESPMKC(1.0,0.50,0.05,1.0) or SKEL_COLOR_BOT_INV  -- Orange/Grey dot for bot
       else
-        dotCol = bVis and SKEL_COLOR_REAL_VIS or SKEL_COLOR_REAL_INV
+        dotCol = bVis and SKEL_HEAD_DOT or SKEL_COLOR_REAL_INV              -- Cyan/Purple dot for real
       end
       ESP.SetBrush(headDotW, dotCol, "headdot")
       ESP.DrawLine(headDotW, hs.X, hs.Y, hs.X + 0.5, hs.Y, 9.0)  -- tiny line = round dot
@@ -16551,7 +16583,7 @@ function ESP.ReleaseSkeleton(key)
 end
 
 -- ===== ESP RANGE LABEL — distance text above health bar (orange-yellow) =====
-local RANGE_COLOR = ESPMKC(1.0, 0.45, 0.0, 1.0)   -- pure orange RGB(255,115,0)
+local RANGE_COLOR = ESPMKC(0.0, 0.92, 1.0, 1.0)   -- NEXUS: Electric Cyan
 
 function ESP.CreateMeter(key)
   local canvas = ESP.GetCanvas()
@@ -16567,10 +16599,11 @@ function ESP.CreateMeter(key)
     ESP.SetFont(txt, 9)
     ESP.SetTextColor(txt, RANGE_COLOR)
     pcall(function()
-      if txt.SetShadowOffset then txt:SetShadowOffset({X=0,Y=0}) end
-      if txt.SetShadowColorAndOpacity then txt:SetShadowColorAndOpacity({R=0,G=0,B=0,A=0}) end
+      -- NEXUS: subtle dark shadow for readability
+      if txt.SetShadowOffset then txt:SetShadowOffset({X=1,Y=1}) end
+      if txt.SetShadowColorAndOpacity then txt:SetShadowColorAndOpacity({R=0,G=0.1,B=0.15,A=0.9}) end
       if txt.SetOutlineSettings then
-        pcall(function() txt:SetOutlineSettings({OutlineSize=0,bSeparateFillAlpha=false,OutlineColor={R=0,G=0,B=0,A=0}}) end)
+        pcall(function() txt:SetOutlineSettings({OutlineSize=1,bSeparateFillAlpha=false,OutlineColor={R=0,G=0,B=0,A=0.7}}) end)
       end
     end)
     slot = canvas:AddChildToCanvas(txt)
@@ -16865,61 +16898,81 @@ function ESP.Update()
                   if ok and loc and loc.X then wLoc = loc end
                 end
                 if wLoc then
-                  -- Close (<=50m): 3D rotating box
-                  local col3d = ESPMKC(0.0, 1.0, 0.0, 1.0)
-                  pcall(ESP.Draw3DBox, key, pc, wLoc, col3d)
+                  -- Close (<=50m): 3D rotating box — NEXUS Cyan
+                  pcall(ESP.Draw3DBox, key, pc, wLoc, C_BOX_3D)
                 elseif alive3D and dist3D > 5000 then
-                  -- Far (>50m): 2D fallback, hide 3D edges
+                  -- Far (>50m): 2D corner-style fallback
                   local cc = ESP.Corners[key]
                   if cc then for i = 5, 20 do if cc[i] then ESP.Hide(cc[i]) end end end
-                  local th = 1.8
-                  local C2 = bVis and ESPMKC(1.0,0.0,0.0,0.9) or ESPMKC(0.0,1.0,0.0,0.9)
+                  local th = 2.2
+                  -- Cyan visible, Purple invisible (far)
+                  local C2 = bVis and ESPMKC(0.0,0.92,1.0,0.95) or ESPMKC(0.70,0.10,1.0,0.90)
                   local ck = bVis and "b3_v" or "b3_i"
+                  local CW = (R - L) * 0.28
+                  local CH = (B - T) * 0.28
                   local d1=ESP.EnsureCorner(key,1,C2) local d2=ESP.EnsureCorner(key,2,C2)
                   local d3=ESP.EnsureCorner(key,3,C2) local d4=ESP.EnsureCorner(key,4,C2)
                   ESP.SetBrush(d1,C2,ck) ESP.SetBrush(d2,C2,ck)
                   ESP.SetBrush(d3,C2,ck) ESP.SetBrush(d4,C2,ck)
-                  ESP.DrawLine(d1,L,T,R,T,th) ESP.DrawLine(d2,L,B,R,B,th)
-                  ESP.DrawLine(d3,L,T,L,B,th) ESP.DrawLine(d4,R,T,R,B,th)
+                  local d5=ESP.EnsureCorner(key,5,C2) local d6=ESP.EnsureCorner(key,6,C2)
+                  local d7=ESP.EnsureCorner(key,7,C2) local d8=ESP.EnsureCorner(key,8,C2)
+                  ESP.SetBrush(d5,C2,ck) ESP.SetBrush(d6,C2,ck)
+                  ESP.SetBrush(d7,C2,ck) ESP.SetBrush(d8,C2,ck)
+                  -- Top-left corner
+                  ESP.DrawLine(d1, L,   T,   L+CW, T,   th)
+                  ESP.DrawLine(d2, L,   T,   L,    T+CH,th)
+                  -- Top-right corner
+                  ESP.DrawLine(d3, R-CW,T,   R,    T,   th)
+                  ESP.DrawLine(d4, R,   T,   R,    T+CH,th)
+                  -- Bottom-left corner
+                  ESP.DrawLine(d5, L,   B,   L+CW, B,   th)
+                  ESP.DrawLine(d6, L,   B-CH,L,    B,   th)
+                  -- Bottom-right corner
+                  ESP.DrawLine(d7, R-CW,B,   R,    B,   th)
+                  ESP.DrawLine(d8, R,   B-CH,R,    B,   th)
                 else
                   -- Dead — sab hide
                   local cc = ESP.Corners[key]
                   if cc then for i = 1, 20 do if cc[i] then ESP.Hide(cc[i]) end end end
                 end
               elseif _G.pghacksConfig.EspLoai9 then
-                -- 2D flat box
-                local th = 1.8
+                -- ★ NEXUS ENGINE: Corner-Style 2D Box (8 segments) ★
+                local th = 2.0
                 local C_BOX, boxCK
                 if item.IsBot then
-                  if bVis then
-                    C_BOX = ESPMKC(1.0, 0.0, 0.0, 0.9)   -- Bot visible = RED
-                    boxCK = "box_botvis"
-                  else
-                    C_BOX = ESPMKC(1.0, 1.0, 1.0, 0.9)   -- Bot invisible = WHITE
-                    boxCK = "box_botinv"
-                  end
+                  C_BOX = bVis and ESPMKC(1.0, 0.50, 0.05, 0.95)   -- Bot visible  = ORANGE
+                              or  ESPMKC(0.85, 0.85, 0.85, 0.85)   -- Bot invis    = GREY
+                  boxCK = bVis and "nb_bv" or "nb_bi"
                 else
-                  if bVis then
-                    C_BOX = ESPMKC(1.0, 0.0, 0.0, 0.9)   -- Real visible = RED
-                    boxCK = "box_realvis"
-                  else
-                    C_BOX = ESPMKC(0.0, 1.0, 0.0, 0.9)   -- Real invisible = Full GREEN
-                    boxCK = "box_realinv"
-                  end
+                  C_BOX = bVis and ESPMKC(0.0,  0.92, 1.0,  0.98)  -- Real visible = CYAN
+                              or  ESPMKC(0.70, 0.10, 1.0,  0.90)   -- Real invis   = PURPLE
+                  boxCK = bVis and "nb_rv" or "nb_ri"
                 end
-                local cd1 = ESP.EnsureCorner(key, 1, C_BOX)
-                local cd2 = ESP.EnsureCorner(key, 2, C_BOX)
-                local cd3 = ESP.EnsureCorner(key, 3, C_BOX)
-                local cd4 = ESP.EnsureCorner(key, 4, C_BOX)
-                ESP.SetBrush(cd1, C_BOX, boxCK) ESP.SetBrush(cd2, C_BOX, boxCK)
-                ESP.SetBrush(cd3, C_BOX, boxCK) ESP.SetBrush(cd4, C_BOX, boxCK)
-                ESP.DrawLine(cd1, L, T, R, T, th)
-                ESP.DrawLine(cd2, L, B, R, B, th)
-                ESP.DrawLine(cd3, L, T, L, B, th)
-                ESP.DrawLine(cd4, R, T, R, B, th)
+                local CW2 = (R - L) * 0.26
+                local CH2 = (B - T) * 0.26
+                local cd1=ESP.EnsureCorner(key,1,C_BOX) local cd2=ESP.EnsureCorner(key,2,C_BOX)
+                local cd3=ESP.EnsureCorner(key,3,C_BOX) local cd4=ESP.EnsureCorner(key,4,C_BOX)
+                local cd5=ESP.EnsureCorner(key,5,C_BOX) local cd6=ESP.EnsureCorner(key,6,C_BOX)
+                local cd7=ESP.EnsureCorner(key,7,C_BOX) local cd8=ESP.EnsureCorner(key,8,C_BOX)
+                ESP.SetBrush(cd1,C_BOX,boxCK) ESP.SetBrush(cd2,C_BOX,boxCK)
+                ESP.SetBrush(cd3,C_BOX,boxCK) ESP.SetBrush(cd4,C_BOX,boxCK)
+                ESP.SetBrush(cd5,C_BOX,boxCK) ESP.SetBrush(cd6,C_BOX,boxCK)
+                ESP.SetBrush(cd7,C_BOX,boxCK) ESP.SetBrush(cd8,C_BOX,boxCK)
+                -- TL
+                ESP.DrawLine(cd1, L,    T,    L+CW2,T,    th)
+                ESP.DrawLine(cd2, L,    T,    L,    T+CH2,th)
+                -- TR
+                ESP.DrawLine(cd3, R-CW2,T,    R,    T,    th)
+                ESP.DrawLine(cd4, R,    T,    R,    T+CH2,th)
+                -- BL
+                ESP.DrawLine(cd5, L,    B,    L+CW2,B,    th)
+                ESP.DrawLine(cd6, L,    B-CH2,L,    B,    th)
+                -- BR
+                ESP.DrawLine(cd7, R-CW2,B,    R,    B,    th)
+                ESP.DrawLine(cd8, R,    B-CH2,R,    B,    th)
                 local cc = ESP.Corners[key]
                 if cc then
-                  for i = 5, 20 do if cc[i] then ESP.Hide(cc[i]) end end
+                  for i = 9, 20 do if cc[i] then ESP.Hide(cc[i]) end end
                 end
               else
                 local cc = ESP.Corners[key]
