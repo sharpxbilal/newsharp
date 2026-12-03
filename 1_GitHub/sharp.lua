@@ -15197,7 +15197,7 @@ end
 -- SnapLine source-exact
 local SnapLineWidgets = {}
 local bUseSnapLines   = false
-local SnapLineThickness   = 1.2
+local SnapLineThickness   = 1.6   -- NEXUS: slightly thicker snap lines
 local SnapLineOriginY     = 0
 local SnapLineOriginOffsetX = 0
 local SnapLineHeadOffsetY = -14
@@ -16354,49 +16354,53 @@ function ESP.EnsureHealthFill(key)
   return d
 end
 
--- SHARPSHOOTER Health Bar: tall bar (fits name inside), black border, dark green fill
--- barH=14 so name text renders inside the bar
+-- ★ NEXUS ENGINE: Vertical Health Bar — left side of bounding box ★
+-- Thin vertical strip, fill from bottom up, with border lines
 function ESP.UpdateHealthBar(key, pct, boxL, boxR, headTopY, boost)
   local border = ESP.EnsureHealthBorder(key)
   local bg     = ESP.EnsureHealthBg(key)
   local fill   = ESP.EnsureHealthFill(key)
   if not fill then return end
 
-  local rawW = boxR - boxL
-  local boost = boost or 1.0   -- long range boost (default 1.0 = no change)
-  local barW = math.max(54, math.min(216, rawW * 1.8)) * boost
-  local barH = math.max(10, math.min(23, barW * 0.18)) * boost
-  local th   = 3.0    -- SHARPSHOOTER: thickness 3*mScaleY
-  local gapAboveHead = 8.0  -- health bar upar
-  local boxCX   = (boxL + boxR) * 0.5
-  local barLeft = boxCX - barW * 0.5
-  local barTop  = headTopY - gapAboveHead - barH
-  local barRight  = barLeft + barW
-  local barBottom = barTop  + barH
-
+  boost = boost or 1.0
   pct = tonumber(pct) or 1.0
   if pct < 0 then pct = 0 end
   if pct > 1 then pct = 1 end
 
-  -- black background (SHARPSHOOTER: alpha 40/255)
-  if bg then ESP.DrawHBar(bg, barLeft, barTop, barW, barH) end
+  -- Vertical bar: left of box, 5px wide, full box height
+  local boxH   = math.max(20, (boxR - boxL) * 1.6)  -- approximate box height from width
+  local barW   = 5.0 * boost                          -- bar strip width
+  local barH   = math.max(20, math.min(90, boxH)) * boost
+  local barX   = boxL - 10.0                          -- left of bounding box with gap
+  local barTop = headTopY                              -- starts at box top (T)
 
-  -- black border: top, bottom, left, right (SHARPSHOOTER: alpha 120/255, th=3)
-  if border then
-    ESP.DrawLine(border[1], barLeft,  barTop,    barRight, barTop,    th)
-    ESP.DrawLine(border[2], barLeft,  barBottom, barRight, barBottom, th)
-    ESP.DrawLine(border[3], barLeft,  barTop,    barLeft,  barBottom, th)
-    ESP.DrawLine(border[4], barRight, barTop,    barRight, barBottom, th)
+  -- Dark navy background strip
+  if bg then
+    ESP.DrawVBar(bg, barX, barTop, barH, barW)
   end
 
-  -- green fill (pct based width, SHARPSHOOTER: alpha 80/255)
-  local fw = barW * pct
-  if fw < 1 then
+  -- Border lines: left, right, top, bottom of the strip
+  local th = 1.2
+  if border then
+    local bL = barX
+    local bR = barX + barW
+    local bT = barTop
+    local bB = barTop + barH
+    ESP.DrawLine(border[1], bL, bT, bR, bT, th)   -- top
+    ESP.DrawLine(border[2], bL, bB, bR, bB, th)   -- bottom
+    ESP.DrawLine(border[3], bL, bT, bL, bB, th)   -- left
+    ESP.DrawLine(border[4], bR, bT, bR, bB, th)   -- right
+  end
+
+  -- Fill: from bottom, height = barH * pct
+  local fh = barH * pct
+  if fh < 1 then
     ESP.Hide(fill)
     return
   end
-  ESP.SetBrush(fill, HealthColor(pct), "dkgreen")
-  ESP.DrawHBar(fill, barLeft, barTop, fw, barH)
+  local fillTop = barTop + (barH - fh)  -- fill rises from bottom
+  ESP.SetBrush(fill, HealthColor(pct), "vbar_fill")
+  ESP.DrawVBar(fill, barX, fillTop, fh, barW)
 end
 
 -- ===== NAME INSIDE HEALTH BAR (SHARPSHOOTER style) =====
@@ -16457,7 +16461,7 @@ function ESP.UpdateNameLabel(key, name, isBot, barLeft, barW, barTop, barH)
   ESP.SetTextColor(d.Widget, nCol)
   local textH = fSize + 1.0
   local nx = RND(barLeft)
-  local ny = RND(barTop + (bH - textH) * 0.5 - 1.0)  -- centered inside bar
+  local ny = RND(barTop)  -- NEXUS: below box, top-aligned
   pcall(function()
     if d.LastN ~= lbl then d.Widget:SetText(lbl) d.LastN = lbl end
     if d.nx ~= nx or d.ny ~= ny or d.nw ~= barW then
@@ -16626,17 +16630,17 @@ function ESP.EnsureMeter(key)
 end
 
 -- distM = distance in meters, boxL/boxR = box edges, barTopY = health bar top Y
-function ESP.UpdateMeter(key, distM, boxL, boxR, barTopY)
+-- NEXUS: distM = distance, boxL/boxR = box edges, belowY = Y to place text below
+function ESP.UpdateMeter(key, distM, boxL, boxR, belowY)
   local d = ESP.EnsureMeter(key)
   if not d then return end
-  local rawW = boxR - boxL
-  local mW = math.max(54, math.min(216, rawW * 1.8))   -- same as health bar width
-  local mH = 12.0
-  local gapAboveBar = 2.0
+  local rawW  = boxR - boxL
+  local mW    = math.max(50, math.min(180, rawW * 1.6))
+  local mH    = 12.0
   local boxCX = (boxL + boxR) * 0.5
   local mLeft = boxCX - mW * 0.5
-  local mTop  = barTopY - gapAboveBar - mH
-  local distTxt = string.format("%dm", math.max(0, math.floor((tonumber(distM) or 0) + 0.5)))
+  local mTop  = belowY   -- caller supplies the Y (now below the box)
+  local distTxt = string.format("[ %dm ]", math.max(0, math.floor((tonumber(distM) or 0) + 0.5)))
   pcall(function()
     if d.LastDist ~= distTxt then d.Widget:SetText(distTxt) d.LastDist = distTxt end
     local nx, ny = RND(mLeft), RND(mTop)
@@ -16958,6 +16962,7 @@ function ESP.Update()
                 ESP.SetBrush(cd3,C_BOX,boxCK) ESP.SetBrush(cd4,C_BOX,boxCK)
                 ESP.SetBrush(cd5,C_BOX,boxCK) ESP.SetBrush(cd6,C_BOX,boxCK)
                 ESP.SetBrush(cd7,C_BOX,boxCK) ESP.SetBrush(cd8,C_BOX,boxCK)
+                -- ── SHARP INNER LINES (slots 1-8) ──
                 -- TL
                 ESP.DrawLine(cd1, L,    T,    L+CW2,T,    th)
                 ESP.DrawLine(cd2, L,    T,    L,    T+CH2,th)
@@ -16970,9 +16975,35 @@ function ESP.Update()
                 -- BR
                 ESP.DrawLine(cd7, R-CW2,B,    R,    B,    th)
                 ESP.DrawLine(cd8, R,    B-CH2,R,    B,    th)
+                -- ── OUTER GLOW LAYER (slots 9-16) ──
+                local glA = 0.28
+                local C_GLW
+                if item.IsBot then
+                  C_GLW = bVis and ESPMKC(1.0,0.50,0.05,glA) or ESPMKC(0.85,0.85,0.85,glA*0.6)
+                else
+                  C_GLW = bVis and ESPMKC(0.0,0.92,1.0,glA) or ESPMKC(0.70,0.10,1.0,glA*0.75)
+                end
+                local gth = 6.5
+                local gcK = "glow_"..boxCK
+                local cg1=ESP.EnsureCorner(key,9, C_GLW) local cg2=ESP.EnsureCorner(key,10,C_GLW)
+                local cg3=ESP.EnsureCorner(key,11,C_GLW) local cg4=ESP.EnsureCorner(key,12,C_GLW)
+                local cg5=ESP.EnsureCorner(key,13,C_GLW) local cg6=ESP.EnsureCorner(key,14,C_GLW)
+                local cg7=ESP.EnsureCorner(key,15,C_GLW) local cg8=ESP.EnsureCorner(key,16,C_GLW)
+                ESP.SetBrush(cg1,C_GLW,gcK) ESP.SetBrush(cg2,C_GLW,gcK)
+                ESP.SetBrush(cg3,C_GLW,gcK) ESP.SetBrush(cg4,C_GLW,gcK)
+                ESP.SetBrush(cg5,C_GLW,gcK) ESP.SetBrush(cg6,C_GLW,gcK)
+                ESP.SetBrush(cg7,C_GLW,gcK) ESP.SetBrush(cg8,C_GLW,gcK)
+                ESP.DrawLine(cg1, L,    T,    L+CW2,T,    gth)
+                ESP.DrawLine(cg2, L,    T,    L,    T+CH2,gth)
+                ESP.DrawLine(cg3, R-CW2,T,    R,    T,    gth)
+                ESP.DrawLine(cg4, R,    T,    R,    T+CH2,gth)
+                ESP.DrawLine(cg5, L,    B,    L+CW2,B,    gth)
+                ESP.DrawLine(cg6, L,    B-CH2,L,    B,    gth)
+                ESP.DrawLine(cg7, R-CW2,B,    R,    B,    gth)
+                ESP.DrawLine(cg8, R,    B-CH2,R,    B,    gth)
                 local cc = ESP.Corners[key]
                 if cc then
-                  for i = 9, 20 do if cc[i] then ESP.Hide(cc[i]) end end
+                  for i = 17, 20 do if cc[i] then ESP.Hide(cc[i]) end end
                 end
               else
                 local cc = ESP.Corners[key]
@@ -16990,20 +17021,19 @@ function ESP.Update()
                 ESP.Hide(ESP.HealthFill[key])
               end
 
-              -- 2b) NAME INSIDE HEALTH BAR (SHARPSHOOTER: white text over green fill)
+              -- 2b) NAME BELOW BOX — NEXUS style: name under bounding box bottom
               if _G.pghacksConfig.Esp9_Name then
                 local pName = ""
                 pcall(function() pName = c:GetPlayerNameSafety() or "" end)
                 if pName == "" then pName = item.IsBot and "Bot" or "Enemy" end
-                -- match health bar position exactly (same formula as UpdateHealthBar)
-                local rawW2   = R - L
-                local barW2   = math.max(54, math.min(216, rawW2 * 1.8)) * sizeBoost
-                local barH2   = math.max(10, math.min(22, barW2 * 0.18)) * sizeBoost
-                local gapHB2  = 8.0  -- same as gapAboveHead in UpdateHealthBar
+                -- Position: centered below the box bottom
+                local boxW2   = R - L
+                local lblW2   = math.max(50, math.min(180, boxW2 * 1.6)) * sizeBoost
+                local lblH2   = 13.0 * sizeBoost
                 local boxCX2  = (L + R) * 0.5
-                local barL2   = boxCX2 - barW2 * 0.5
-                local barT2   = T - gapHB2 - barH2
-                ESP.UpdateNameLabel(key, pName, item.IsBot, barL2, barW2, barT2, barH2)
+                local lblL2   = boxCX2 - lblW2 * 0.5
+                local lblT2   = B + 4.0  -- 4px below box bottom
+                ESP.UpdateNameLabel(key, pName, item.IsBot, lblL2, lblW2, lblT2, lblH2)
               else
                 local nl = ESP.NameLabels[key]
                 if nl and ESPValid(nl.Widget) then
@@ -17011,23 +17041,28 @@ function ESP.Update()
                 end
               end
 
-              -- 3) TEAM CHEVRON — disabled
-              if false then
+              -- 3) NEXUS HEAD INDICATOR — small diamond ◆ above head
+              do
                 local ccx = (L + R) * 0.5
-                local mw = CFG.MarkW or 15.0
-                local mh = CFG.MarkH or 10.0
-                local gv = CFG.MarkGapV or 6.0
-                local gp = CFG.MarkGap or 8.0
-                local mt = CFG.MarkThickness or 2.4
-                local y2 = T - gp
-                local y1 = y2 - mh - gv
-                ESP.DrawLine(ESP.EnsureMark(key, 1), ccx - mw, y1, ccx, y1 + mh, mt)
-                ESP.DrawLine(ESP.EnsureMark(key, 2), ccx + mw, y1, ccx, y1 + mh, mt)
-                ESP.DrawLine(ESP.EnsureMark(key, 3), ccx - mw, y2 - mh, ccx, y2, mt)
-                ESP.DrawLine(ESP.EnsureMark(key, 4), ccx + mw, y2 - mh, ccx, y2, mt)
-              else
-                local mm = ESP.Marks[key]
-                if mm then for i = 1, 4 do ESP.Hide(mm[i]) end end
+                local hY  = T - 6.0   -- just above box top
+                local dsz = 3.5       -- half-size of diamond
+                local mt  = 2.2
+                local hCol
+                if item.IsBot then
+                  hCol = bVis and ESPMKC(1.0,0.50,0.05,1.0) or ESPMKC(0.85,0.85,0.85,0.7)
+                else
+                  hCol = bVis and ESPMKC(0.0,0.92,1.0,1.0) or ESPMKC(0.70,0.10,1.0,0.85)
+                end
+                local hck = item.IsBot and "hd_b" or "hd_r"
+                local hm1 = ESP.EnsureMark(key,1) local hm2 = ESP.EnsureMark(key,2)
+                local hm3 = ESP.EnsureMark(key,3) local hm4 = ESP.EnsureMark(key,4)
+                ESP.SetBrush(hm1,hCol,hck) ESP.SetBrush(hm2,hCol,hck)
+                ESP.SetBrush(hm3,hCol,hck) ESP.SetBrush(hm4,hCol,hck)
+                -- diamond: top→right→bottom→left (4 lines)
+                ESP.DrawLine(hm1, ccx,      hY-dsz, ccx+dsz, hY,     mt)
+                ESP.DrawLine(hm2, ccx+dsz,  hY,     ccx,     hY+dsz, mt)
+                ESP.DrawLine(hm3, ccx,      hY+dsz, ccx-dsz, hY,     mt)
+                ESP.DrawLine(hm4, ccx-dsz,  hY,     ccx,     hY-dsz, mt)
               end
 
               -- 4) bVis upar (step 1 se pehle) compute ho chuki — reuse
@@ -17039,15 +17074,11 @@ function ESP.Update()
                 ESP.HideSkeleton(key)
               end
 
-              -- 4b) ESP METER — orange bar above head (SHARPSHOOTER style)
-              -- 4b) RANGE LABEL — distance text above health bar (orange, Esp9_Meter flag)
+              -- 4b) RANGE LABEL — NEXUS: "[ Xm ]" below the name label
               if _G.pghacksConfig.Esp9_Meter then
-                -- barTop = T - gapAboveHead(8) - barH(proportional)
-                local _rw = R - L
-                local _bw = math.max(54, math.min(216, _rw * 1.8))
-                local _bh = math.max(10, math.min(22, _bw * 0.18))
-                local barTopY = T - 8.0 - _bh
-                ESP.UpdateMeter(key, item.Distance, L, R, barTopY)
+                local nameGap = _G.pghacksConfig.Esp9_Name and 17.0 or 5.0
+                local meterTopY = B + nameGap
+                ESP.UpdateMeter(key, item.Distance, L, R, meterTopY)
               else
                 ESP.HideMeter(key)
               end
