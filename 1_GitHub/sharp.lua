@@ -14971,6 +14971,7 @@ ESP.HealthBg = {}     -- health bg (dark) : key -> {Widget, Slot}
 ESP.HealthFill = {}   -- health fill (pct + color) : key -> {Widget, Slot}
 ESP.HealthBorder = {} -- 4-line outline for health bar: key -> {w1,w2,w3,w4} (top,bot,left,right)
 ESP.Marks = {}      -- yellow chevron: key -> {4 x Widget/Slot}
+ESP.OffMarkers = {} -- 360 off-screen direction indicators: key -> {7 line widgets}
 ESP.Infos = {}      -- bottom texts: key -> {Container, Name, Dist, State, slots}
 ESP.Weapons = {}    -- weapon text above health bar: key -> {Widget, Slot}
 ESP.NameLabels = {} -- name inside health bar: key -> {Widget, Slot}
@@ -16678,6 +16679,104 @@ end
 
 -- (EnsureSnap removed: snap lines handled by SL_UpdateSnapLine source-exact)
 
+-- ============================================================
+-- ★ NEXUS ENGINE — 360° OFF-SCREEN DIRECTION INDICATOR ★
+-- Jab enemy screen se bahar ho → screen edge pe gol marker
+-- Hex circle (6 seg) + inward tick showing direction
+-- ============================================================
+local OSM_SEGS  = 6      -- hexagon segments
+local OSM_R     = 8.0    -- hex radius px
+local OSM_TICKL = 7.0    -- inward tick length px
+local OSM_TOTAL = OSM_SEGS + 1  -- 6 seg + 1 tick
+
+-- screen-edge intersection: projected point → edge position with margin
+local function OSM_EdgePos(px, py, vw, vh, margin)
+  local cx = vw * 0.5
+  local cy = vh * 0.5
+  -- clamp extreme values (behind-camera projections can be huge)
+  local clampX = vw  * 12
+  local clampY = vh  * 12
+  px = math.max(-clampX, math.min(clampX, px))
+  py = math.max(-clampY, math.min(clampY, py))
+  local dx = px - cx
+  local dy = py - cy
+  if math.abs(dx) < 0.5 and math.abs(dy) < 0.5 then
+    return cx, margin  -- default top-center
+  end
+  local halfW = vw * 0.5 - margin
+  local halfH = vh * 0.5 - margin
+  local scX = math.abs(dx) > 0.001 and halfW / math.abs(dx) or math.huge
+  local scY = math.abs(dy) > 0.001 and halfH / math.abs(dy) or math.huge
+  local sc  = math.min(scX, scY)
+  return cx + dx * sc, cy + dy * sc
+end
+
+function ESP.EnsureOffMarker(key, idx)
+  local t = ESP.OffMarkers[key]
+  if not t then t = {} ESP.OffMarkers[key] = t end
+  local d = t[idx]
+  if d and ESPValid(d.Widget) then return d end
+  d = ESP.NewLine(ESPMKC(0, 0.92, 1, 1), 50)  -- z=50 above all ESP
+  t[idx] = d
+  return d
+end
+
+function ESP.HideOffMarker(key)
+  local t = ESP.OffMarkers[key]
+  if not t then return end
+  for i = 1, OSM_TOTAL do
+    local d = t[i]
+    if d and ESPValid(d.Widget) then
+      pcall(function() d.Widget:SetWidgetVisibility(UEnums.ESlateVisibility.Collapsed) end)
+    end
+  end
+end
+
+-- Draw hex circle + inward tick at screen edge position (ex, ey)
+function ESP.DrawOffMarker(key, ex, ey, isBot, bVis, vw, vh)
+  local col
+  if isBot then
+    col = bVis and ESPMKC(1.0, 0.50, 0.05, 1.0) or ESPMKC(0.78, 0.78, 0.78, 0.80)
+  else
+    col = bVis and ESPMKC(0.0, 0.92, 1.0, 1.0)  or ESPMKC(0.70, 0.10, 1.0, 0.90)
+  end
+  local ck  = isBot and "osm_b" or "osm_r"
+  local pi2 = math.pi * 2
+  local r   = OSM_R
+  -- 6-segment hexagon (approximates a circle)
+  for i = 1, OSM_SEGS do
+    local a1 = (i - 1) / OSM_SEGS * pi2
+    local a2 = i       / OSM_SEGS * pi2
+    local w  = ESP.EnsureOffMarker(key, i)
+    if w then
+      ESP.SetBrush(w, col, ck)
+      ESP.DrawLine(w,
+        ex + r * math.cos(a1), ey + r * math.sin(a1),
+        ex + r * math.cos(a2), ey + r * math.sin(a2),
+        1.8)
+    end
+  end
+  -- Inward tick: points from edge toward screen center (direction arrow)
+  local cx  = vw * 0.5
+  local cy  = vh * 0.5
+  local ddx = cx - ex
+  local ddy = cy - ey
+  local len = math.sqrt(ddx * ddx + ddy * ddy)
+  if len > 0.1 then
+    local nx = ddx / len
+    local ny = ddy / len
+    local tw = ESP.EnsureOffMarker(key, OSM_SEGS + 1)
+    if tw then
+      ESP.SetBrush(tw, col, ck)
+      ESP.DrawLine(tw,
+        ex + nx * r,              ey + ny * r,
+        ex + nx * (r + OSM_TICKL), ey + ny * (r + OSM_TICKL),
+        2.4)
+    end
+  end
+end
+-- ============================================================
+
 function ESP.HideTarget(key)
   local c = ESP.Corners[key]
   if c then for i = 1, 20 do if c[i] then ESP.Hide(c[i]) end end end
@@ -16720,6 +16819,9 @@ function ESP.ReleaseTarget(key)
   local m = ESP.Marks[key]
   if m then for i = 1, 4 do ESP.Destroy(m[i]) end end
   ESP.Marks[key] = nil
+  local om = ESP.OffMarkers[key]
+  if om then for i = 1, OSM_TOTAL do if om[i] then ESP.Destroy(om[i]) end end end
+  ESP.OffMarkers[key] = nil
   ESP.Destroy(ESP.Lines[key])
   ESP.Lines[key] = nil
   SL_RemoveSnapLine(key)
@@ -16756,6 +16858,7 @@ function ESP.ResetWidgets()
   ESP.HealthBg = {}
   ESP.HealthFill = {}
   ESP.Marks = {}
+  ESP.OffMarkers = {}
   ESP.Infos = {}
   ESP.VisCache = {}
   RedBoxOverlay.Stop()
@@ -17095,16 +17198,40 @@ function ESP.Update()
 
               -- 6) BOTTOM INFO (distance/Open) — flags se control
               ESP.UpdateInfo(key, c, item.IsBot, item.Distance, bVis, cx, B)
+              -- on-screen: off-screen marker hide karo
+              ESP.HideOffMarker(key)
             else
+              -- box height invalid: hide ESP, draw off-screen marker at edge
+              do
+                local px = headPix and headPix.X
+                local py = headPix and headPix.Y
+                if px and py and px == px and py == py then
+                  local ex, ey = OSM_EdgePos(px, py, vw, vh, 28)
+                  ESP.DrawOffMarker(key, ex, ey, item.IsBot, false, vw, vh)
+                else
+                  ESP.HideOffMarker(key)
+                end
+              end
               ESP.HideTarget(key)
             end
           else
+            -- on = false: enemy off-screen → 360° direction indicator at screen edge
+            local px = headPix and headPix.X
+            local py = headPix and headPix.Y
+            if px and py and px == px and py == py then
+              local ex, ey = OSM_EdgePos(px, py, vw, vh, 28)
+              ESP.DrawOffMarker(key, ex, ey, item.IsBot, false, vw, vh)
+            else
+              ESP.HideOffMarker(key)
+            end
             ESP.HideTarget(key)
           end
         else
+          ESP.HideOffMarker(key)
           ESP.HideTarget(key)
         end
       else
+        ESP.HideOffMarker(key)
         ESP.HideTarget(key)
       end
     end
@@ -17132,6 +17259,10 @@ function ESP.Update()
     end
   end
   for k, _ in pairs(ESP.Infos) do if not stillActive(k) then ESP.HideTarget(k) end end
+  -- off-screen markers: stale enemies ka marker hide karo
+  for k, _ in pairs(ESP.OffMarkers) do
+    if not stillActive(k) then ESP.HideOffMarker(k) end
+  end
   for k, _ in pairs(ESP.Corners) do
     if not stillActive(k) and not seenCache[k] then ESP.ReleaseTarget(k) end
   end
