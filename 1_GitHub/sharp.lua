@@ -16313,7 +16313,7 @@ function ESP.Draw3DBox(key, pc, worldLoc, color)
         ESP.Hide(wd)
       else
         ESP.SetBrush(wd, col, "box3d_"..key)
-        ESP.DrawLine(wd, a.X, a.Y, b.X, b.Y, 1.8)
+        ESP.DrawLine(wd, a.X, a.Y, b.X, b.Y, 1.5)  -- NEXUS: slim 3D edges
       end
     else
       ESP.Hide(wd)
@@ -16454,7 +16454,7 @@ function ESP.UpdateNameLabel(key, name, isBot, barLeft, barW, barTop, barH)
   local lbl = string.len(rawLbl) > 12 and string.sub(rawLbl, 1, 11) .. "." or rawLbl
   local bH = barH or 10.0
   -- font size scales with bar height (bar already has boost applied)
-  local fSize = math.max(7, math.min(12, math.floor(bH * 0.5)))
+  local fSize = math.max(7, math.min(10, math.floor(bH * 0.75)))
   ESP.SetFont(d.Widget, fSize)
   -- NEXUS: Cyan for real player, Orange for bot
   local nCol = isBot and ESPMKC(1.0, 0.50, 0.05, 1.0) or ESPMKC(0.0, 0.92, 1.0, 1.0)
@@ -16918,92 +16918,87 @@ function ESP.Update()
                   local d3=ESP.EnsureCorner(key,3,C2) local d4=ESP.EnsureCorner(key,4,C2)
                   ESP.SetBrush(d1,C2,ck) ESP.SetBrush(d2,C2,ck)
                   ESP.SetBrush(d3,C2,ck) ESP.SetBrush(d4,C2,ck)
-                  local d5=ESP.EnsureCorner(key,5,C2) local d6=ESP.EnsureCorner(key,6,C2)
-                  local d7=ESP.EnsureCorner(key,7,C2) local d8=ESP.EnsureCorner(key,8,C2)
-                  ESP.SetBrush(d5,C2,ck) ESP.SetBrush(d6,C2,ck)
-                  ESP.SetBrush(d7,C2,ck) ESP.SetBrush(d8,C2,ck)
-                  -- Top-left corner
-                  ESP.DrawLine(d1, L,   T,   L+CW, T,   th)
-                  ESP.DrawLine(d2, L,   T,   L,    T+CH,th)
-                  -- Top-right corner
-                  ESP.DrawLine(d3, R-CW,T,   R,    T,   th)
-                  ESP.DrawLine(d4, R,   T,   R,    T+CH,th)
-                  -- Bottom-left corner
-                  ESP.DrawLine(d5, L,   B,   L+CW, B,   th)
-                  ESP.DrawLine(d6, L,   B-CH,L,    B,   th)
-                  -- Bottom-right corner
-                  ESP.DrawLine(d7, R-CW,B,   R,    B,   th)
-                  ESP.DrawLine(d8, R,   B-CH,R,    B,   th)
+                  -- Far fallback: same reticle style as 2D box
+                  local C_TK = bVis and ESPMKC(0.0,0.92,1.0,0.50) or ESPMKC(0.70,0.10,1.0,0.40)
+                  local d5=ESP.EnsureCorner(key,5,C_TK) local d6=ESP.EnsureCorner(key,6,C_TK)
+                  local d7=ESP.EnsureCorner(key,7,C_TK) local d8=ESP.EnsureCorner(key,8,C_TK)
+                  ESP.SetBrush(d5,C_TK,ck) ESP.SetBrush(d6,C_TK,ck)
+                  ESP.SetBrush(d7,C_TK,ck) ESP.SetBrush(d8,C_TK,ck)
+                  local tkF  = (R - L) * 0.20
+                  local midF = (T + B) * 0.5
+                  -- Rails
+                  ESP.DrawLine(d1, L, T, L, B, th)   -- left rail
+                  ESP.DrawLine(d2, R, T, R, B, th)   -- right rail
+                  -- Mid ticks
+                  ESP.DrawLine(d3, L,     midF, L+tkF, midF, 1.3)
+                  ESP.DrawLine(d4, R-tkF, midF, R,     midF, 1.3)
+                  -- Top ticks
+                  ESP.DrawLine(d5, L,     T,    L+tkF, T,    1.3)
+                  ESP.DrawLine(d6, R-tkF, T,    R,     T,    1.3)
+                  -- Bot ticks
+                  ESP.DrawLine(d7, L,     B,    L+tkF, B,    1.3)
+                  ESP.DrawLine(d8, R-tkF, B,    R,     B,    1.3)
                 else
                   -- Dead — sab hide
                   local cc = ESP.Corners[key]
                   if cc then for i = 1, 20 do if cc[i] then ESP.Hide(cc[i]) end end end
                 end
               elseif _G.pghacksConfig.EspLoai9 then
-                -- ★ NEXUS ENGINE: Corner-Style 2D Box (8 segments) ★
-                local th = 2.0
-                local C_BOX, boxCK
+                -- ★ NEXUS RETICLE — vertical rails + 3 horizontal ticks each side ★
+                --  |─    ─|   top tick
+                --  |      |   rail
+                --  |─    ─|   mid tick
+                --  |      |
+                --  |─    ─|   bottom tick
+                local C_RAIL, C_TICK, boxCK
                 if item.IsBot then
-                  C_BOX = bVis and ESPMKC(1.0, 0.50, 0.05, 0.95)   -- Bot visible  = ORANGE
-                              or  ESPMKC(0.85, 0.85, 0.85, 0.85)   -- Bot invis    = GREY
-                  boxCK = bVis and "nb_bv" or "nb_bi"
+                  if bVis then
+                    C_RAIL = ESPMKC(1.0, 0.50, 0.05, 1.0)
+                    C_TICK = ESPMKC(1.0, 0.50, 0.05, 0.60)
+                    boxCK  = "nr_bv"
+                  else
+                    C_RAIL = ESPMKC(0.78, 0.78, 0.78, 0.80)
+                    C_TICK = ESPMKC(0.78, 0.78, 0.78, 0.40)
+                    boxCK  = "nr_bi"
+                  end
                 else
-                  C_BOX = bVis and ESPMKC(0.0,  0.92, 1.0,  0.98)  -- Real visible = CYAN
-                              or  ESPMKC(0.70, 0.10, 1.0,  0.90)   -- Real invis   = PURPLE
-                  boxCK = bVis and "nb_rv" or "nb_ri"
+                  if bVis then
+                    C_RAIL = ESPMKC(0.0, 0.92, 1.0,  1.0)
+                    C_TICK = ESPMKC(0.0, 0.92, 1.0,  0.55)
+                    boxCK  = "nr_rv"
+                  else
+                    C_RAIL = ESPMKC(0.70, 0.10, 1.0, 0.90)
+                    C_TICK = ESPMKC(0.70, 0.10, 1.0, 0.45)
+                    boxCK  = "nr_ri"
+                  end
                 end
-                local CW2 = (R - L) * 0.26
-                local CH2 = (B - T) * 0.26
-                local cd1=ESP.EnsureCorner(key,1,C_BOX) local cd2=ESP.EnsureCorner(key,2,C_BOX)
-                local cd3=ESP.EnsureCorner(key,3,C_BOX) local cd4=ESP.EnsureCorner(key,4,C_BOX)
-                local cd5=ESP.EnsureCorner(key,5,C_BOX) local cd6=ESP.EnsureCorner(key,6,C_BOX)
-                local cd7=ESP.EnsureCorner(key,7,C_BOX) local cd8=ESP.EnsureCorner(key,8,C_BOX)
-                ESP.SetBrush(cd1,C_BOX,boxCK) ESP.SetBrush(cd2,C_BOX,boxCK)
-                ESP.SetBrush(cd3,C_BOX,boxCK) ESP.SetBrush(cd4,C_BOX,boxCK)
-                ESP.SetBrush(cd5,C_BOX,boxCK) ESP.SetBrush(cd6,C_BOX,boxCK)
-                ESP.SetBrush(cd7,C_BOX,boxCK) ESP.SetBrush(cd8,C_BOX,boxCK)
-                -- ── SHARP INNER LINES (slots 1-8) ──
-                -- TL
-                ESP.DrawLine(cd1, L,    T,    L+CW2,T,    th)
-                ESP.DrawLine(cd2, L,    T,    L,    T+CH2,th)
-                -- TR
-                ESP.DrawLine(cd3, R-CW2,T,    R,    T,    th)
-                ESP.DrawLine(cd4, R,    T,    R,    T+CH2,th)
-                -- BL
-                ESP.DrawLine(cd5, L,    B,    L+CW2,B,    th)
-                ESP.DrawLine(cd6, L,    B-CH2,L,    B,    th)
-                -- BR
-                ESP.DrawLine(cd7, R-CW2,B,    R,    B,    th)
-                ESP.DrawLine(cd8, R,    B-CH2,R,    B,    th)
-                -- ── OUTER GLOW LAYER (slots 9-16) ──
-                local glA = 0.28
-                local C_GLW
-                if item.IsBot then
-                  C_GLW = bVis and ESPMKC(1.0,0.50,0.05,glA) or ESPMKC(0.85,0.85,0.85,glA*0.6)
-                else
-                  C_GLW = bVis and ESPMKC(0.0,0.92,1.0,glA) or ESPMKC(0.70,0.10,1.0,glA*0.75)
-                end
-                local gth = 6.5
-                local gcK = "glow_"..boxCK
-                local cg1=ESP.EnsureCorner(key,9, C_GLW) local cg2=ESP.EnsureCorner(key,10,C_GLW)
-                local cg3=ESP.EnsureCorner(key,11,C_GLW) local cg4=ESP.EnsureCorner(key,12,C_GLW)
-                local cg5=ESP.EnsureCorner(key,13,C_GLW) local cg6=ESP.EnsureCorner(key,14,C_GLW)
-                local cg7=ESP.EnsureCorner(key,15,C_GLW) local cg8=ESP.EnsureCorner(key,16,C_GLW)
-                ESP.SetBrush(cg1,C_GLW,gcK) ESP.SetBrush(cg2,C_GLW,gcK)
-                ESP.SetBrush(cg3,C_GLW,gcK) ESP.SetBrush(cg4,C_GLW,gcK)
-                ESP.SetBrush(cg5,C_GLW,gcK) ESP.SetBrush(cg6,C_GLW,gcK)
-                ESP.SetBrush(cg7,C_GLW,gcK) ESP.SetBrush(cg8,C_GLW,gcK)
-                ESP.DrawLine(cg1, L,    T,    L+CW2,T,    gth)
-                ESP.DrawLine(cg2, L,    T,    L,    T+CH2,gth)
-                ESP.DrawLine(cg3, R-CW2,T,    R,    T,    gth)
-                ESP.DrawLine(cg4, R,    T,    R,    T+CH2,gth)
-                ESP.DrawLine(cg5, L,    B,    L+CW2,B,    gth)
-                ESP.DrawLine(cg6, L,    B-CH2,L,    B,    gth)
-                ESP.DrawLine(cg7, R-CW2,B,    R,    B,    gth)
-                ESP.DrawLine(cg8, R,    B-CH2,R,    B,    gth)
+                local rth  = 2.0   -- rail thickness
+                local tth  = 1.5   -- tick thickness
+                local tkW  = (R - L) * 0.20  -- tick length (inward)
+                local midY = (T + B) * 0.5
+                -- Slots 1-2: vertical rails
+                local cd1=ESP.EnsureCorner(key,1,C_RAIL)
+                local cd2=ESP.EnsureCorner(key,2,C_RAIL)
+                ESP.SetBrush(cd1,C_RAIL,boxCK) ESP.SetBrush(cd2,C_RAIL,boxCK)
+                ESP.DrawLine(cd1, L, T, L, B, rth)   -- left rail
+                ESP.DrawLine(cd2, R, T, R, B, rth)   -- right rail
+                -- Slots 3-8: 3 tick pairs (top / mid / bottom)
+                local cd3=ESP.EnsureCorner(key,3,C_TICK) local cd4=ESP.EnsureCorner(key,4,C_TICK)
+                local cd5=ESP.EnsureCorner(key,5,C_TICK) local cd6=ESP.EnsureCorner(key,6,C_TICK)
+                local cd7=ESP.EnsureCorner(key,7,C_TICK) local cd8=ESP.EnsureCorner(key,8,C_TICK)
+                ESP.SetBrush(cd3,C_TICK,boxCK) ESP.SetBrush(cd4,C_TICK,boxCK)
+                ESP.SetBrush(cd5,C_TICK,boxCK) ESP.SetBrush(cd6,C_TICK,boxCK)
+                ESP.SetBrush(cd7,C_TICK,boxCK) ESP.SetBrush(cd8,C_TICK,boxCK)
+                ESP.DrawLine(cd3, L,      T,    L+tkW, T,    tth)   -- L top tick →
+                ESP.DrawLine(cd4, R-tkW,  T,    R,     T,    tth)   -- R top tick ←
+                ESP.DrawLine(cd5, L,      midY, L+tkW, midY, tth)   -- L mid tick →
+                ESP.DrawLine(cd6, R-tkW,  midY, R,     midY, tth)   -- R mid tick ←
+                ESP.DrawLine(cd7, L,      B,    L+tkW, B,    tth)   -- L bot tick →
+                ESP.DrawLine(cd8, R-tkW,  B,    R,     B,    tth)   -- R bot tick ←
+                -- hide unused corner slots
                 local cc = ESP.Corners[key]
                 if cc then
-                  for i = 17, 20 do if cc[i] then ESP.Hide(cc[i]) end end
+                  for i = 9, 20 do if cc[i] then ESP.Hide(cc[i]) end end
                 end
               else
                 local cc = ESP.Corners[key]
@@ -17041,28 +17036,29 @@ function ESP.Update()
                 end
               end
 
-              -- 3) NEXUS HEAD INDICATOR — small diamond ◆ above head
+              -- 3) NEXUS CROSSHAIR — + reticle locked on head center
               do
-                local ccx = (L + R) * 0.5
-                local hY  = T - 6.0   -- just above box top
-                local dsz = 3.5       -- half-size of diamond
-                local mt  = 2.2
-                local hCol
+                local ccx  = (L + R) * 0.5
+                local hY   = T - 5.0      -- just above box top
+                local arm  = 5.0          -- arm length from center
+                local gap  = 1.5          -- center gap (arms don't connect = open crosshair)
+                local cmt  = 1.8
+                local cCol
                 if item.IsBot then
-                  hCol = bVis and ESPMKC(1.0,0.50,0.05,1.0) or ESPMKC(0.85,0.85,0.85,0.7)
+                  cCol = bVis and ESPMKC(1.0,0.50,0.05,1.0) or ESPMKC(0.78,0.78,0.78,0.75)
                 else
-                  hCol = bVis and ESPMKC(0.0,0.92,1.0,1.0) or ESPMKC(0.70,0.10,1.0,0.85)
+                  cCol = bVis and ESPMKC(0.0,0.92,1.0,1.0) or ESPMKC(0.70,0.10,1.0,0.88)
                 end
-                local hck = item.IsBot and "hd_b" or "hd_r"
-                local hm1 = ESP.EnsureMark(key,1) local hm2 = ESP.EnsureMark(key,2)
-                local hm3 = ESP.EnsureMark(key,3) local hm4 = ESP.EnsureMark(key,4)
-                ESP.SetBrush(hm1,hCol,hck) ESP.SetBrush(hm2,hCol,hck)
-                ESP.SetBrush(hm3,hCol,hck) ESP.SetBrush(hm4,hCol,hck)
-                -- diamond: top→right→bottom→left (4 lines)
-                ESP.DrawLine(hm1, ccx,      hY-dsz, ccx+dsz, hY,     mt)
-                ESP.DrawLine(hm2, ccx+dsz,  hY,     ccx,     hY+dsz, mt)
-                ESP.DrawLine(hm3, ccx,      hY+dsz, ccx-dsz, hY,     mt)
-                ESP.DrawLine(hm4, ccx-dsz,  hY,     ccx,     hY-dsz, mt)
+                local cck = item.IsBot and "cx_b" or "cx_r"
+                local hm1=ESP.EnsureMark(key,1) local hm2=ESP.EnsureMark(key,2)
+                local hm3=ESP.EnsureMark(key,3) local hm4=ESP.EnsureMark(key,4)
+                ESP.SetBrush(hm1,cCol,cck) ESP.SetBrush(hm2,cCol,cck)
+                ESP.SetBrush(hm3,cCol,cck) ESP.SetBrush(hm4,cCol,cck)
+                -- open crosshair: 4 arms with gap at center
+                ESP.DrawLine(hm1, ccx-arm, hY,      ccx-gap, hY,      cmt)  -- left arm
+                ESP.DrawLine(hm2, ccx+gap, hY,      ccx+arm, hY,      cmt)  -- right arm
+                ESP.DrawLine(hm3, ccx,     hY-arm,  ccx,     hY-gap,  cmt)  -- top arm
+                ESP.DrawLine(hm4, ccx,     hY+gap,  ccx,     hY+arm,  cmt)  -- bottom arm
               end
 
               -- 4) bVis upar (step 1 se pehle) compute ho chuki — reuse
