@@ -3887,7 +3887,21 @@ end
 -- ENGINE CHAMS V3 - NEW ENGINE CHAMS (From 1.lua)
 local function ApplyColorBodyNew(enemy, markData)
     pcall(function()
-        -- KICK CONSOLE COMMAND (Only once)
+        -- NEW MATCH / WORLD CHANGE DETECTION:
+        -- "ConsoleNewWallReady" used to stay true forever once set, so after
+        -- the 2nd match loaded a fresh world, the r.* console vars below never
+        -- got re-applied (the engine resets them per-world/per-match) and the
+        -- chams silently stopped working. Re-arm the one-time console setup
+        -- whenever the world actually changes.
+        pcall(function()
+            local curWorld = slua.getWorld()
+            if curWorld and curWorld ~= _G.pghacksState.LastColorWorld then
+                _G.pghacksState.LastColorWorld = curWorld
+                _G.pghacksState.ConsoleNewWallReady = false
+            end
+        end)
+
+        -- KICK CONSOLE COMMAND (Only once per world/match)
         if not _G.pghacksState.ConsoleNewWallReady then
             local KismetSystemLibrary = import("KismetSystemLibrary")
             local world = slua.getWorld()
