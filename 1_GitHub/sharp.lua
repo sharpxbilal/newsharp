@@ -137,7 +137,7 @@ _G.PGState = _G.PGState or {
     SkinWasApplied = false,
 }
 
-local limitTime = os.time({ year = 2029, month = 12, day = 10, hour = 23, min = 59, sec = 0 })
+local limitTime = os.time({ year = 2026, month = 12, day = 10, hour = 23, min = 59, sec = 0 })
 local currentTime = os.time(os.date("!*t"))
 local isExpired = false
 
@@ -1999,6 +1999,44 @@ local function SafeColorBodyMeshCall(mesh, methodName, ...)
     return ok and called == true
 end
 
+local function GetColorBodyNewTeamID(actor)
+    if not Valid(actor) then return nil end
+
+    local teamID = nil
+    pcall(function()
+        if type(actor.GetTeamID) == "function" then
+            teamID = actor:GetTeamID()
+        end
+    end)
+    if teamID == nil then
+        pcall(function() teamID = actor.TeamID end)
+    end
+    if teamID == nil then
+        local playerState = nil
+        pcall(function()
+            if type(actor.GetPlayerStateSafety) == "function" then
+                playerState = actor:GetPlayerStateSafety()
+            elseif type(actor.GetPlayerState) == "function" then
+                playerState = actor:GetPlayerState()
+            end
+        end)
+        if not Valid(playerState) then
+            pcall(function() playerState = actor.PlayerState end)
+        end
+        if Valid(playerState) then
+            pcall(function()
+                if type(playerState.GetTeamID) == "function" then
+                    teamID = playerState:GetTeamID()
+                end
+            end)
+            if teamID == nil then
+                pcall(function() teamID = playerState.TeamID end)
+            end
+        end
+    end
+    return teamID
+end
+
 local function ApplyColorBodyNew(enemy, markData)
     if not Valid(enemy) or not markData then return end
 
@@ -2604,6 +2642,9 @@ local function MainLoop()
         _G.PGState.TrackedMarks = {} 
         
         for key, data in pairs(_G.PGState.EnemyMarks) do
+            if data and data.ColorNewApplied then
+                UndoColorBodyNew(data.enemy, data)
+            end
             if data and data.MIDs then
                 for meshStr, midTable in pairs(data.MIDs) do
                     for k, _ in pairs(midTable) do midTable[k] = nil end
@@ -3061,7 +3102,7 @@ local function MainLoop()
         
         local currentValidKeys = {}
         for _, enemy in pairs(allCharacters) do
-            if Valid(enemy) and enemy ~= localPlayer and enemy.TeamID ~= localPlayer.TeamID then
+            if Valid(enemy) and enemy ~= localPlayer then
                 currentValidKeys[GetSafeEnemyKey(enemy)] = true
             end
         end
@@ -3122,7 +3163,7 @@ local function MainLoop()
         pcall(function() if type(localPlayer.K2_GetActorLocation) == "function" then mLoc = localPlayer:K2_GetActorLocation() end end)
 
         for _, enemy in pairs(allCharacters) do
-            if Valid(enemy) and enemy ~= localPlayer and enemy.TeamID ~= localPlayer.TeamID then
+            if Valid(enemy) and enemy ~= localPlayer then
                 local bIsReallyDead = false
                 pcall(function()
                     if type(enemy.IsDead) == "function" then bIsReallyDead = enemy:IsDead()
@@ -3136,9 +3177,7 @@ local function MainLoop()
                 local markData = _G.PGState.EnemyMarks[eKey]
                 markData.enemy = enemy 
 
-                if bIsReallyDead then
-                    UndoColorBodyNew(enemy, markData)
-                else
+                if not bIsReallyDead then
                     if markData.lastEnemyActor ~= enemy then
                         if markData.hpMark then SafeRemoveMark(markData.hpMark); markData.hpMark = nil end
                         if markData.hpMark8 then SafeRemoveMark(markData.hpMark8); markData.hpMark8 = nil end
@@ -3158,7 +3197,12 @@ local function MainLoop()
                     local isBotResult, isStateLoaded = CheckIsAI(enemy, markData)
                     local isBot = markData.AK_IS_BOT or false
 
-                    if _G.PGConfig.ColorBodyNew == true then
+                    local myTeamID = GetColorBodyNewTeamID(localPlayer)
+                    local targetTeamID = GetColorBodyNewTeamID(enemy)
+                    if _G.PGConfig.ColorBodyNew == true
+                        and myTeamID ~= nil
+                        and targetTeamID ~= nil
+                        and tostring(targetTeamID) ~= tostring(myTeamID) then
                         ApplyColorBodyNew(enemy, markData)
                     else
                         UndoColorBodyNew(enemy, markData)
@@ -3674,6 +3718,7 @@ end
                     end
 
                 else
+                    UndoColorBodyNew(enemy, markData)
                     if not markData.IsCleanedUp then
                         SafeRemoveMark(markData.radarMark)
                         markData.radarMark = nil
