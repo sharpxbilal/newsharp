@@ -2319,7 +2319,7 @@ elseif isADS then
         cond        = 2             -- cond=2 → no firing check (lock while scoped)
         prioMode    = 1
         boneIdx     = 1             -- head (one-shot kill priority)
-        speedVal    = 120            -- medium-plus smoothness for precision
+        speedVal    = 100            -- medium-plus smoothness for precision
         fovVal      = 30            -- tight FOV for long-range
         maxDistMeters = 400         -- max 400m
         predVal     = 25             -- bullet drop prediction OFF (manual lead)
@@ -2330,7 +2330,7 @@ elseif isADS then
         if cond == 1 and not isFiring then return end   -- lock only during gunfire
         prioMode    = 1
         boneIdx     = 2             -- spine (center mass – forgiving for auto-fire)
-        speedVal    = 120            -- medium-plus (natural tracking)
+        speedVal    = 80            -- medium-plus (natural tracking)
         fovVal      = 30            -- 28° lock cone
         maxDistMeters = 300         -- max 300m for AR-class
         predVal     = 20             -- no leading (aim at current position)
@@ -2343,9 +2343,9 @@ else
     if cond == 1 and not isFiring then return end
     prioMode    = 1
     boneIdx     = 2                 -- spine (was incorrectly labelled "head" – fixed comment)
-    speedVal    = 120                -- medium-plus
+    speedVal    = 100                -- medium-plus
     fovVal      = 28                -- same tight FOV as ADS (personal preference)
-    maxDistMeters = 250             -- max 250m hipfire effective range
+    maxDistMeters = 150             -- max 250m hipfire effective range
 end
 
 -- Distance conversion (meters → engine units)
