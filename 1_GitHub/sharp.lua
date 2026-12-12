@@ -70,6 +70,7 @@ local GLOBAL_BONE_LIST = {
 _G.PGConfig = _G.PGConfig or { 
     AutoHead = false, 
     EspVip = true, 
+    EspLuckyEgg = true,
     EspDistance = false, 
     EspVipPro = false, 
     EspRadar = false, 
@@ -1436,6 +1437,7 @@ function _G.InitModMenuTab()
         
         -- ==================== ESP VISUAL ====================
         local StackESPVisual = {
+            { Key = "ModMenu_EspLuckyEgg", UI = AliasMap.Switcher, Text = "LUCKY EGG LOCATION", GetFunc = function() return _G.PGConfig.EspLuckyEgg == true end, SetFunc = function(c,v) _G.PGConfig.EspLuckyEgg = (v == true); if not _G.PGConfig.EspLuckyEgg then _G.CachedLuckyEggs = {} end; pcall(function() _G.SaveModSettings() end); return true end },
             { Key = "ModMenu_ESP1",     UI = AliasMap.Switcher, Text = "ESP (AUTO SETUP)",    GetFunc = function() return _G.PGConfig.EspVip      end, SetFunc = function(c,v) _G.PGConfig.EspVip      = v; pcall(function() _G.SaveModSettings() end) return true end },
             { Key = "ModMenu_ESP4",     UI = AliasMap.Switcher, Text = "ESP V2 360 MARK ",GetFunc = function() return _G.PGConfig.EspRadar     end, SetFunc = function(c,v) _G.PGConfig.EspRadar     = v; pcall(function() _G.SaveModSettings() end) return true end },
             { Key = "ModMenu_ESP9_C",   UI = AliasMap.Switcher, Text = "ESP V2 COUNTER", GetFunc = function() return _G.PGConfig.Esp9_Count   end, SetFunc = function(c,v) _G.PGConfig.Esp9_Count   = v; pcall(function() _G.SaveModSettings() end) return true end },
@@ -2319,7 +2321,7 @@ elseif isADS then
         cond        = 2             -- cond=2 → no firing check (lock while scoped)
         prioMode    = 1
         boneIdx     = 1             -- head (one-shot kill priority)
-        speedVal    = 100            -- medium-plus smoothness for precision
+        speedVal    = 120            -- medium-plus smoothness for precision
         fovVal      = 30            -- tight FOV for long-range
         maxDistMeters = 400         -- max 400m
         predVal     = 25             -- bullet drop prediction OFF (manual lead)
@@ -2330,11 +2332,11 @@ elseif isADS then
         if cond == 1 and not isFiring then return end   -- lock only during gunfire
         prioMode    = 1
         boneIdx     = 2             -- spine (center mass – forgiving for auto-fire)
-        speedVal    = 80            -- medium-plus (natural tracking)
+        speedVal    = 120            -- medium-plus (natural tracking)
         fovVal      = 30            -- 28° lock cone
         maxDistMeters = 300         -- max 300m for AR-class
         predVal     = 20             -- no leading (aim at current position)
-        recoilCompVal = 20           -- recoil compensation disabled
+        recoilCompVal = 5           -- recoil compensation disabled
     end
 
 else
@@ -2343,9 +2345,9 @@ else
     if cond == 1 and not isFiring then return end
     prioMode    = 1
     boneIdx     = 2                 -- spine (was incorrectly labelled "head" – fixed comment)
-    speedVal    = 100                -- medium-plus
+    speedVal    = 120                -- medium-plus
     fovVal      = 28                -- same tight FOV as ADS (personal preference)
-    maxDistMeters = 150             -- max 250m hipfire effective range
+    maxDistMeters = 250             -- max 250m hipfire effective range
 end
 
 -- Distance conversion (meters → engine units)
@@ -3881,6 +3883,170 @@ end
 
 _G.PGState.LoopToken = (_G.PGState.LoopToken or 0) + 1
 local myToken = _G.PGState.LoopToken
+
+-- ============================ LUCKY EGG LOCATION ESP ============================
+-- Uses the supplied pickup IDs and native HUD debug-text drawing.
+_G.XthrlenConfig = _G.XthrlenConfig or {}
+if _G.PGConfig.EspLuckyEgg == nil then _G.PGConfig.EspLuckyEgg = true end
+_G.XthrlenConfig.EspLuckyEgg = _G.PGConfig.EspLuckyEgg
+_G.RealNow = _G.RealNow or function() return os.clock() end
+_G.LastScanLuckyEggTime = _G.LastScanLuckyEggTime or 0
+_G.CachedLuckyEggs = _G.CachedLuckyEggs or {}
+_G.LuckyEggESP_MaxLabels = _G.LuckyEggESP_MaxLabels or 40
+
+local C_EGG = { R = 255, G = 165, B = 0, A = 255 }
+local LuckyEggDatabase = {
+    [2230001] = { name = "Lv. 1 Egg", color = C_EGG },
+    [2230002] = { name = "Lv. 2 Egg", color = C_EGG },
+    [2230003] = { name = "Lv. 3 Egg", color = C_EGG },
+    [2230004] = { name = "Lv. 4 Egg", color = C_EGG },
+}
+
+_G.RunLuckyEggESP = function(pc)
+    if not (_G.PGConfig and _G.PGConfig.EspLuckyEgg == true) then
+        _G.CachedLuckyEggs = {}
+        return
+    end
+    local curTime = _G.RealNow()
+    if curTime - (_G.LastScanLuckyEggTime or 0) < 1.0 then return end
+    _G.LastScanLuckyEggTime = curTime
+
+    local okGD, GameplayData = pcall(function()
+        return package.loaded["GameLua.GameCore.Data.GameplayData"]
+            or require("GameLua.GameCore.Data.GameplayData")
+    end)
+    if not okGD or not GameplayData then return end
+    local player = nil
+    pcall(function()
+        if GameplayData.GetPlayerCharacter then player = GameplayData.GetPlayerCharacter() end
+    end)
+    if not player or not _slua or not _slua.isValid then return end
+    local okPlayer, validPlayer = pcall(_slua.isValid, player)
+    if not okPlayer or not validPlayer then return end
+
+    local APickUp = nil
+    pcall(function() APickUp = import("PickUpWrapperActor") or import("STPickupWrapperActor") end)
+    if not APickUp or not Game or not Game.GetActorsByClass then return end
+    local Actors = nil
+    pcall(function() Actors = Game:GetActorsByClass(APickUp) end)
+    if not Actors then return end
+
+    local candidates = {}
+    local count = 0
+    pcall(function() if Actors.Num then count = Actors:Num() end end)
+    for i = 0, count - 1 do
+        local item = nil
+        pcall(function() item = Actors:Get(i) end)
+        local validItem = false
+        if item then pcall(function() validItem = _slua.isValid(item) end) end
+        if validItem then
+            local hidden = false
+            pcall(function() hidden = item.bHidden == true end)
+            if not hidden then
+                local itemId = nil
+                pcall(function()
+                    if item.DefineID and item.DefineID.TypeSpecificID then
+                        itemId = item.DefineID.TypeSpecificID
+                    elseif item.DefineId then
+                        itemId = item.DefineId
+                    end
+                end)
+                local data = itemId and LuckyEggDatabase[itemId]
+                if data then
+                    local dist = 0
+                    pcall(function() dist = player:GetDistanceTo(item) end)
+                    candidates[#candidates + 1] = {
+                        act = item, name = data.name, color = data.color,
+                        d = tonumber(dist) or 0, off = { X = 0, Y = 0, Z = 40 }
+                    }
+                end
+            end
+        end
+    end
+
+    table.sort(candidates, function(a, b) return (a.d or 0) < (b.d or 0) end)
+    local cached = {}
+    local maxN = math.max(0, tonumber(_G.LuckyEggESP_MaxLabels) or 40)
+    for i = 1, math.min(#candidates, maxN) do cached[i] = candidates[i] end
+    _G.CachedLuckyEggs = cached
+end
+
+_G.DrawLuckyEggESP = function(pc)
+    if not (_G.PGConfig and _G.PGConfig.EspLuckyEgg == true) then return end
+    local list = _G.CachedLuckyEggs
+    if type(list) ~= "table" or #list == 0 then return end
+    local hud = nil
+    pcall(function()
+        if pc and pc.MyHUD then hud = pc.MyHUD end
+        if not hud and slua_GameFrontendHUD then
+            local controller = slua_GameFrontendHUD:GetPlayerController()
+            if controller and controller.MyHUD then hud = controller.MyHUD end
+        end
+    end)
+    if not hud or not hud.AddDebugText then return end
+
+    local player = nil
+    pcall(function()
+        local gd = package.loaded["GameLua.GameCore.Data.GameplayData"]
+            or require("GameLua.GameCore.Data.GameplayData")
+        if gd and gd.GetPlayerCharacter then player = gd.GetPlayerCharacter() end
+    end)
+    for _, egg in ipairs(list) do
+        if egg.act and _slua and _slua.isValid then
+            local validEgg = false
+            pcall(function() validEgg = _slua.isValid(egg.act) end)
+            if validEgg then
+                local distM = 0
+                if player and player.GetDistanceTo then
+                    pcall(function() distM = player:GetDistanceTo(egg.act) / 100 end)
+                end
+                distM = tonumber(distM) or 0
+                local label = string.format("%s [%dm]", egg.name, math.floor(distM))
+                local scale = math.max(0.7, 1.2 - (distM / 400))
+                pcall(function()
+                    hud:AddDebugText(label, egg.act, 0.06,
+                        egg.off or { X = 0, Y = 0, Z = 40 },
+                        egg.off or { X = 0, Y = 0, Z = 40 },
+                        egg.color or C_EGG, true, false, true, nil, scale, true)
+                end)
+            end
+        end
+    end
+end
+
+_G.StartLuckyEggESPLoop = function()
+    if _G._LuckyEggESPLoopRunning then return end
+    _G._LuckyEggESPLoopRunning = true
+    local function Tick()
+        local ok, err = pcall(function()
+            if _G.PGConfig then
+                _G.XthrlenConfig.EspLuckyEgg = (_G.PGConfig.EspLuckyEgg == true)
+            end
+            local gd = package.loaded["GameLua.GameCore.Data.GameplayData"]
+                or require("GameLua.GameCore.Data.GameplayData")
+            local controller = gd and gd.GetPlayerController and gd.GetPlayerController()
+            _G.RunLuckyEggESP(controller)
+            _G.DrawLuckyEggESP(controller)
+        end)
+        local ticker = nil
+        pcall(function() ticker = require("common.time_ticker") end)
+        if ticker and ticker.AddTimerOnce then
+            ticker.AddTimerOnce(0.15, Tick)
+        else
+            _G._LuckyEggESPLoopRunning = false
+        end
+    end
+    local ticker = nil
+    pcall(function() ticker = require("common.time_ticker") end)
+    if ticker and ticker.AddTimerOnce then
+        ticker.AddTimerOnce(0.15, Tick)
+    else
+        _G._LuckyEggESPLoopRunning = false
+    end
+end
+
+pcall(_G.StartLuckyEggESPLoop)
+-- ========================== END LUCKY EGG LOCATION ESP ==========================
 
 -- ========================================== 
 -- LOOP UTAMA (ESP & FITUR LAIN) DENGAN 0.2 DETIK
