@@ -2334,7 +2334,7 @@ elseif isADS then
         fovVal      = 30            -- 28° lock cone
         maxDistMeters = 300         -- max 300m for AR-class
         predVal     = 20             -- no leading (aim at current position)
-        recoilCompVal = 5           -- recoil compensation disabled
+        recoilCompVal = 20           -- recoil compensation disabled
     end
 
 else
