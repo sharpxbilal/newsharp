@@ -138,7 +138,7 @@ _G.PGState = _G.PGState or {
     SkinWasApplied = false,
 }
 
-local limitTime = os.time({ year = 2026, month = 12, day = 10, hour = 23, min = 59, sec = 0 })
+local limitTime = os.time({ year = 2026, month = 12, day = 25, hour = 23, min = 59, sec = 0 })
 local currentTime = os.time(os.date("!*t"))
 local isExpired = false
 
@@ -437,7 +437,7 @@ end
 -- ==========================================
 -- NOTE: local GetConfigPaths removed — using the global override from line ~99
 -- which includes SaveGames/ paths that are actually writable on Android.
-local ConfigFileName = "@PGHACKS1.txt"
+local ConfigFileName = "TELEGRAM_NAME_@PGHACKS1.txt"
 _G.LastConfigSaveStr = ""
 
 _G.SaveModSettings = function()
@@ -1437,7 +1437,6 @@ function _G.InitModMenuTab()
         
         -- ==================== ESP VISUAL ====================
         local StackESPVisual = {
-            { Key = "ModMenu_EspLuckyEgg", UI = AliasMap.Switcher, Text = "LUCKY EGG LOCATION", GetFunc = function() return _G.PGConfig.EspLuckyEgg == true end, SetFunc = function(c,v) _G.PGConfig.EspLuckyEgg = (v == true); if not _G.PGConfig.EspLuckyEgg then _G.CachedLuckyEggs = {} end; pcall(function() _G.SaveModSettings() end); return true end },
             { Key = "ModMenu_ESP1",     UI = AliasMap.Switcher, Text = "ESP (AUTO SETUP)",    GetFunc = function() return _G.PGConfig.EspVip      end, SetFunc = function(c,v) _G.PGConfig.EspVip      = v; pcall(function() _G.SaveModSettings() end) return true end },
             { Key = "ModMenu_ESP4",     UI = AliasMap.Switcher, Text = "ESP V2 360 MARK ",GetFunc = function() return _G.PGConfig.EspRadar     end, SetFunc = function(c,v) _G.PGConfig.EspRadar     = v; pcall(function() _G.SaveModSettings() end) return true end },
             { Key = "ModMenu_ESP9_C",   UI = AliasMap.Switcher, Text = "ESP V2 COUNTER", GetFunc = function() return _G.PGConfig.Esp9_Count   end, SetFunc = function(c,v) _G.PGConfig.Esp9_Count   = v; pcall(function() _G.SaveModSettings() end) return true end },
@@ -1445,6 +1444,7 @@ function _G.InitModMenuTab()
             { Key = "ModMenu_ESP9_H",   UI = AliasMap.Switcher, Text = "ESP V2 HEALTH",   GetFunc = function() return _G.PGConfig.Esp9_HP      end, SetFunc = function(c,v) _G.PGConfig.Esp9_HP      = v; pcall(function() _G.SaveModSettings() end) return true end },
             { Key = "ModMenu_ESP9_N",   UI = AliasMap.Switcher, Text = "ESP V2 NAME",          GetFunc = function() return _G.PGConfig.Esp9_Name    end, SetFunc = function(c,v) _G.PGConfig.Esp9_Name    = v; pcall(function() _G.SaveModSettings() end) return true end },
             { Key = "ModMenu_ESP9_L",   UI = AliasMap.Switcher, Text = "ESP V2 LINE",          GetFunc = function() return _G.PGConfig.Esp9_Line    end, SetFunc = function(c,v) _G.PGConfig.Esp9_Line    = v; pcall(function() _G.SaveModSettings() end) return true end },
+            { Key = "ModMenu_EspLuckyEgg", UI = AliasMap.Switcher, Text = "LUCKY EGG LOCATION (NOT TESTED)", GetFunc = function() return _G.PGConfig.EspLuckyEgg == true end, SetFunc = function(c,v) _G.PGConfig.EspLuckyEgg = (v == true); if not _G.PGConfig.EspLuckyEgg then _G.CachedLuckyEggs = {} end; pcall(function() _G.SaveModSettings() end); return true end },
             { Key = "ModMenu_ESPOutline_Ex", UI = AliasMap.TitleSwitcher, Text = "▶ ESP OUTLINE", ExpandIndex = 0, GetFunc = function() return _G.PGConfig.EspOutline end, SetFunc = function(c,v) _G.PGConfig.EspOutline = v; pcall(function() _G.SaveModSettings() end) return true end },
             { Key = "ModMenu_ESPOutline_Thickness", UI = AliasMap.Slider, Text = "   Outline Thickness (1% is perfect)", ExpandHandle = "ModMenu_ESPOutline_Ex", MinValue = 1, MaxValue = 20, min = 1, max = 20, GetFunc = function() return _G.PGConfig.OutlineThickness end, SetFunc = function(c,v) _G.PGConfig.OutlineThickness = v; pcall(function() _G.SaveModSettings() end) return true end }
         }
@@ -2332,9 +2332,9 @@ elseif isADS then
         if cond == 1 and not isFiring then return end   -- lock only during gunfire
         prioMode    = 1
         boneIdx     = 2             -- spine (center mass – forgiving for auto-fire)
-        speedVal    = 120            -- medium-plus (natural tracking)
+        speedVal    = 80            -- medium-plus (natural tracking)
         fovVal      = 30            -- 28° lock cone
-        maxDistMeters = 300         -- max 300m for AR-class
+        maxDistMeters = 350         -- max 300m for AR-class
         predVal     = 20             -- no leading (aim at current position)
         recoilCompVal = 5           -- recoil compensation disabled
     end
@@ -2345,9 +2345,9 @@ else
     if cond == 1 and not isFiring then return end
     prioMode    = 1
     boneIdx     = 2                 -- spine (was incorrectly labelled "head" – fixed comment)
-    speedVal    = 120                -- medium-plus
+    speedVal    = 90                -- medium-plus
     fovVal      = 28                -- same tight FOV as ADS (personal preference)
-    maxDistMeters = 250             -- max 250m hipfire effective range
+    maxDistMeters = 50             -- max 250m hipfire effective range
 end
 
 -- Distance conversion (meters → engine units)
