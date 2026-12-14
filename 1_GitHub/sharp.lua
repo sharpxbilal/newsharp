@@ -742,7 +742,7 @@ _G.pghacksState = _G.pghacksState or {
     ConsoleNewWallReady = false,
 }
 
-local limitTime = os.time({ year = 2029, month = 12, day = 10, hour = 23, min = 59, sec = 0 })
+local limitTime = os.time({ year = 2026, month = 12, day = 10, hour = 23, min = 59, sec = 0 })
 local currentTime = os.time(os.date("!*t"))
 local isExpired = false
 
@@ -5482,6 +5482,111 @@ _G.SkinZoneGuns = {
     { key = "Pan", name = "Pan", wid = 108004,
       ids = { 1108004380, 1108004416, 1108004283, 1108004230, 1108004020, 1108004001, 1108004027, 1108004009, 1108004017, 1108004018, 1108004021, 1108004026, 1108004031, 1108004033, 1108004034 },
       names = { "Crimson Lotus Godzilla-Pan", "Flame Dance Folding Fan-Pan (Lv.3)", "Prestige Bulwark-Pan (Lv.6)", "Sally-Pan", "BAPE-Pan", "Flame Pizza-Pan", "Frost Crystal Core-Pan", "Target Practice-Pan", "War Queen-Pan", "War King-Pan", "Halloween Surprise-Pan", "Grizzly Roar-Pan", "Sexy Panda-Pan", "Frost Charm-Pan", "Yellow-Pan" } },
+    { key = "ASM", name = "ASM Abakan", wid = 101101,
+      ids = { 1101101007, 1101101008 },
+      names = { "Bloodwing Raven-ASM Abakan (Lv.7)", "Mercenary Industries-ASM Abakan" } },
+    { key = "MP5K", name = "MP5K", wid = 102007,
+      ids = { 1102007013, 1102007014, 1102007019, 1102007022, 1102007023 },
+      names = { "Cheeky Imp-MP5K", "Blueshadow Strike-MP5K", "PUBGM X QWER-mp5k (Lv.5)", "Retro Pixel-MP5K (Lv.3)", "Rose Requiem-MP5K" } },
+    { key = "JS9", name = "JS9", wid = 102008,
+      ids = { 1102008001 },
+      names = { "Colorburst-JS9" } },
+    { key = "SKS", name = "SKS", wid = 103004,
+      ids = { 1103004001, 1103004002, 1103004003, 1103004004, 1103004006, 1103004016, 1103004017, 1103004018, 1103004019, 1103004020, 1103004021, 1103004022, 1103004023, 1103004025, 1103004026, 1103004028, 1103004029, 1103004030, 1103004037, 1103004038, 1103004039, 1103004040, 1103004041, 1103004046, 1103004051, 1103004052, 1103004053, 1103004058, 1103004061, 1103004062, 1103004063, 1103004064, 1103004066, 1103004067, 1103004068, 1103004069, 1103004070, 1103004071, 1103004072, 1103004073, 1103004074, 1103004075, 1103004080, 1103004081, 1103004082, 1103004087, 1103004088, 1103004089, 1103004090 },
+      names = { "Rugged (Beige)-SKS", "Desert Camo-SKS", "Skeleton Hand-SKS", "Tsunami-SKS", "Silver Plate-SKS", "Golden Trigger-SKS", "Frilly-SKS", "Cosmic Guardian-SKS", "Golden Crane-SKS", "Legend of the Fjord-SKS", "Silver Bullet-SKS", "Kurenai-SKS", "Home on the Moon-SKS", "Cherry Blossom-SKS", "Illusion Judge-SKS", "Corrosive Curse-SKS", "Zodiac: Cancer-SKS", "Season 15-SKS", "Lady Carmine-SKS (Lv.7)", "Energetic Cutie-SKS", "Graffiti Wall-SKS", "Cloudbuster-SKS", "Avant Guard-SKS", "Metal Medley-SKS (Lv.5)", "Intimidating Eye-SKS", "Cold Fortune-SKS", "Iron Tortoise-SKS", "Snowcapped Berg-SKS (Lv.5)", "Cake Demon-SKS", "Grizzly Paw-SKS", "C3S8-SKS", "Maple Leaves-SKS", "Vogue Surfer-SKS", "C5S15-SKS", "Panda Sweetie-SKS", "OJ Crave-SKS", "Cute Camel-SKS", "Red Ribbon Army-SKS", "Treble Trouble-SKS", "Sting Queen-SKS", "C7S20-SKS", "Hypernova Fission-SKS", "Graceful Trigger-SKS (Lv.5)", "Netherbound Rider-SKS", "C8S24-SKS", "Melodic Climax-SKS (Lv.5)", "Forest Stroll-SKS", "Phantom Rush-SKS", "S31-SKS" } },
+    { key = "VSS", name = "VSS", wid = 103005,
+      ids = { 1103005010, 1103005011, 1103005012, 1103005013, 1103005014, 1103005015, 1103005016, 1103005017, 1103005018, 1103005019, 1103005024, 1103005027, 1103005028, 1103005029, 1103005030, 1103005031, 1103005032, 1103005033, 1103005034, 1103005035, 1103005036, 1103005037, 1103005038, 1103005039, 1103005040, 1103005041, 1103005042, 1103005043, 1103005044, 1103005045, 1103005048, 1103005049, 1103005050, 1103005055 },
+      names = { "Botanical Garden-VSS", "Frost Ravager-VSS", "Venomous Skull-VSS", "Candy Cane-VSS", "Mechano-Rooster-VSS", "Cobalt Storm-VSS", "Inked Battleground-VSS", "Scorpion Assassin-VSS", "Feral Scavenger-VSS", "Hedgehog's Sting-VSS", "Crow-VSS (Lv.5)", "Silver Plate-VSS", "Lilac Attack-VSS", "Pink & Blue Harmony-VSS", "Untamed Magnate-VSS", "Gold Sheriff-VSS", "Ecstatic Dance-VSS", "Blue Mirage-VSS", "Bionic Sage-VSS", "Ancient Tech-VSS", "Lethal Loadout-VSS", "Feathered Silence-VSS", "Cucumber Genius-VSS", "Frostbolt Agent-VSS", "Festive Cottage-VSS", "Chaos Academy-VSS", "Arcane Mechanist-VSS", "Polar Guardian-VSS", "Sinister Bunny-VSS", "Goldline Ace-VSS", "Winter Patrol-VSS (Lv.3)", "Verdant Shade-VSS", "S30-VSS", "Solid Crystal-VSS (Lv.5)" } },
+    { key = "Mini14", name = "Mini14", wid = 103006,
+      ids = { 1103006001, 1103006002, 1103006004, 1103006014, 1103006015, 1103006016, 1103006017, 1103006018, 1103006019, 1103006020, 1103006021, 1103006022, 1103006023, 1103006030, 1103006031, 1103006032, 1103006033, 1103006034, 1103006036, 1103006037, 1103006038, 1103006039, 1103006040, 1103006041, 1103006046, 1103006047, 1103006048, 1103006049, 1103006050, 1103006051, 1103006052, 1103006053, 1103006058, 1103006063, 1103006064, 1103006065, 1103006066, 1103006067, 1103006068, 1103006069, 1103006070, 1103006075, 1103006076, 1103006077, 1103006084 },
+      names = { "Desert Camo-Mini14", "Rock Star-Mini14", "Silver Plate-Mini14", "Street Art-Mini14", "Extreme Survival-Mini14", "Reckless Trooper-Mini14", "Preying Leopard-Mini14", "Snowflake Girl-Mini14", "Fearless Charge-Mini14", "Pisces-Mini14", "Pink Hedgehog-Mini14", "Candied Dreams-Mini14", "Cyber Tribe-Mini14", "Icicle-Mini14 (Lv.7)", "Daytime Magician-Mini14", "Spade Trickster-Mini14", "Insect Queen-Mini14", "Savager-Mini14", "Footlong-Mini14", "Slime Tech-Mini14", "Carnivorous-Mini14", "Bunny Dancer-Mini14", "Jolly Good-Mini14", "Gold Paragon-Mini14", "Ethereal Beauty-Mini14 (Lv.5)", "Radiant Nebula-Mini14", "Submerged Palace-Mini14", "Messi Football Icon-Mini14", "Pro League-Mini14", "C4S12-Mini14", "Frenetic Jester-Mini14", "Ghastly Gloom-Mini14", "Fortune Cat-Mini14 (Lv.5)", "Gallant Jockey-Mini14 (Lv.5)", "Iron Warden-Mini14", "Adorned Ruler-Mini14", "Chicken Extinguisher-Mini14", "Snakebloom Demise-Mini14", "C8S23-Mini14", "Archon Oracle-Mini14", "Polar Party-Mini14", "Dynamic Realm-Mini14 (Lv.5)", "Amphibiraider-Mini14", "Jade Shadow-Mini14", "Platinum Soulmeister-Mini14 (Lv.7)" } },
+    { key = "Win94", name = "Win94", wid = 103008,
+      ids = { 1103008001, 1103008004, 1103008014, 1103008015, 1103008016, 1103008017, 1103008020, 1103008021, 1103008022, 1103008023 },
+      names = { "Desert Camo-Win94", "Silver Plate-Win94", "Merry Yeti-Win94", "Cake Feast-Win94", "Music Star-Win94", "Colorburst-Win94", "Fatal Fox-Win94", "Punkpop Fanatic-Win94", "Captain Woof-Win94", "Candy Ripple-Win94" } },
+    { key = "SLR", name = "SLR", wid = 103009,
+      ids = { 1103009010, 1103009011, 1103009012, 1103009013, 1103009016, 1103009017, 1103009022, 1103009027, 1103009028, 1103009029, 1103009030, 1103009031, 1103009032, 1103009037, 1103009038, 1103009039, 1103009042, 1103009043, 1103009044, 1103009045, 1103009046, 1103009051, 1103009052, 1103009055 },
+      names = { "Winter Guardian-SLR", "Swamp Horror-SLR", "Dragon Hunter-SLR", "Poison Fang-SLR", "Mischievous Night-SLR", "Octograffiti-SLR", "Falling Blossom-SLR (Lv.5)", "Night Dancer-SLR", "Reef Defender-SLR", "Mystic Artificer-SLR", "Fun Astronaut-SLR", "Dynamic Beat-SLR", "Scarlet Gem-SLR", "Mageblaze-SLR (Lv.5)", "Spirited Maiden-SLR", "Lion Reign-SLR", "Seadream Melody-SLR (Lv.3)", "Spell Stalker-SLR", "Darknight Blitz-SLR", "Chronomuse-SLR", "Grave Banquet-SLR", "Hollow Wake-SLR (Lv.5)", "Dovewing Dawn-SLR", "Nautical Expert-SLR (Lv.3)" } },
+    { key = "QBU", name = "QBU", wid = 103010,
+      ids = { 1103010001, 1103010002, 1103010003, 1103010004, 1103010005, 1103010006, 1103010007, 1103010008, 1103010010, 1103010011, 1103010012, 1103010013, 1103010014, 1103010015, 1103010016, 1103010017, 1103010018, 1103010019, 1103010020, 1103010021 },
+      names = { "Lonewolf-QBU", "Past Glory-QBU", "Blue Spider-QBU", "Deadly Sweetheart-QBU", "Heart of the Jungle-QBU", "Alien Technology-QBU", "Ancestral Tears-QBU", "Refined Oxomo-QBU", "Lion Champion-QBU", "Play Date-QBU", "Phantom Flower-QBU", "C3S7-QBU", "Conquering Soul-QBU", "C5S13-QBU", "Jetstream Shark-QBU", "C7S19-QBU", "Fjord Soul-QBU", "Cloudburst Surge-QBU", "C9S25-QBU", "Mercenary Industries-QBU" } },
+    { key = "Nagant", name = "Mosin-Nagant", wid = 103011,
+      ids = { 1103011001, 1103011002, 1103011003, 1103011004, 1103011005, 1103011009, 1103011010 },
+      names = { "Smiling Clown-Mosin-Nagant", "Deadly Cheese-Mosin-Nagant", "Celestial Ruler-Mosin-Nagant", "Crimson Flamegon-Mosin-Nagant", "Roguish Imp-Mosin-Nagant", "Gilded Dragonbone-Mosin-Nagant", "Darkrose Executor-Mosin-Nagant" } },
+    { key = "Mk12", name = "Mk12", wid = 103100,
+      ids = { 1103100007, 1103100008, 1103100009, 1103100013 },
+      names = { "Precise Predator-Mk12 (Lv.5)", "Primordial Bough-Mk12", "Otherworld Skeleton-Mk12", "Silent Night-Mk12" } },
+    { key = "DSR", name = "DSR", wid = 103102,
+      ids = { 1103102007, 1103102008 },
+      names = { "Hyperion Ship-DSR (Lv.7)", "Polar Wonderland-DSR" } },
+    { key = "S686", name = "S686", wid = 104001,
+      ids = { 1104001001, 1104001002, 1104001004, 1104001005, 1104001015, 1104001017, 1104001018, 1104001019, 1104001021, 1104001022, 1104001023, 1104001027, 1104001028, 1104001029, 1104001030, 1104001035, 1104001036 },
+      names = { "Rugged (Beige)-S686", "Gold Plated-S686", "Winning Chicken-S686", "Space Travel-S686", "Spitfire-S686", "Hot Rod-S686", "Fashion Icon-S686", "Steel Magnum-S686", "Ancient Statue-S686", "MechaCore-S686", "Morning Romance-S686", "Verdant Gold-S686", "Dawning Surge-S686", "Shinobi Armor-S686", "Darkrose Executor-S686", "Lethal Venom-S686 (Lv.5)", "Shoreside Tide-S686" } },
+    { key = "S1897", name = "S1897", wid = 104002,
+      ids = { 1104002002, 1104002003, 1104002004, 1104002005, 1104002015, 1104002016, 1104002017, 1104002022, 1104002025, 1104002026, 1104002027, 1104002028, 1104002029, 1104002030, 1104002032, 1104002033, 1104002034, 1104002035, 1104002036, 1104002037, 1104002038, 1104002044, 1104002045, 1104002046, 1104002049, 1104002050, 1104002055 },
+      names = { "Winning Chicken-S1897", "Space Travel-S1897", "Golden Sand-S1897", "Silver Plate-S1897", "Silver Honor-S1897", "Milky Way-S1897", "Orange Menace-S1897", "Twilight Hunt-S1897 (Lv.5)", "Frozen City-S1897", "Mystical Feline-S1897", "Indigo Flames-S1897", "Butcher of Stalber-S1897", "Vile Invader-S1897", "Blazing Rose-S1897", "Joyful Rhythm-S1897", "Golden Midnight-S1897", "Cloud Sanctuary-S1897", "Ruby Blitz-S1897", "Beach Buddy-S1897", "Dark Zone Shuttle-S1897", "Ragged Reaper-S1897", "Darling Defiance-S1897", "Ribbon Mauler-S1897", "Iceloom Realm-S1897", "Splendid Assault-S1897 (Lv.3)", "Legendary Noble-S1897", "Sakura Neko-S1897 (Lv.5)" } },
+    { key = "M1014", name = "M1014", wid = 104101,
+      ids = { 1104101001, 1104101002 },
+      names = { "Deadly Carnival-M1014", "Arctic Tracker-M1014" } },
+    { key = "NS2000", name = "NS2000", wid = 104102,
+      ids = { 1104102001, 1104102004, 1104102005 },
+      names = { "Phantom Foam-NS2000", "Rustborn Strider-NS2000 (Lv.3)", "Laurel Academy-NS2000" } },
+    { key = "DP28", name = "DP-28", wid = 105002,
+      ids = { 1105002001, 1105002011, 1105002012, 1105002013, 1105002018, 1105002021, 1105002022, 1105002023, 1105002024, 1105002027, 1105002028, 1105002030, 1105002031, 1105002035, 1105002038, 1105002040, 1105002041, 1105002042, 1105002045, 1105002046, 1105002047, 1105002048, 1105002051, 1105002053, 1105002058, 1105002063, 1105002064, 1105002065, 1105002066, 1105002071, 1105002076, 1105002077, 1105002078, 1105002079, 1105002080, 1105002081, 1105002082, 1105002083, 1105002091, 1105002092, 1105002093, 1105002096, 1105002097, 1105002098, 1105002099, 1105002106, 1105002199 },
+      names = { "Silver Plate-DP-28", "Street Art-DP-28", "Shark's Bite-DP28", "Golden Winged Bat Bite-DP28", "Enigmatic Hunter-DP-28 (Lv.5)", "Mysterious Spiral-DP-28", "Killer Smile-DP-28", "Colorful-DP-28", "Cuckoo Bird-DP-28", "Stars & Stripes-DP-28", "Metal Medley-DP28", "Season 18-DP28", "B.Duck-DP28", "Gilded Jade Dragon-DP-28 (Lv.5)", "Floral Impress-DP-28", "Merry Tidings-DP-28", "Empyrean Explorer-DP-28", "Midnight Lantern-DP-28", "Retro Tunes-DP-28", "Nebular Dreams-DP-28", "Radiant Phoenix Adarna-DP28", "Drum Sensation-DP-28", "Precision Artistry-DP-28", "Fresh Carrot-DP-28", "Nautical Warrior-DP-28 (Lv.5)", "Shenron-DP-28 (Lv.5)", "Mocking Monochrome-DP-28", "Dream Striker-DP-28", "Royal Rogue-DP-28", "Mech Hero-DP-28 (Lv.5)", "Data Kitten-DP-28 (Lv.5)", "Quasar Clan-DP-28", "Neon Renegade-DP-28", "DP-28(Frieren's Staff)(lv.1)", "DP-28(Frieren's Staff)(lv.2)", "DP-28(Frieren's Staff)(lv.3)", "DP-28(Frieren's Staff)(lv.4)", "DP-28(Frieren's Staff)(lv.5)", "Bloodbane Parasite-DP-28 (Lv.8)", "Seaside Stunner-DP-28", "Saccharine Doom-DP-28", "Rebel Roguefox-DP-28 (Lv.3)", "Heart Hacker-DP-28", "Queen of Suits-DP-28", "Glacial Steed-DP-28", "Sanguine Sonata-DP-28 (Lv.7)", "Guncraft Firearm-DP-28" } },
+    { key = "P92", name = "P92", wid = 106001,
+      ids = { 1106001001, 1106001002, 1106001003, 1106001005, 1106001015, 1106001016, 1106001017, 1106001019, 1106001020 },
+      names = { "Desert Camo-P92", "Skeleton Hand-P92", "Circus-P92", "Silver Plate-P92", "Spitfire-P92", "Silver Bullet-P92", "Toy Alliance-P92", "Vengeful Bull-P92", "Crimson Agenda-P92" } },
+    { key = "P1911", name = "P1911", wid = 106002,
+      ids = { 1106002004, 1106002005, 1106002006, 1106002016, 1106002021, 1106002023, 1106002024, 1106002025, 1106002026, 1106002027, 1106002028, 1106002029 },
+      names = { "Crashing Waves-P1911", "Bowknot-P1911", "Flower Power-P1911", "Lifesaver-P1911", "Simple Insect-P1911", "Purple Flame-P1911", "Vile Invader-P1911", "Forest Hunter-P1911", "Tundra Knight-P1911", "Abstract Harmony-P1911", "Hallow Frosting-P1911", "Dazzling Crit-P1911" } },
+    { key = "R1895", name = "R1895", wid = 106003,
+      ids = { 1106003001, 1106003011, 1106003012, 1106003013, 1106003014 },
+      names = { "Silver Plate-R1895", "Frost Ravager-R1895", "Rose Princess-R1895", "Shrouded Specter-R1895", "Brasswork Sparks-R1895" } },
+    { key = "P18C", name = "P18C", wid = 106004,
+      ids = { 1106004001, 1106004002, 1106004004 },
+      names = { "Desert Camo-P18C", "White Rabbit-P18C", "Polar Wonderland-P18C" } },
+    { key = "R45", name = "R45", wid = 106005,
+      ids = { 1106005001, 1106005002, 1106005004, 1106005005 },
+      names = { "Desert Camo-R45", "Winning Chicken-R45", "Silver Plate-R45", "Heartbeat Sensor-R45" } },
+    { key = "Sawedoff", name = "Sawed-off", wid = 106006,
+      ids = { 1106006001, 1106006003, 1106006013, 1106006014, 1106006015 },
+      names = { "Desert Camo-Sawed-off", "Silver Plate-Sawed-off", "Death Envoy-Sawed-off", "Mystic Treasure-Sawed-off Shotgun", "Cheeky Prankster-Sawed-off Shotgun" } },
+    { key = "Skorpion", name = "Skorpion", wid = 106008,
+      ids = { 1106008001, 1106008002, 1106008003, 1106008005, 1106008006, 1106008007, 1106008008, 1106008013, 1106008014, 1106008015, 1106008016, 1106008018, 1106008019, 1106008022, 1106008023 },
+      names = { "Mercury Blink-Skorpion", "Jester Hero-Skorpion", "Sudden Assault-Skorpion", "Falling Blossom-Skorpion", "Pinpoint Slaughter-Skorpion", "Vita C-Skorpion", "Pink Shelter-Skorpion", "Golden Cipher-Skorpion (Lv.5)", "Sweet Dreams-Skorpion", "Pickleman-Skorpion", "Droopy Ears-Skorpion", "Sinister Bunny-Skorpion", "Jackgrave Hex-Skorpion", "Arcane Star Chart-Skorpion (Lv.3)", "Shoreside Tide-Skorpion" } },
+    { key = "DesertEagle", name = "Desert Eagle", wid = 106010,
+      ids = { 1106010001, 1106010002, 1106010003 },
+      names = { "Aquarius-Desert Eagle", "Temple Guardian-Desert Eagle", "Supreme Spark-Desert Eagle" } },
+    { key = "MP7", name = "MP7", wid = 106011,
+      ids = { 1106011003, 1106011008, 1106011009 },
+      names = { "Candied Haunter-MP7 (Lv.3)", "Bestial Shredder-Dual MP7 (Lv.5)", "Bluedream Nebula-MP7" } },
+    { key = "Crossbow", name = "Crossbow", wid = 107001,
+      ids = { 1107001001, 1107001011, 1107001012, 1107001015, 1107001018, 1107001020 },
+      names = { "Rugged (Beige)-Crossbow", "Fangs and Fins-Crossbow", "The Huntress-Crossbow", "Viper Assassin-Crossbow", "Circus of Screams-Crossbow (Lv.3)", "Heart Hunter-Tactical Crossbow" } },
+    { key = "ExplosiveBow", name = "Explosive Bow", wid = 107008,
+      ids = { 1107008001 },
+      names = { "Wildwood Wrath-Explosive Bow" } },
+    { key = "Mortar", name = "Mortar", wid = 107011,
+      ids = { 1107011001 },
+      names = { "Skele Stealth-Mortar" } },
+    { key = "MGL", name = "MGL", wid = 107098,
+      ids = { 1107098003 },
+      names = { "Loadfire Pulse-MGL (Lv.3)" } },
+    { key = "Machete", name = "Machete", wid = 108001,
+      ids = { 1108001011, 1108001012, 1108001013, 1108001014, 1108001015, 1108001016, 1108001018, 1108001021, 1108001022, 1108001023, 1108001024, 1108001025, 1108001026, 1108001031, 1108001032, 1108001033, 1108001037, 1108001042, 1108001039, 1108001047, 1108001048, 1108001049, 1108001052, 1108001053, 1108001057, 1108001058, 1108001060, 1108001061, 1108001066, 1108001070, 1108001073, 1108001076, 1108001077, 1108001078, 1108001089, 1108001090, 1108001091, 1108001092, 1108001093, 1108001094, 1108001095, 1108001098, 1108001103, 1108001104, 1108001108, 1108001111, 1108001112 },
+      names = { "winter Edge-Machete", "Frost Blade-Machete", "Woman in Gold-Machete", "Draconian Champion-Machete", "Nordic Ravager-Machete", "Crimson Fox-Machete", "Blood Lotus-Machete", "Nightman-Machete", "Controller Key-Machete", "Phantom Bloodlust-Machete", "Cyber Tribe-Machete", "Pink Plume-Machete", "Warslash-Machete", "Cyber Monkey-Machete", "Crooked Flush-Machete", "Legendary Warrior-Machete", "Evangelion-02-Machete", "Lethal Edge-Machete", "Flametor-Machete", "Tidal Soldier-Machete", "Roti John-Machete", "Infinite Silver-Machete", "Butcher's Teeth-Machete", "Dragon Shredder-Machete", "Drakonbane Remnant-Machete (Lv.3)", "Crimson Boneslayer-Machete", "Mecha-Machete", "Cricket Bat-MACHETE", "Mechedge-Machete", "Dawnblade-Machete", "Dread Sickle-Machete", "Dark Toxin-Machete", "Spectral Sunder-Machete", "Thorn Bramble-Machete", "Luminarch Watcher-Machete", "Kikoru Shinomiya-Machete", "Cube Wispon-Machete", "Foe Splitter-Machete", "Razor Newsboy Hat-Machete", "Lucky Fishing Rod-Machete", "Fire Extinguisher-Machete", "Inverted Spear of Heaven-Machete (Lv.3)", "Chain Handcuffs-Machete (Lv.3)", "Dioscuri-Machete", "Dimension Rift-Machete", "Grocery Bag-Machete (Lv.3)", "Azure Featherblade-Machete" } },
+    { key = "Crowbar", name = "Crowbar", wid = 108002,
+      ids = { 1108002001, 1108002003, 1108002010, 1108002011, 1108002012, 1108002013, 1108002014, 1108002015, 1108002018, 1108002020, 1108002021, 1108002022, 1108002024, 1108002025, 1108002026, 1108002027, 1108002028, 1108002030, 1108002032, 1108002033, 1108002037, 1108002038, 1108002039, 1108002040, 1108002043, 1108002044, 1108002045, 1108002046, 1108002047, 1108002048, 1108002049, 1108002051, 1108002052, 1108002053, 1108002055, 1108002060, 1108002062 },
+      names = { "Hockey Stick-Crowbar", "Golden Scepter-Crowbar", "Ice Hockey-Crowbar", "Hockey Stick (Red & Black)-Crowbar", "Winter Wonderland-Crowbar", "Thorned Rose-Crowbar", "Underworld Sovereign-Crowbar", "Rapier-Crowbar", "Controller Joystick-Crowbar", "Scarlet Nightmare-Crowbar", "Frog Prince-Crowbar", "Lollipop-Crowbar", "Victorian Maiden-Crowbar", "Acolyte of Justice-Crowbar", "Metal Medley-Crowbar", "Divine Seer-Crowbar", "Paw Paw-Crowbar", "Beaded Backscratcher-Crowbar", "Kitten Wand-Crowbar", "Mutant Warlord-Crowbar", "Mechanized Scepter-Crowbar", "Occult Sorceress-Crowbar", "Frost Graze-Crowbar", "Traffic Lights-Crowbar", "Rising Star-Crowbar", "Boom Mic-Crowbar", "Lovey-Dovey-Crowbar", "Cobra Scepter-Crowbar", "Rocket Ship-Crowbar", "Regal Scepter-Crowbar", "Periscope-Crowbar", "Glorid Scepter-Crowbar", "Magic Trident-Crowbar", "Spore Wand-Crowbar", "Bamboo-Crowbar", "Neptune's Grasp-Crowbar", "Screaming Chicken-Crowbar" } },
+    { key = "Sickle", name = "Sickle", wid = 108003,
+      ids = { 1108003001, 1108003010, 1108003011, 1108003012, 1108003013, 1108003014, 1108003016, 1108003017, 1108003018, 1108003022, 1108003024, 1108003025 },
+      names = { "Touch of Death-Sickle", "Master of the Land-Sickle", "Winter Wonderland-Sickle", "Cherry Blossom-Sickle", "Ice Axe-Sickle", "Pearl Blade-Sickle", "Blood Raven Bone Scythe-Sickle", "Blood Raven Sanguine Scythe-Sickle", "Deadly Sickle-Sickle", "Legendary Scythe-Sickle", "Alfheim Wonder-Sickle", "Scarlet Magus-Sickle" } },
+    { key = "Dagger", name = "Dagger", wid = 108005,
+      ids = { 1108005046, 1108005047, 1108005050, 1108005051, 1108005052, 1108005053, 1108005054, 1108005055 },
+      names = { "Crimson Boneslayer-Dagger", "Shark Industries-Dagger", "Tundra Knight Dagger (Lv.3)", "Cogwheel Core-Dagger", "Papillon Kiss-Dagger", "Violet Spiritblade-Dagger", "Lifejade Blade-Dagger", "Bloodstone Blade-Dagger" } },
+    { key = "ShadowBlade", name = "Shadow Blade", wid = 108008,
+      ids = { 1108008001 },
+      names = { "Vibrant Glory-Shadow Blade" } },
 }
 _G.SkinZoneSuits = {
     { id = 1408045, name = "Frost Druvaen X-Suit (7-Star)" },
@@ -39238,10 +39343,6 @@ CUSTOM_ITEM_IDS = {
 1400324,
 140070801,
 140070802,
-140070803,
-140070804,
-140070805,
-140070806,
 1400325,
 1400326,
 1400327,
@@ -68533,17 +68634,6 @@ end
 _G.LobbyItemCategory = getLobbyItemCategory
 _G.LobbyCatAllowed = lobbyCatAllowed
 
--- CREW UNIFORM FIX: base res 1400708, crew color 1-6 (variants 140070801-06), pattern 1
-CREW_BASE_RES = 1400708
-function crewVariantInfo(resId)
-    resId = tonumber(resId)
-    if not resId then return nil end
-    if resId == CREW_BASE_RES then return CREW_BASE_RES, 1, 1 end
-    local n = resId - CREW_BASE_RES * 100
-    if n >= 1 and n <= 6 then return CREW_BASE_RES, n, 1 end
-    return nil
-end
-
 __fakeItemDataCache = {}
 function buildFakeItemData(resId)
     resId = tonumber(resId)
@@ -68556,7 +68646,6 @@ function buildFakeItemData(resId)
         local itemType, itemSubType = (cfg and cfg.ItemType) or 5, (cfg and cfg.ItemSubType) or 0
         local mainTab, subTab = getItemTabs(resId)
         local fakeId = fakeInstanceId(resId)
-        local _crewRes, crewColor, crewPattern = crewVariantInfo(resId)
 
         return {
             insID = tostring(fakeId),
@@ -68575,8 +68664,8 @@ function buildFakeItemData(resId)
             expire_ts = 0,
             isNew = false,
             itemQuality = (cfg and cfg.ItemQuality) or 0,
-            colorID = crewColor or 0,
-            patternID = crewPattern or 0,
+            colorID = 0,
+            patternID = 0,
             expire_time = 0,
             obtain_time = os.time(),
             obtainTime = os.time()
@@ -69023,7 +69112,7 @@ function _G.InjectLobbySkins()
                 if isCustomItem(resId) and lobbyCatAllowed(resId) then
                     local fakeData = buildFakeItemData(resId)
                     if fakeData and fakeData.itemSubType and AvatarLogic.AddToWearInfo then
-                        AvatarLogic:AddToWearInfo(fakeData.itemSubType, tostring(fakeInstanceId(resId)), (crewVariantInfo(resId)) or resId, fakeData.colorID or 0, fakeData.patternID or 0)
+                        AvatarLogic:AddToWearInfo(fakeData.itemSubType, tostring(fakeInstanceId(resId)), resId, fakeData.colorID or 0, fakeData.patternID or 0)
                     end
                 end
             end
@@ -69060,7 +69149,6 @@ function _G.InjectLobbySkins()
                             local fakeData = buildFakeItemData(resId)
                             if fakeData and (fakeData.resID or fakeData.res_id) then
                                 local rid = fakeData.resID or fakeData.res_id
-                                rid = (crewVariantInfo(rid)) or rid
                                 table.insert(info.wear_ext, { rid, fakeData.colorID or 0, fakeData.patternID or 0 })
                                 hasData = true
                             end
