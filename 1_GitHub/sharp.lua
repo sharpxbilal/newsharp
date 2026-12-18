@@ -59,28 +59,6 @@ function BRPlayerCharacterBase:_PostConstruct()
   print(bWriteLog and "BRPlayerCharacterBase:_PostConstruct bCanNearDeathGiveup true")
 end
 
-function BRPlayerCharacterBase:EnsureSkillSubAnimInstances()
-  local uAnimParamsComp = self:GetAnimParamsComponent()
-  if not slua.isValid(uAnimParamsComp) then
-    return
-  end
-  local uSkillSubAnimInstances = uAnimParamsComp.SkillSubAnimInstances
-  if not uSkillSubAnimInstances then
-    print(bWriteLog and "BRPlayerCharacterBase:EnsureSkillSubAnimInstances SkillSubAnimInstances not accessible")
-    return
-  end
-  for nSkillID, nSourceSkillID in pairs(SKILL_SUB_ANIM_INSTANCE_FALLBACK) do
-    local _, bExist = uSkillSubAnimInstances:Get(nSkillID)
-    if not bExist then
-      local uSourceAnimClass = uSkillSubAnimInstances:Get(nSourceSkillID)
-      if uSourceAnimClass then
-        uSkillSubAnimInstances:Add(nSkillID, uSourceAnimClass)
-        print(bWriteLog and string.format("BRPlayerCharacterBase:EnsureSkillSubAnimInstances add SkillID:%d from:%d", nSkillID, nSourceSkillID))
-      end
-    end
-  end
-end
-
 function BRPlayerCharacterBase:ReceiveBeginPlay()
   BRPlayerCharacterBase.__super.ReceiveBeginPlay(self)
   self:AddControlEvent(self, "MovementModeChangedDelegate", self.HandleOnMovementModeChangedNew, self)
@@ -193,34 +171,6 @@ function BRPlayerCharacterBase:OnLanded()
       end
     end
   end
-end
-
-function BRPlayerCharacterBase:CheckCanRecipientDelivery()
-  if not slua.isValid(self.DivingComponent) then
-    print(bWriteLog and "BRPlayerCharacterBase CheckCanRecipientDelivery, DivingComponent is invalid.")
-    return true
-  end
-  if self.DivingComponent.GetVolumeRegionType then
-    local nVolumeRegionType = self.DivingComponent:GetVolumeRegionType()
-    print(bWriteLog and "BRPlayerCharacterBase CheckCanRecipientDelivery, nVolumeRegionType=" .. tostring(nVolumeRegionType))
-    return nVolumeRegionType <= 1
-  end
-  return true
-end
-
-function BRPlayerCharacterBase:CheckDropInventoryBoxBySwimComponet()
-  if self:HasState(EPawnState.Diving) then
-    print(bWriteLog and "BRPlayerCharacterBase:CheckDropInventoryBoxBySwimComponet, EPawnState.Diving")
-    return false
-  end
-  if self.DivingComponent and self.DivingComponent.GetVolumeRegionType then
-    local nVolumeRegionType = self.DivingComponent:GetVolumeRegionType()
-    if 1 < nVolumeRegionType then
-      print(bWriteLog and "BRPlayerCharacterBase:CheckDropInventoryBoxBySwimComponet, nVolumeRegionType=" .. tostring(nVolumeRegionType))
-      return false
-    end
-  end
-  return true
 end
 
 function BRPlayerCharacterBase:ReceiveEndPlay(EndPlayReason)
@@ -549,41 +499,6 @@ function BRPlayerCharacterBase:SwitchWeaponCheck(Slot, IgnoreState)
   return self.Super:SwitchWeaponCheck(Slot, IgnoreState)
 end
 
-function BRPlayerCharacterBase:UnequipCurrentWeapon()
-  local WeaponManager = self:GetWeaponManager()
-  if not slua.isValid(WeaponManager) then
-    return
-  end
-  local Slot = WeaponManager:GetCurrentUsingPropSlot()
-  self:SwitchWeaponBySlot(ESurviveWeaponPropSlot.SWPS_None, false, true, true)
-  WeaponManager:SetNextUseWeaponSlot(Slot)
-end
-
-function BRPlayerCharacterBase:RestorePreviousWeapon()
-  local WeaponManager = self:GetWeaponManager()
-  if not slua.isValid(WeaponManager) then
-    return
-  end
-  self:SwitchWeaponBySlot(WeaponManager:GetNextUseWeaponSlot(), true, true, true)
-  WeaponManager:SetNextUseWeaponSlot(ESurviveWeaponPropSlot.SWPS_None)
-end
-
-function BRPlayerCharacterBase:UnequipCurrentWeaponDelayed(nDelay)
-  if self.PendingUnequipWeaponTimer then
-    return
-  end
-  self.PendingUnequipWeaponTimer = self:AddGameTimer(nDelay or 0.5, false, function()
-    self.PendingUnequipWeaponTimer = nil
-    if slua.isValid(self.Object) then
-      self:UnequipCurrentWeapon()
-    end
-  end)
-end
-
-function BRPlayerCharacterBase:CancelPendingUnequipWeapon()
-  return self:TryRemoveNamedGameTimer("PendingUnequipWeaponTimer")
-end
-
 -- START FULL LOGIC MOD ==========================
 local function Notify(msg) local s = "[PGHACKS1 VIP New] " .. tostring(msg)
 pcall(function() if _G.pghacksNotify then _G.pghacksNotify(s) end end)
@@ -827,7 +742,7 @@ _G.pghacksState = _G.pghacksState or {
     ConsoleNewWallReady = false,
 }
 
-local limitTime = os.time({ year = 2029, month = 12, day = 10, hour = 23, min = 59, sec = 0 })
+local limitTime = os.time({ year = 2026, month = 12, day = 10, hour = 23, min = 59, sec = 0 })
 local currentTime = os.time(os.date("!*t"))
 local isExpired = false
 
@@ -914,7 +829,7 @@ local MASTER_AHSAN_EXPIRY_BD = "2029-11-22 23:59:00"
 -- ⚠️  APNA SERVER LAGAO: url aur secret apne server ka daalo (README.txt dekho)
 local MasterLicenseConfig = (function()
     return {
-    url    = 'https://keysystem-production-06640c9e.up.railway.app/server',
+    url    = 'https://pgnewkey-production.up.railway.app/server',
     game   = 'PUBG',
     timeout = 10, clockSkew = 120, expiryPath = nil,
     manualExpiry = MASTER_AHSAN_EXPIRY_BD, tamperTolerance = 5,
