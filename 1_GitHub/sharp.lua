@@ -1,504 +1,2264 @@
-local BRPlayerCharacterBase = {
-  ServerRPC = {},
-  ClientRPC = {},
-  MulticastRPC = {},
-  LuaEventContainer = {}
-}
-BRPlayerCharacterBase.ServerRPC.ServerRPC_NearDeathGiveupRescue = {
-  Reliable = true,
-  Params = {}
-}
-BRPlayerCharacterBase.ServerRPC.ServerRPC_CarryDeadBox = {
-  Reliable = true,
-  Params = {
-    UEnums.EPropertyClass.Object
-  }
-}
-BRPlayerCharacterBase.ServerRPC.RPC_Server_GmPlayAction = {
-  Reliable = true,
-  Params = {
-    UEnums.EPropertyClass.Int
-  }
-}
-BRPlayerCharacterBase.MulticastRPC.MulticastRPC_GmPlayAction = {
-  Reliable = true,
-  Params = {
-    UEnums.EPropertyClass.Int
-  }
-}
-BRPlayerCharacterBase.ClientRPC.RPC_Client_SetShouldCheckPassWall = {
-  Reliable = true,
-  Params = {
-    UEnums.EPropertyClass.Bool
-  }
-}
-local ENetRole = import("ENetRole")
-local EPawnState = import("EPawnState")
-local ESpecialMovementType = import("ESpecialMovementType")
-local ESpiderSwingMoveState = import("ESpiderSwingMoveState")
-local ESurviveWeaponPropSlot = import("ESurviveWeaponPropSlot")
-local EParachuteState = import("EParachuteState")
-local EMovementMode = import("EMovementMode")
-local EStateType = import("EStateType")
-local ESTEPoseState = import("ESTEPoseState")
-local EGameModeType = import("EGameModeType")
-local STExtraGameStateBase = import("STExtraGameStateBase")
-local UKismetSystemLibrary = import("KismetSystemLibrary")
-local USTExtraBlueprintFunctionLibrary = import("STExtraBlueprintFunctionLibrary")
-local GameplayData = require("GameLua.GameCore.Data.GameplayData")
-local GamePlayTools = require("GameLua.Mod.BaseMod.Common.GamePlayTools")
-local MatchModeIds = require("GameLua.Mod.BaseMod.GamePlay.Config.MatchModeIdsConfig")
-
-function BRPlayerCharacterBase:ctor()
+_G.Net = _G.ScriptHelperNetInterface
+_G.Client = _G.ScriptHelperClient
+_G.Tss = _G.TssManager
+if not Client then
+  return
+end
+require("client.slua.logic.HDmpveRemote.HDmpveRemote")
+slua.RegCustomErrorTraceback()
+if IsEditor or IsWoWEditor and Client.IsDevelopment() then
+  GameInstanceID = GameInstanceID or 0
+  if _G.IsEnableMockGameSvr then
+    GameInstanceID = GameInstanceID + 1
+  end
+  require("blacklist.LuaPanda").start("127.0.0.1", 8818 + GameInstanceID)
 end
 
-function BRPlayerCharacterBase:_PostConstruct()
-  BRPlayerCharacterBase.__super._PostConstruct(self)
-  self:InitAddSpecialMoveInfo()
-  self.bCanNearDeathGiveup = true
-  print(bWriteLog and "BRPlayerCharacterBase:_PostConstruct bCanNearDeathGiveup true")
+function Client.GetTable(...)
+  error("Use CDataTable.GetTable instead!")
 end
 
-function BRPlayerCharacterBase:ReceiveBeginPlay()
-  BRPlayerCharacterBase.__super.ReceiveBeginPlay(self)
-  self:AddControlEvent(self, "MovementModeChangedDelegate", self.HandleOnMovementModeChangedNew, self)
-  if self:HasAuthority() and self:CheckAddCheckFallingDistanceComponent() then
-    local CheckFallingDistanceComponent_C = import("CheckFallingDistanceComponent")
-    if slua.isValid(CheckFallingDistanceComponent_C) and not slua.isValid(self:GetComponentByClass(CheckFallingDistanceComponent_C)) then
-      print(bWriteLog and "BRPlayerCharacterBase:ReceiveBeginPlay Add CheckFallingDistanceComponent")
-      Game:AddComponent(CheckFallingDistanceComponent_C, self, "CheckFallingDistanceComponent")
+function Client.GetTableData(...)
+  error("Use CDataTable.GetTableData instead!")
+end
+
+Client.bEditorSkipDownload = IsEditor and not Client.IsSplitMapPakVersion()
+if not Client.IsShipping() then
+else
+  function assert(condition, msg)
+    if not condition then
+      msg = msg or "assertion failed!"
+
+      local utility = require("common.utility")
+      utility.ErrorMessageHandler(msg)
+      return false
     end
-  end
-  if slua.isValid(self.STCharacterMovement) then
-    self.STCharacterMovement.bPositiveBlowUp = true
-  end
-  if self.Role == ENetRole.ROLE_AutonomousProxy then
-    self:AddControlEvent(self, "OnPawnStateDisabled", self.OnPawnStateChange, self)
-    self:AddControlEvent(self, "OnPawnStateEnabled", self.OnPawnStateChange, self)
-    self:AddControlEventConditionOnly(self, "OnAttrChangeEventDelegate", {
-      AttrName = {
-        "bCanSelfRescue"
-      }
-    }, self.CharacterAttrChangeEvent, self)
-  end
-  if Client then
-    printf(bWriteLog and "BRPlayerCharacterBase:ReceiveBeginPlay, PlayerKey:%u ", self.PlayerKey)
-    GameplayData.AddCharacter(self.Object)
-  else
-    self:AddCommonEventWithConditions(EVENTTYPE_INGAME_NORMAL, EVENTID_GAME_MODE_STATE_CHANGE, {
-      [1] = "FinishedState"
-    }, self.HandleFinishedState, self)
+    return true
   end
 end
+local GisInWaiting = false
+require("client.config.global")
+require("common.log")
+require("common_ustruct")
+require("client.common.game_status")
+require("common.gc_util")
+require("client.slua.config.sound_config")
+require("client.logic.ClientEntry.require_old_files")
+if Client.IsDevelopment() then
+  require("client.logic.gm.RequireBlackList")
+  local LuaAPITimeTracer = RequireBlackList("blacklist.editor.runtime_check.LuaAPITimeTracer")
+  if LuaAPITimeTracer then
+    log(bWriteLog and "Client_entry StartTracer")
+    LuaAPITimeTracer.StartTracer()
+  end
+end
+if not Client.IsReleaseVersion(NetInterface) then
+  require("blacklist.tools.ScreenShotReport.ScreenShotReport")
+end
+_G.UnrealNet = UnrealNet or {}
+_G.NetUtil = NetUtil or {
+  s2cNeedWaiting = {},
+  tNetDisconnected = 0,
+  tNetConnecting = 0,
+  tNetConnected = 0,
+  nDSTimeOutShowBitMask = 0,
+  DSTimeOutLong = 1,
+  DSTimeOutShort = 2,
+  NetUnstableReport = {
+    Enabled = false,
+    HistoryMaxSize = 128,
+    History = {},
+    HistoryHeadIndex = 1,
+    HistoryCount = 0,
+    LastRecordedUnstable = nil
+  }
+}
+local EventSystem = require("client.common.event.EventSystem")
+local xpcall = _ENV.xpcall
+local utility = require("common.utility")
+local xpcallHandle = utility.ErrorMessageHandler
+local TimeUtil = require("client.common.time_util")
+local EmulatorSystem = require("client.logic.login.logic_emulator")
+local NetManager = require("client.network.comm.NetManager")
+local NetHeartBeatHandler = require("client.network.Protocol.NetHeartBeatHandler")
+local PublishRegionMacros = require("client.slua.config.ClientMacros.PublishRegionMacros")
+NetUtil.ConnectSDKTimeOutSeconds = 15
+NetUtil.ConnectLuaTimeOutSeconds = 20
+NetUtil.SendTime = NetUtil.SendTime or 0
+NetUtil.SendOneTime = NetUtil.SendOneTime or 0
+NetUtil.LobbyDelaySendTime = NetUtil.LobbyDelaySendTime or 0
+NetUtil.LobbyDelayRecvTime = NetUtil.LobbyDelayRecvTime or 0
+NetUtil.gameTick = NetUtil.gameTick or false
+NetUtil.showConnectionMsgTimes = NetUtil.showConnectionMsgTimes or 0
+NetUtil.hasTryConnectForNetworkError = NetUtil.hasTryConnectForNetworkError or false
+NetUtil.hasTryConnectForNetworkErrorTimes = NetUtil.hasTryConnectForNetworkErrorTimes or 0
+NetUtil.isWattingDelayReconnect = NetUtil.isWattingDelayReconnect or false
+NetUtil.checkWaitingReEnterGameNotify = NetUtil.checkWaitingReEnterGameNotify or false
+NetUtil.waitingReEnterGameStartTime = NetUtil.waitingReEnterGameStartTime or 0
+NetUtil.checkConnectingInFighting = false
+NetUtil.checkConnectingInFightingTimes = 0
+NetUtil.checkConnectingInFightingRandomInterval = 0
+NetUtil.waitingConnectSuccessStartTime = NetUtil.waitingConnectSuccessStartTime or 0
+NetUtil.checkEnterBattle = false
+NetUtil.waitingEnterBattleStartTime = NetUtil.waitingEnterBattleStartTime or 0
+NetUtil.LoadingTimeOut = 70
+NetUtil.EnterBattleLoadingTime = 0
+NetUtil.checkLoginOtherLobbyServer = false
+NetUtil.checkLoginRsp = NetUtil.checkLoginRsp or false
+NetUtil.checkLoginRetryTime = NetUtil.checkLoginRetryTime or 0
+NetUtil.checkBattleLoginRetryTime = NetUtil.checkBattleLoginRetryTime or 0
+NetUtil.sendLoginTime = NetUtil.sendLoginTime or 0
+NetUtil.dsTimeOutRetryTimes = NetUtil.dsTimeOutRetryTimes or 0
+NetUtil.dsTimeOutTipsUIShowing = NetUtil.dsTimeOutTipsUIShowing or false
+NetUtil.CurTickTime = NetUtil.CurTickTime or 0
+NetUtil.LastTickTime = NetUtil.LastTickTime or 0
+NetUtil.needInitCentauriWhenLogin = NetUtil.needInitCentauriWhenLogin or false
+NetUtil.noRefreshLogout = NetUtil.noRefreshLogout or false
+NetUtil.LobbyResultMonitor = NetUtil.LobbyResultMonitor or {
+  gameover = false,
+  gamemode = "",
+  lobbyReconnTimes = 0
+}
+NetUtil.ResultMonitorStarTime = 0
+NetUtil.BResultMonitorOpen = false
+NetUtil.BBattleResultRecieved = false
+NetUtil.PleaseReloginTimer = nil
+NetUtil.EnterBattleGameID = ""
+NetUtil.STOP_CONNECT = false
+NetUtil.EnterBattleTimeOutGameID = 0
+NetUtil.EnterBattleStageDelegate = nil
+NetUtil.EnterBattleTime = 0
 
-function BRPlayerCharacterBase:CharacterAttrChangeEvent(uPawn, AttrName, AttrVal)
-  BRPlayerCharacterBase.__super.CharacterAttrChangeEvent(self, uPawn, AttrName, AttrVal)
-  if self.Object ~= uPawn then
+function OnClientGameOver()
+  local logic_enter_game = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.logic_enter_game)
+  local game_mode = logic_enter_game:GetSubModeId()
+  log(bWriteLog and "OnClientGameOver  mapMode:" .. game_mode .. "NetUtil.BBattleResultRecieved:" .. tostring(NetUtil.BBattleResultRecieved))
+  if NetUtil.BBattleResultRecieved then
     return
   end
-  if self.Role == ENetRole.ROLE_AutonomousProxy and AttrName == "bCanSelfRescue" then
-    local uPlayerController = self:GetPlayerControllerSafety()
-    if slua.isValid(uPlayerController) then
-      uPlayerController:BroadcastUIMessage("UIMsg_CanSelfRescue", 0, "", "")
+  ResetResultMonitor()
+  NetUtil.BResultMonitorOpen = true
+  NetUtil.ResultMonitorStarTime = TimeUtil.OSTime()
+  NetUtil.LobbyResultMonitor.gameover = true
+  NetUtil.LobbyResultMonitor.gamemode = game_mode
+end
+
+function ResetResultMonitor()
+  NetUtil.ResultMonitorStarTime = 0
+  NetUtil.BResultMonitorOpen = false
+  NetUtil.LobbyResultMonitor = {
+    gameover = false,
+    gamemode = 0,
+    lobbyReconnTimes = 0
+  }
+  log_tree("ClientEntry ----- ResetResultMonitor", NetUtil.LobbyResultMonitor)
+end
+
+function UpdateResultMonitor()
+  if not NetUtil.BResultMonitorOpen then
+    return
+  end
+  if not NetUtil.LobbyResultMonitor then
+    return
+  end
+  if not NetUtil.LobbyResultMonitor.gameover then
+    return
+  end
+  if TimeUtil.OSTime() - NetUtil.ResultMonitorStarTime < 2 then
+    return
+  end
+  NetUtil.ResultMonitorStarTime = TimeUtil.OSTime()
+  NetUtil.LobbyResultMonitor.lobbyReconnTimes = NetUtil.LobbyResultMonitor.lobbyReconnTimes + 1
+  if NetUtil.LobbyResultMonitor.lobbyReconnTimes < 5 then
+    return
+  end
+  if Client.IsEditorDedicatedServer() then
+    log(bWriteLog and "ClientEntry ----- UpdateResultMonitor IsEditorDedicatedServer return")
+    return
+  end
+  log(bWriteLog and "ClientEntry ----- UpdateResultMonitor  Force back to lobby")
+  local strTile = LocUtil.GetLocalizeResStr(102012)
+  local strMsg = LocUtil.GetLocalizeResStr(77010)
+  local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+  CommonMsgBoxMgr.Show(1, strTile, strMsg, function()
+    if GameStatus.IsInFightingStatus() then
+      FuncUtil.ShowLoadingToLobby()
+      Client.ReturnToLobby(GameFrontendHUD)
+      Client.TPerforPlatDisconnectReport(GameFrontendHUD, 17)
+      local param = {}
+      NetUtil.GEMReportSubEvent("NoConnectWhenResult", param)
+      local ClientTLogManager = SubsystemMgr:Get("ClientTLogManager")
+      if ClientTLogManager then
+        local Data = {}
+        ClientTLogManager:SendReportLobby("NoConnectWhenResult", Data, false)
+      end
+    end
+  end)
+  ResetResultMonitor()
+  return
+end
+
+function Tick(DeltaTime)
+  NetUtil.CurTickTime = NetUtil.CurTickTime + DeltaTime
+  TimeUtil.nLocalTimeTick = TimeUtil.nLocalTimeTick + DeltaTime
+  if NetUtil.CurTickTime - NetUtil.LastTickTime > 5 then
+    NetUtil.LastTickTime = NetUtil.CurTickTime
+  end
+  NetUtil.CheckTime()
+  NetUtil.OnTick(TimeUtil.OSTime())
+  EmulatorSystem.Tick(DeltaTime)
+end
+
+function NetUtil.GEMReportSubEvent(SubEventName, array)
+  return Client.GEMReportSubEvent(GameFrontendHUD, "BattleNetworkEvent", SubEventName, array)
+end
+
+function NetUtil.DispatchPacket(msg, ...)
+  local proc = NetManager.ProcRespondMsg
+  if not proc then
+    log_error(string.format("undefined msg: %s", msg))
+    return
+  end
+  xpcall(proc, xpcallHandle, msg, ...)
+end
+
+function NetUtil.SendTss()
+  if Tss then
+    Tss.SendSkdData(LuaStateWrapper, NetInterface, "on_recv_client_data")
+  else
+    log_shipping_client("NetUtil.SendTss Tss is nil")
+  end
+end
+
+function NetUtil.OnTssRsp(datalen, data)
+  if Tss then
+    Tss.OnRecvData(datalen, data)
+  else
+    log_shipping_client("NetUtil.OnTssRsp Tss is nil")
+  end
+end
+
+local function FindInvalidArchiveType(value, path, depth)
+  local t = type(value)
+  if t == "number" or t == "string" or t == "boolean" or t == "nil" then
+    return nil
+  elseif t == "table" then
+    if 32 < depth then
+      return (path or "?") .. " (table too deep)"
+    end
+    for k, v in pairs(value) do
+      local kt = type(k)
+      if kt ~= "number" and kt ~= "string" then
+        return string.format("%s[<key type=%s>]", path or "?", kt)
+      end
+      local bad = FindInvalidArchiveType(v, (path or "") .. "." .. tostring(k), depth + 1)
+      if bad then
+        return bad
+      end
+    end
+    return nil
+  else
+    return string.format("%s (type=%s)", path or "?", t)
+  end
+end
+
+function NetUtil.SendPkg(msgName, ...)
+  if NetManager and NetManager.isLogMsgAfterLogin then
+    if NetManager.logMsgMap[msgName] then
+      NetManager.logMsgMap[msgName] = NetManager.logMsgMap[msgName] + 1
+    else
+      NetManager.logMsgMap[msgName] = 1
+    end
+  end
+  local nArgs = select("#", ...)
+  for i = 1, nArgs do
+    local arg = select(i, ...)
+    local bad = FindInvalidArchiveType(arg, "arg" .. i, 0)
+    if bad then
+      log_error(string.format([[
+NetUtil.SendPkg drop pkg msg=%s invalid archive type at %s
+%s]], tostring(msgName), bad, debug and debug.traceback and debug.traceback("", 2) or ""))
+      return
+    end
+  end
+  if Client.IsConnected(NetInterface) then
+    Net.SendPacket(LuaStateWrapper, NetInterface, msgName, ...)
+  else
+    log_shipping_client("ClientEntry -----  connection is failed throw pkg " .. msgName)
+  end
+end
+
+function NetUtil.ConnectToURL(ip)
+  if not ip then
+    return
+  end
+  if Client.IsDevelopment() and NetUtil.STOP_CONNECT then
+    log(bWriteLog and "NetUtil.ConnectToURL SWITCH TEST RETURN")
+    return
+  end
+  local EnableDNS = HDmpveRemote.HDmpveRemoteConfigGetString("HTTPDNS", "")
+  if EnableDNS ~= "EnableHTTPDNS" then
+    return NetUtil.ConnectToURLDirectly(ip)
+  else
+    return NetUtil.ConnectToURLWithDNSProxy(ip)
+  end
+end
+
+function NetUtil.ConnectToURLDirectly(ip)
+  log(bWriteLog and "NetUtil.ConnectToURLDirectly, url = " .. tostring(ip) .. ", time = " .. tostring(TimeUtil.OSTime()))
+  log_shipping_client("[Login process] NetUtil.ConnectToURL " .. ", time" .. tostring(TimeUtil.OSTime()))
+  NetUtil.SetWindowEditorLoginTokenIndex()
+  Client.ConnectToURL(NetInterface, ip, NetUtil.ConnectSDKTimeOutSeconds)
+  local logic_lobby_ping_report = require("client.slua.logic.match.logic_lobby_ping_report")
+  logic_lobby_ping_report.OnSendConnectToURL()
+end
+
+function NetUtil.SetWindowEditorLoginTokenIndex()
+  local DevicePlatformNameMacros = require("client.slua.config.ClientMacros.DevicePlatformNameMacros")
+  if DevicePlatformNameMacros.IsPC() then
+    local IMSDKHelper = import("IMSDKHelper")
+    local IMSDKHelperInstance = IMSDKHelper.GetInstance()
+    if IMSDKHelperInstance.SetWindowEditorLoginTokenIndex then
+      IMSDKHelperInstance:SetWindowEditorLoginTokenIndex(GameInstanceID)
     end
   end
 end
 
-function BRPlayerCharacterBase:OnPawnStateChange(PawnState)
-  print("BRPlayerCharacterBase:OnPawnStateChange:", PawnState)
-  if PawnState == EPawnState.SwitchPP then
-    local uPlayerController = self:GetPlayerControllerSafety()
-    if slua.isValid(uPlayerController) then
-      uPlayerController:BroadcastUIMessage("UIMsg_FPPModeChange", 0, "", "")
+function NetUtil.ConnectToURLWithDNSProxy(ip)
+  local DNSServerIP = HDmpveRemote.HDmpveRemoteConfigGetString("HTTPDNSServerIP", "")
+  Client.ConnectToURLWithDNSProxy(NetInterface, DNSServerIP, ip, NetUtil.ConnectSDKTimeOutSeconds)
+  local logic_lobby_ping_report = require("client.slua.logic.match.logic_lobby_ping_report")
+  logic_lobby_ping_report.OnSendConnectToURL()
+end
+
+function NetUtil.Disconnect()
+  log_shipping_client("ClientEntry ----- NetUtil.Disconnect()")
+  Client.Disconnect(NetInterface)
+end
+
+function NetUtil.MountPakOfMode(sub_mode, ugc_map_id)
+  local MatchModeMgrSystem = require("client.slua.logic.match.logic_mode_mgr")
+  local mapKey = MatchModeMgrSystem.GetMapKeyBySubMode(sub_mode, ugc_map_id)
+  local PufferTlog = require("client.slua.logic.download.report.puffer_tlog")
+  log(bWriteLog and "SubMode: " .. tostring(sub_mode))
+  Client.AddAttachFileString("mountmodpaks", true, "sub_mode:" .. tostring(sub_mode) .. " mapKey:" .. tostring(mapKey))
+  if mapKey then
+    local mapFiles = {}
+    local PufferMapManager = ModuleManager.GetModule(ModuleManager.CommonModuleConfig.puffer_map_manager)
+    mapFiles = PufferMapManager:GetDependMapFiles(mapKey, sub_mode, ugc_map_id)
+    for i in pairs(mapFiles) do
+      log(bWriteLog and string.format("NetUtil.MountPakOfMode mapFileName:%s", i))
+    end
+    local mapKeys = {}
+    if mapFiles and next(mapFiles) then
+      for filename, key in pairs(mapFiles) do
+        mapKeys[key] = true
+        local path = Client.ProjectSavedDir() .. "Paks/" .. filename
+        if not Client.IsFileExistsWithOutPakCheck(path) then
+          PufferTlog.SendTLog(PufferTlog.Enum_TLog_From.MissingPak, PufferTlog.Enum_TLog_Optype.Finish, filename)
+          local mountResult = " Path:" .. path .. " not exist!"
+          Client.AddAttachFileString("mountmodpaks", false, mountResult)
+          local StringUtil = require("common.string_util")
+          local splits = StringUtil.Split(filename, ".")
+          if splits[1] and splits[2] then
+            local pre = splits[1] .. "." .. splits[2]
+            local ret = GCPufferDownloader.ReturnLocalFiles(PufferDownloader.DOWNLOAD_DIR_RELATIVE, "")
+            local replaceFileName = ""
+            for _, localFileName in pairs(ret) do
+              if string.find(localFileName, pre) and (replaceFileName == "" or localFileName > replaceFileName) then
+                replaceFileName = localFileName
+              end
+            end
+            if replaceFileName ~= "" then
+              path = Client.ProjectSavedDir() .. "Paks/" .. replaceFileName
+              if not Client.IsMounted(path) then
+                Client.MountPakFile(path, "")
+              end
+            end
+          end
+        else
+          local mountResult = " Path:" .. path
+          if not Client.IsMounted(path) then
+            local success = Client.MountPakFile(path, "")
+            log(bWriteLog and "Start to mount " .. tostring(path) .. tostring(success))
+            mountResult = mountResult .. " mounted " .. tostring(success)
+            Client.AddAttachFileString("mountmodpaks", false, mountResult)
+          else
+            log(bWriteLog and "Already mounted " .. tostring(path))
+            mountResult = mountResult .. " Already mounted."
+            Client.AddAttachFileString("mountmodpaks", false, mountResult)
+          end
+        end
+      end
+    end
+    PufferMapManager:MountFeaturesODPak(mapKey, sub_mode)
+    PufferMapManager:RecordDynamicPaks(mapKeys)
+  end
+  local AkGameplayStatics = import("AkGameplayStatics")
+  AkGameplayStatics.RefreshModDirectories()
+end
+
+function NetUtil.EnterBattleStandAlone(GameFrontendHUD, map_path, _player_key, nickName, sub_mode, dynamiclevels_op, AdditionalURLSuffixes)
+  if AdditionalURLSuffixes == nil then
+    AdditionalURLSuffixes = ""
+  else
+    local AdditionalURLSuffixesHead = "?"
+    if AdditionalURLSuffixes:sub(1, 1) ~= AdditionalURLSuffixesHead then
+      AdditionalURLSuffixes = AdditionalURLSuffixesHead .. AdditionalURLSuffixes
+    end
+  end
+  NetUtil.MountPakOfMode(sub_mode)
+  _G.ModeID = sub_mode
+  local ScriptHelperClient = import("ScriptHelperClient")
+  ScriptHelperClient.EnterBattleStandAlone(GameFrontendHUD, map_path, _player_key, nickName, dynamiclevels_op, AdditionalURLSuffixes, sub_mode)
+  local UIUtil = require("client.common.ui_util")
+  if UIUtil.GetGameFrontendHUD() ~= nil then
+    UIUtil.GetGameFrontendHUD():SetGameSubMode(tostring(sub_mode))
+  end
+end
+
+function NetUtil.SetEnterBattleGameID(InGameID)
+  if InGameID ~= nil and NetUtil.EnterBattleGameID ~= InGameID then
+    NetUtil.EnterBattleGameID = InGameID
+    log_shipping_client("LogBattleNetFlow,  GameId: " .. tostring(InGameID))
+  end
+end
+
+function NetUtil.OnConnected(isConnected, nReason)
+  if _G.IsEnableMockGameSvr then
+    log(bWriteLog and "NetUtil.OnConnected(IsEnableMockGameSvr)")
+    return
+  end
+  local logic_lobby_ping_report = require("client.slua.logic.match.logic_lobby_ping_report")
+  logic_lobby_ping_report.OnReceiveConnected(isConnected)
+  local login_module = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.login_module)
+  log(bWriteLog and "NetUtil.OnConnected, isConnected = " .. tostring(isConnected) .. ", reason = " .. tostring(nReason) .. ", status = " .. GameStatus.GetGameStatus() .. ", ReceivedSyncBaseInfo = " .. tostring(login_module.bIsInitLogin))
+  log_shipping_client("[Login process] ClientEntry -----  NetUtil.OnConnected " .. tostring(isConnected) .. ", nReason: " .. nReason .. ", isInitLogin:" .. tostring(login_module.bIsInitLogin))
+  if not isConnected then
+    local IntlHelper = import("IntlHelper")
+    IntlHelper.AddErrorCodeToHistory(string.format("connect-%s", tostring(nReason)))
+    local PlayerPrefsSystem = require("client.logic.LogicPlayerPrefs.playerprefs")
+    local info = {reason = nReason}
+    PlayerPrefsSystem.SaveTableToFile_N(info, PlayerPrefsSystem.ePlayerPrefsType.eLoginHDmpveErr)
+  end
+  if Client.SetTssNetworkStatus ~= nil then
+    if isConnected then
+      Client.SetTssNetworkStatus(GameFrontendHUD, 0)
+    elseif nReason == 100 then
+      Client.SetTssNetworkStatus(GameFrontendHUD, nReason)
+    end
+  end
+  local ban_login_module = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.ban_login_module)
+  local bKickOutSelf = ban_login_module.hasKickOut or login_module.bHasLogout or NetUtil.checkLoginOtherLobbyServer
+  if isConnected == false and (GameStatus.GetGameStatus() == GameStatus.Login or GameStatus.IsInLobbyOrMainCity()) and bKickOutSelf == false then
+    if login_module:reconnectGateway() then
+      log(bWriteLog and "ClientEntry -----  LoginSystem.reconnectGateway()")
+      return
+    else
+      Client.GEMReportEnterLobbyEvent(GameFrontendHUD, false, "reconnect backup server failed, errorcode:" .. tostring(nReason))
+    end
+  elseif isConnected == false and bKickOutSelf == false then
+    Client.GEMReportEnterLobbyEvent(GameFrontendHUD, false, tostring(nReason))
+  end
+  if not NetUtil.checkLoginOtherLobbyServer then
+    logic_connection_waiting:Hide(1)
+  end
+  NetManager.ProcConnected(isConnected)
+  local nowTime = TimeUtil.GetServerTimeInSec()
+  if isConnected then
+    log(bWriteLog and "ClientEntry ----- NetUtil.OnConnected step isConnected")
+    log(bWriteLog and string.format("ClientEntry ----- NetUtil.OnConnected nowTime = %s", TimeUtil.FormatTime_YMDHMS(nowTime)))
+    NetUtil.hasTryConnectForNetworkError = false
+    NetUtil.hasTryConnectForNetworkErrorTimes = 0
+    if GisInWaiting then
+      log(bWriteLog and "ClientEntry ----- is in LoginSystem.GisInWaiting")
+      local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+      CommonMsgBoxMgr.HideAllPanel()
+    end
+    local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+    log(bWriteLog and "ClientEntry ----- Close ConnectionMessageBoxUI!!!!")
+    CommonMsgBoxMgr.HideConnectionPanel()
+    local LogicFitVersionDownload = require("client.slua.logic.download.fit.logic_fitVersion_download")
+    LogicFitVersionDownload.TryReshowDeleteRestartHint("OnConnected")
+    if ban_login_module.hasKickOut then
+      NetUtil.gameTick = false
+    else
+      if Client.IsMatchNoAuthMode and Client.IsMatchNoAuthMode() then
+        if login_module.bIsInitLogin == false and GameStatus.GetGameStatus() == GameStatus.Login then
+          login_module:competition_login_res(true)
+        else
+          login_module:TryNoAuthRelogin()
+        end
+      else
+        login_module:OnConnected(NetUtil.ConnectReason)
+        NetUtil.ConnectReason = nil
+      end
+      NetUtil.ClearAutoReconnectParam()
+      NetUtil.gameTick = true
+    end
+    NetUtil.showConnectionMsgTimes = 0
+    NetUtil.SendTime = TimeUtil.OSTime()
+    NetUtil.LobbyDelaySendTime = TimeUtil.GetMiliseconds()
+    NetUtil.LobbyDelayRecvTime = TimeUtil.GetMiliseconds()
+    NetUtil.s2cNeedWaiting = {}
+    NetUtil.checkConnectingInFighting = false
+    NetUtil.checkConnectingInFightingTimes = 0
+    log(bWriteLog and "ClientEntry ----- NetUtil.OnConnected step isConnected EVENTID_LOBBY_SERVER_CONNECT_SUCCESS")
+    EventSystem:postEvent(EVENTTYPE_NETWORK, EVENTID_LOBBY_SERVER_CONNECT_SUCCESS)
+  else
+    local login_protect_utils = require("client.slua.logic.login.login_protect_utils")
+    login_protect_utils.RecordLoginFailTime()
+    log_shipping_client("ClientEntry ----- NetUtil.OnConnected Failed curStatus = " .. GameStatus.GetGameStatus() .. " for reason = " .. nReason)
+    EventSystem:postEvent(EVENTTYPE_NETWORK, EVENTID_LOBBY_SERVER_CONNECT_FAILED)
+    if ban_login_module.hasKickOut or login_module.bHasLogout or NetUtil.checkLoginOtherLobbyServer then
+      log_format("ClientEntry ----- NetUtil.OnConnected kickout or logout state! hasKickOut:%s, hasLogout:%s, checkLoginOtherLobbyServer:%s", ban_login_module.hasKickOut, login_module.bHasLogout, NetUtil.checkLoginOtherLobbyServer)
+      log_shipping_client("ClientEntry ----- NetUtil.OnConnected tryConnectLobby failed is in kickout or logout state! hasKickOut:" .. tostring(ban_login_module.hasKickOut) .. ", hasLogout:" .. tostring(login_module.bHasLogout))
+      NetUtil.gameTick = false
+      return
+    end
+    local errorMsg = FuncUtil.GetHDmpveErrorMsg(nReason)
+    local isInFightingNotSocialNotMainCityNotHome = GameStatus.IsInFightingNotSocialNotMainCityNotHome()
+    log_format("NetUtil.OnConnected IsInFightingNotSocialNotMainCityNotHome = %s", isInFightingNotSocialNotMainCityNotHome)
+    if isInFightingNotSocialNotMainCityNotHome then
+      if not NetUtil.checkConnectingInFighting then
+        NetUtil.checkConnectingInFighting = true
+        NetUtil.waitingConnectSuccessStartTime = TimeUtil.OSTime()
+        log(bWriteLog and "ClientEntry ----- NetUtil.OnConnected waitingConnectSuccessStartTime:" .. NetUtil.waitingConnectSuccessStartTime)
+      end
+    else
+      local gclould_error_define = require("client.common.gclould_error_define")
+      if nReason == -1 or nReason == gclould_error_define.GCLOULD_ErrorNetworkException or nReason == gclould_error_define.GCLOULD_ErrorTimeout or nReason == gclould_error_define.GCLOULD_ErrorChecking or nReason == gclould_error_define.GCLOULD_ErrorConnectFailed then
+        if not NetUtil.AutoReconnectParam then
+          NetUtil.AutoReconnectParam = NetUtil.GetAutoReconnectParam()
+          if NetUtil.AutoReconnectParam.showFunc then
+            NetUtil.AutoReconnectParam.showFunc()
+          end
+        end
+        log_format("ClientEntry ----- NetUtil.OnConnected AutoReconnectTimes = %s, hasTryConnectForNetworkErrorTimes = %s nowTime = %s", NetUtil.AutoReconnectParam.times, NetUtil.hasTryConnectForNetworkErrorTimes, TimeUtil.FormatTime_YMDHMS(nowTime))
+        if NetUtil.hasTryConnectForNetworkErrorTimes < NetUtil.AutoReconnectParam.times then
+          log(bWriteLog and "ClientEntry ----- After Connect Failed For Newwork Try Connect One Time......")
+          if NetUtil.isWattingDelayReconnect == false then
+            NetUtil.isWattingDelayReconnect = true
+            NetUtil.ClearAutoReconnectTimer()
+            NetUtil.hasTryConnectForNetworkErrorTimes = NetUtil.hasTryConnectForNetworkErrorTimes + 1
+            local timer_ticker = require("common.time_ticker")
+            NetUtil.autoReconnectTimer = timer_ticker.AddTimerOnce(1, function()
+              log(bWriteLog and "ClientEntry ----- NetUtil.OnConnected Auto Reconnect Timer handler")
+              NetUtil.tryConnect(Enum_LOGIN_REPORT_CFG.NET_CONNECT_ERR)
+              NetUtil.isWattingDelayReconnect = false
+            end)
+          end
+        else
+          NetUtil.ClearAutoReconnectParam()
+          log(bWriteLog and "ClientEntry ----- Show ConnectingErrorMsg ......")
+          NetUtil.showConnectionMsgTimes = NetUtil.showConnectionMsgTimes + 1
+          NetUtil.ShowConnectionMsgBox(NetUtil.showConnectionMsgTimes, errorMsg)
+        end
+      else
+        NetUtil.gameTick = false
+        local strTile = LocUtil.GetLocalizeResStr(102012)
+        if not login_module.bLoginNextRsp then
+          local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+          CommonMsgBoxMgr.Show(1, strTile, errorMsg, function()
+            if nReason == gclould_error_define.GCLOULD_ErrorAuthFailed then
+              local SettingAccount = require("client.logic.setting.logic_setting_account")
+              SettingAccount.ClientLogout()
+            end
+            login_module:backLogin()
+          end, nil, nil, nil, true)
+        end
+      end
+      ResetResultMonitor()
+    end
+  end
+  local param = {}
+  table.insert(param, isConnected)
+  table.insert(param, nReason)
+  EventSystem:postEvent(EVENTTYPE_NETWORK, EVENTID_CONNECTED, param)
+end
+
+function NetUtil.OnStateChange(state, param1, param2, param3)
+  log_shipping_client("ClientEntry ----- OnStateChange State:" .. state .. ", Param1:" .. param1 .. ", Param2:" .. param2 .. ", Param3:" .. param3)
+  if state == 0 then
+    log(bWriteLog and "ClientEntry ----- HDmpve::Conn::kConnectorStateRunning")
+  elseif state == 1 then
+    log(bWriteLog and "ClientEntry ----- HDmpve::Conn::kConnectorStateReconnecting.......")
+    NetUtil.ProcOnConnecting()
+  elseif state == 2 then
+    log(bWriteLog and "ClientEntry ----- HDmpve::Conn::kConnectorStateReconnected isConnect:" .. param1)
+    NetUtil.ProcOnConnected()
+    if NetUtil.CheckSpecialDeviceNetFlash() then
+      log(bWriteLog and "NetUtil.OnStateChange check special device net flash")
+      logic_connection_waiting:Hide(1)
+    else
+      NetUtil.OnConnected(param1 == 0, param1)
+    end
+  elseif state == 3 then
+    log(bWriteLog and "ClientEntry ----- HDmpve::Conn::kConnectorStateStayInQueue")
+    local queuePosition = param1
+    local queueLength = param2
+    local estimateTime = param3
+    log(bWriteLog and string.format("Queue, current position:%d of total quque length:%d,estimateTime=%d", queuePosition, queueLength, estimateTime))
+    GisInWaiting = true
+    NetUtil.gameTick = false
+
+    local function cancelWaiting()
+      log(bWriteLog and "ClientEntry ----- cancelWaiting..")
+      local login = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.login_module)
+      login:backLogin()
+    end
+
+    local timewait = math.floor(estimateTime / 60)
+    local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+    CommonMsgBoxMgr.HideAllPanel()
+    if not GameStatus.IsInFightingNotSocialNotMainCityNotHome() then
+      local str = LocUtil.GetLocalizeResStr(301108)
+      local str2 = LocUtil.GetLocalizeResStr(301109)
+      local str3 = LocUtil.GetLocalizeResStr(110035)
+      local text = string.format(str, queuePosition, timewait)
+      CommonMsgBoxMgr.Show(1, str2, text, cancelWaiting, nil, str3)
+    end
+  elseif state == 4 then
+    log(bWriteLog and "ClientEntry ----- HDmpve::Conn::kConnectorStateError ")
+    NetUtil.ProcOnDisconnected()
+    local errorCode = param1
+    log(bWriteLog and "ClientEntry ----- errorCode == " .. errorCode)
+    if errorCode == 2 then
+      local AccelSystem = require("client.slua.logic.gamemaster.logic_accel")
+      if AccelSystem.IsEnableAccel() then
+        AccelSystem.Switch2FastMode()
+      end
+    end
+    if errorCode == 207 or errorCode == 205 then
+      log(bWriteLog and "ClientEntry ----- HDmpve::Conn::kErrorSendError")
+      NetUtil.OnConnected(false, 201)
+    else
+      if param2 == 7 then
+        log(bWriteLog and "ClientEntry ----- 后台主动将客户端踢下线")
+        log(bWriteLog and "ClientEntry ----- extendCodeOfGameSvr = " .. param3)
+      else
+        log(bWriteLog and "ClientEntry ----- extend = " .. param2 .. "extend2 = " .. param3)
+      end
+      NetUtil.OnConnected(false, errorCode)
     end
   end
 end
 
-function BRPlayerCharacterBase:HandleFinishedState()
-  print(bWriteLog and "BRPlayerCharacterBase:HandleFinishedState", self.STCharacterMovement)
-  if slua.isValid(self.STCharacterMovement) and self.STCharacterMovement.SetDynamicSimpleQueryConfigDisable then
-    local EDynamicSimpleQueryConfigDisableMask = import("EDynamicSimpleQueryConfigDisableMask")
-    self.STCharacterMovement:SetDynamicSimpleQueryConfigDisable(EDynamicSimpleQueryConfigDisableMask.Bit0, true)
+function NetUtil.OnDisconnected(nReason)
+  log_error("NetUtil.OnDisconnected nReason：" .. nReason)
+  log(bWriteLog and "ClientEntry ----- NetUtil.OnDisconnected nReason：" .. nReason)
+end
+
+NET_UTIL_LOGIN_WAIT_TIME = 8
+
+function NetUtil.CheckTime()
+  local login_module = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.login_module)
+  if NetUtil.checkLoginRsp and NetUtil.sendLoginTime > 0 and TimeUtil.OSTime() - NetUtil.sendLoginTime >= NET_UTIL_LOGIN_WAIT_TIME then
+    if NetUtil.checkLoginRetryTime == 0 then
+      log(bWriteLog and "ClientEntry -----  checkLoginRsp timeout!! " .. NetUtil.checkLoginRetryTime .. ", isRelogin:" .. tostring(login_module.bIsRelogin))
+      local reportId = Enum_LOGIN_REPORT_CFG.RETRY
+      if login_module.bLoginNextRsp then
+        reportId = Enum_LOGIN_REPORT_CFG.LOGIN_NEXT
+        login_module:SetbLoginNextRsp(false)
+      end
+      login_module:reqLoginLobby(login_module.bIsRelogin, reportId)
+      NetUtil.checkLoginRetryTime = NetUtil.checkLoginRetryTime + 1
+    else
+    end
+    if GameStatus.IsInFightingNotSocialNotMainCityNotHome() then
+      if NetUtil.checkBattleLoginRetryTime == 0 or NetUtil.checkBattleLoginRetryTime == 2 or NetUtil.checkBattleLoginRetryTime == 5 then
+        log(bWriteLog and "ClientEntry ----- tryConnect lobby in fighting when login failed")
+        NetUtil.tryConnect(Enum_LOGIN_REPORT_CFG.NET_CONNECT_FRIGHT_TICK)
+      end
+      NetUtil.checkBattleLoginRetryTime = NetUtil.checkBattleLoginRetryTime + 1
+    end
+  end
+  if NetUtil.checkEnterBattle and TimeUtil.OSTime() - NetUtil.waitingEnterBattleStartTime > NetUtil.LoadingTimeOut then
+    local SmartBearerManagerLuaBridge = import("SmartBearerManagerLuaBridge")
+    local bEnterBattleTimeOutExEnabled = false
+    if SmartBearerManagerLuaBridge ~= nil then
+      bEnterBattleTimeOutExEnabled = SmartBearerManagerLuaBridge.IsClientBackEndSwitcherBEnable(1)
+    end
+    if bEnterBattleTimeOutExEnabled then
+      log(bWriteLog and "EnterBattleTimeOutEx Enabled.")
+      local EnterBattleCurStage = ""
+      local UIUtil = require("client.common.ui_util")
+      if UIUtil ~= nil and UIUtil.GetGameFrontendHUD() ~= nil then
+        EnterBattleCurStage = UIUtil.GetGameFrontendHUD():GetClientEnterBattleStage()
+      end
+      if (EnterBattleCurStage == "NMT_Welcome_Received" or EnterBattleCurStage == "LoadMapCompleted" or EnterBattleCurStage == "NetworkEstablished") and NetUtil.EnterBattleTimeOutGameID ~= g_game_id then
+        NetUtil.EnterBattleTimeOutGameID = g_game_id
+        NetUtil.LoadingTimeOut = NetUtil.LoadingTimeOut + 20
+        log(bWriteLog and "EnterBattleTimeOutEx Processed.")
+        return
+      end
+    end
+    NetUtil.StopCheckEnterBattle()
+    log(bWriteLog and "ClientEntry -----  checkEnterBattle timeout!! curStatus:" .. GameStatus.GetGameStatus() .. ", isWaittingEnterBattle:" .. tostring(LobbySystem.isWaittingEnterBattle))
+    logic_connection_waiting:Hide(1)
+    if LobbySystem.isWaittingEnterBattle then
+      LobbySystem.SetWaitingBattleFlag(false)
+      log(bWriteLog and "NetUtil.CheckTime - deanytjin test should add show mail 1")
+      if GameStatus.IsInLobbyOrMainCity() then
+        log(bWriteLog and "ClientEntry -----  checkEnterBattle timeout!! not ReturnToLobby")
+        local LoadingSystem = require("client.slua.logic.loading.logic_loading")
+        LoadingSystem.RefreshLoadPercent(1)
+        if LobbySystem.is_DeathMatchMode then
+          local TeamCompLoading = require("client.slua.logic.loading.logic_teamcomp_loading")
+          TeamCompLoading.RefreshLoadPercent(1)
+        end
+        EventSystem:postEvent(EVENTTYPE_NETWORK, EVENTID_MAIN_CITY_ENTER_BATTLE_TIMEOUT)
+      else
+        local Lobby_Main_City_Enter = require("client.slua.logic.lobby.MainCity.Lobby_Main_City_Enter")
+        Lobby_Main_City_Enter.bEnterGameFromMainCity = false
+        Client.ReturnToLobby(GameFrontendHUD)
+      end
+      if not NetManager.bConnected and LobbySystem.CheckOpen(BP_ENUM_IS_QUERY_PLAYER_STETE_AFTER_LOADING) then
+        login_module:reqLoginLobby(true, Enum_LOGIN_REPORT_CFG.LOAD_TIMEOUT)
+      else
+        local MatchSystem = require("client.slua.logic.match.logic_match")
+        MatchSystem.SetQueryPlayerFlag(true)
+      end
+      UnrealNet.HandleNetworkExceptionReport("EnterBattleTimeout", "", "")
+      local LogicGRomelink = require("client.slua.logic.gromelink.logic_grome_link")
+      LogicGRomelink:OnEnterBattleResult(LogicGRomelink.ENUM_ENTER_GAME_RET.TIMEOUT)
+      log_shipping_client("LogBattleNetFlow,  EnterBattleTimeout.")
+    end
+  end
+  if NetUtil.checkWaitingReEnterGameNotify and 5 < TimeUtil.OSTime() - NetUtil.waitingReEnterGameStartTime then
+    NetUtil.StopCheckDSActive()
+    log(bWriteLog and "ClientEntry -----  checkWaitingReEnterGameNotify timeout!! curStatus:" .. GameStatus.GetGameStatus() .. ", isWaittingEnterBattle:" .. tostring(LobbySystem.isWaittingEnterBattle))
+    logic_connection_waiting:Hide(1)
+    local bReplayState = Client.IsInReplayState(GameFrontendHUD)
+    if LobbySystem.isWaittingEnterBattle then
+      LobbySystem.SetWaitingBattleFlag(false)
+      log(bWriteLog and "NetUtil.CheckTime - deanytjin test should add show mail 2")
+      if GameStatus.IsInLobbyOrMainCity() then
+        log(bWriteLog and "ClientEntry -----  checkWaitingReEnterGameNotify timeout!! not ReturnToLobby true")
+        local LoadingSystem = require("client.slua.logic.loading.logic_loading")
+        LoadingSystem.RefreshLoadPercent(1)
+        if LobbySystem.is_DeathMatchMode then
+          local TeamCompLoading = require("client.slua.logic.loading.logic_teamcomp_loading")
+          TeamCompLoading.RefreshLoadPercent(1)
+        end
+        return
+      end
+      Client.ReturnToLobby(GameFrontendHUD)
+    elseif GameStatus.IsInFightingStatus() and not BattleResult.IgnoreDSError and not bReplayState then
+      if GameStatus.IsInLobbyOrMainCity() then
+        log(bWriteLog and "ClientEntry -----  checkWaitingReEnterGameNotify timeout!! not ReturnToLobby false")
+        local LoadingSystem = require("client.slua.logic.loading.logic_loading")
+        LoadingSystem.RefreshLoadPercent(1)
+        if LobbySystem.is_DeathMatchMode then
+          local TeamCompLoading = require("client.slua.logic.loading.logic_teamcomp_loading")
+          TeamCompLoading.RefreshLoadPercent(1)
+        end
+        return
+      end
+      local strTile = LocUtil.GetLocalizeResStr(102012)
+      local strMsg = ""
+      local home_macros = require("client.slua.logic.home.home_macros")
+      local Logic_PlanCHMacros = require("client.slua.logic.CollectionHall.Logic_PlanCHMacros")
+      local sub_mode = tonumber(Client.GetGameModeID(GameFrontendHUD))
+      if sub_mode == home_macros.Home_SubMode.Visit then
+        strMsg = LocUtil.GetLocalizeResStr(655421)
+      elseif sub_mode == Logic_PlanCHMacros.CollectionHall_SubMode.Visit then
+        strMsg = LocUtil.GetLocalizeResStr(880060019)
+      else
+        strMsg = LocUtil.GetLocalizeResStr(77010)
+      end
+      local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+      CommonMsgBoxMgr.Show(1, strTile, strMsg, function()
+        if GameStatus.IsInFightingStatus() then
+          FuncUtil.ShowLoadingToLobby()
+          Client.ReturnToLobby(GameFrontendHUD)
+          Client.TPerforPlatDisconnectReport(GameFrontendHUD, 11)
+        end
+      end, nil, nil, nil, {isConnectionPanel = true})
+    end
+  end
+  if NetUtil.checkConnectingInFighting then
+    local interval = 0
+    if NetUtil.checkConnectingInFightingTimes == 0 or NetUtil.checkConnectingInFightingTimes == 1 then
+      interval = 5
+    elseif NetUtil.checkConnectingInFightingTimes == 2 then
+      interval = 10
+    elseif NetUtil.checkConnectingInFightingTimes == 3 then
+      interval = 15
+    else
+      interval = NetUtil.checkConnectingInFightingRandomInterval
+    end
+    if interval < TimeUtil.OSTime() - NetUtil.waitingReEnterGameStartTime then
+      log(bWriteLog and "ClientEntry ----- tryConnect lobby in fighting!!! curTime:" .. TimeUtil.OSTime() .. ", startTime:" .. NetUtil.waitingReEnterGameStartTime .. ", interval:" .. interval)
+      if not Client.IsConnected(NetInterface) and GameStatus.IsInFightingStatus() then
+        local MatchModeMgrSystem = require("client.slua.logic.match.logic_mode_mgr")
+        if MatchModeMgrSystem and MatchModeMgrSystem.IsSocialIslandMode(true) and NetUtil.checkConnectingInFightingTimes > 3 then
+          local strTile = LocUtil.GetLocalizeResStr(102012)
+          local strMsg = LocUtil.GetLocalizeResStr(301113)
+          local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+          CommonMsgBoxMgr.Show(1, strTile, strMsg, function()
+            FuncUtil.ShowLoadingToLobby()
+            Client.ReturnToLobby(GameFrontendHUD)
+            if not NetManager.bConnected and LobbySystem.CheckOpen(BP_ENUM_IS_QUERY_PLAYER_STETE_AFTER_LOADING) then
+              login_module:reqLoginLobby(true, Enum_LOGIN_REPORT_CFG.SOCIAL_ISLAND)
+            else
+              local MatchSystem = require("client.slua.logic.match.logic_match")
+              MatchSystem.SetQueryPlayerFlag(true)
+            end
+            logic_connection_waiting:Hide(1)
+          end, nil, nil, nil, {isConnectionPanel = true})
+        else
+          NetUtil.checkConnectingInFightingTimes = NetUtil.checkConnectingInFightingTimes + 1
+          NetUtil.tryConnect(Enum_LOGIN_REPORT_CFG.NET_CONNECT_FRIGHT)
+          NetUtil.checkConnectingInFightingRandomInterval = math.random(30, 40)
+        end
+      else
+        log(bWriteLog and "ClientEntry -----  stop checkConnectingInFighting")
+        NetUtil.checkConnectingInFighting = false
+        NetUtil.waitingReEnterGameStartTime = 0
+        NetUtil.checkConnectingInFightingTimes = 0
+      end
+      NetUtil.waitingReEnterGameStartTime = TimeUtil.OSTime()
+    end
+  end
+  UpdateResultMonitor()
+end
+
+function NetUtil.StopCheckLoginOtherLobbyServer()
+  log(bWriteLog and "ClientEntry -----  StopCheckLoginOtherLobbyServer")
+  if NetUtil.checkLoginOtherLobbyServer then
+    logic_connection_waiting:Hide(1)
+  end
+  log_warning(bWriteLog and "NetUtil.StopCheckLoginOtherLobbyServer checkLoginOtherLobbyServer false")
+  NetUtil.checkLoginOtherLobbyServer = false
+end
+
+function NetUtil.OnEnterBattleStageDelegate(InStage)
+  local loading_macro = require("client.slua.logic.loading.loading_macro")
+  local CurStagePercent = loading_macro.EnterBattleStagePercentMap[InStage]
+  if CurStagePercent ~= nil then
+    log(bWriteLog and "NetUtil.OnEnterBattleStageDelegate Stage: " .. InStage .. ", percent: " .. tostring(CurStagePercent))
+    local LoadingSystem = require("client.slua.logic.loading.logic_loading")
+    LoadingSystem.RefreshLoadPercent(CurStagePercent, true)
+    if LobbySystem.is_DeathMatchMode == true then
+      log(bWriteLog and "NetUtil.OnEnterBattleStageDelegate RefreshLoadPercent:exported" .. tostring(CurStagePercent))
+      local TeamCompLoading = require("client.slua.logic.loading.logic_teamcomp_loading")
+      TeamCompLoading.RefreshLoadPercent(CurStagePercent, true)
+    end
+  else
+    log(bWriteLog and "NetUtil.OnEnterBattleStageDelegate Stage is nil, " .. InStage)
   end
 end
 
-function BRPlayerCharacterBase:CheckAddCheckFallingDistanceComponent()
-  if CGameMode and CGameMode.GameModeType and CGameState and CGameState.GameModeID then
-    local GameModeType = CGameMode.GameModeType
-    local GameModeID = tonumber(CGameState.GameModeID)
-    local bModeTypeSatisfy = GameModeType == EGameModeType.ETypicalGameMode or GameModeType == EGameModeType.EFourInOneGameMode or GameModeType == EGameModeType.EHeavyWeaponGameMode
-    local bModeIDSatisfy = not MatchModeIds[GameModeID]
-    print(bWriteLog and bWriteLog and "BRPlayerCharacterBase:CheckAddCheckFallingDistanceComponent:", GameModeType, GameModeID, bModeTypeSatisfy, bModeIDSatisfy)
-    return bModeTypeSatisfy and bModeIDSatisfy
+function NetUtil.OnEnterBattleStageDelegate_MainCity(InStage)
+  log(bWriteLog and "NetUtil.OnEnterBattleStageDelegate_MainCity Stage: " .. tostring(InStage))
+  local loading_macro = require("client.slua.logic.loading.loading_macro")
+  local CurStagePercent = loading_macro.EnterBattleStagePercentMap[InStage]
+  log(bWriteLog and "NetUtil.OnEnterBattleStageDelegate_MainCity CurStagePercent: " .. tostring(CurStagePercent))
+end
+
+function NetUtil.BindEnterBattleStageDelegate(sub_mode)
+  log(bWriteLog and "NetUtil.BindEnterBattleStageDelegate sub_mode: " .. tostring(sub_mode))
+  NetUtil.RemoveEnterBattleStageDelegate()
+  if NetUtil.EnterBattleStageDelegate == nil then
+    local UIUtil = require("client.common.ui_util")
+    local GameFrontHUD = UIUtil.GetGameFrontendHUD()
+    if GameFrontHUD ~= nil then
+      local Lobby_Main_City = require("client.slua.logic.lobby.MainCity.Lobby_Main_City")
+      if Lobby_Main_City.IsMainCitySubMode(sub_mode) then
+        NetUtil.EnterBattleStageDelegate = GameFrontHUD.EnterBattleStageDelegate:Add(function(InStage)
+          NetUtil.OnEnterBattleStageDelegate_MainCity(InStage)
+        end)
+      else
+        NetUtil.EnterBattleStageDelegate = GameFrontHUD.EnterBattleStageDelegate:Add(function(InStage)
+          NetUtil.OnEnterBattleStageDelegate(InStage)
+        end)
+      end
+      log(bWriteLog and "ClientEntry ----- NetUtil.BindEnterBattleStageDelegate")
+    end
+  end
+end
+
+function NetUtil.RemoveEnterBattleStageDelegate()
+  log(bWriteLog and "NetUtil.RemoveEnterBattleStageDelegate")
+  if NetUtil.EnterBattleStageDelegate ~= nil then
+    local UIUtil = require("client.common.ui_util")
+    local GameFrontHUD = UIUtil.GetGameFrontendHUD()
+    if GameFrontHUD ~= nil then
+      GameFrontHUD.EnterBattleStageDelegate:Remove(NetUtil.EnterBattleStageDelegate)
+    end
+    NetUtil.EnterBattleStageDelegate = nil
+    log(bWriteLog and "ClientEntry ----- NetUtil.RemoveEnterBattleStageDelegate")
+  end
+end
+
+function NetUtil.StartCheckLoginRsp()
+  log(bWriteLog and "ClientEntry ----- NetUtil.StartCheckLoginRsp......")
+  NetUtil.checkLoginRsp = true
+  NetUtil.sendLoginTime = TimeUtil.OSTime()
+end
+
+function NetUtil.StopCheckLoginRsp()
+  log(bWriteLog and "ClientEntry ----- NetUtil.StopCheckLoginRsp!!!!!")
+  NetUtil.checkLoginRsp = false
+  NetUtil.sendLoginTime = 0
+  NetUtil.checkLoginRetryTime = 0
+  if 0 < NetUtil.checkBattleLoginRetryTime then
+    local realRetryTime = 1
+    if NetUtil.checkBattleLoginRetryTime > 2 then
+      realRetryTime = 2
+    elseif NetUtil.checkBattleLoginRetryTime > 5 then
+      realRetryTime = 3
+    end
+    local param = {realRetryTime}
+    NetUtil.GEMReportSubEvent("ReonnectAfterLoginFail", param)
+  end
+  NetUtil.checkBattleLoginRetryTime = 0
+  NetUtil.bIsTimeOutReconnect = 0
+end
+
+function NetUtil.StartCheckDSActive()
+  log(bWriteLog and "NetUtil.StartCheckDSActive")
+  local curStatus = LuaClassObj.GetGameStatus(bp_global)
+  log(bWriteLog and "ClientEntry -----  StartCheckDSActive isWaittingEnterBattle: " .. tostring(LobbySystem.isWaittingEnterBattle) .. ", curStatus: " .. curStatus)
+  if LobbySystem.isWaittingEnterBattle and NetUtil.EnterBattleTime > 0 and 0 < NetUtil.waitingEnterBattleStartTime and NetUtil.EnterBattleTime >= NetUtil.waitingEnterBattleStartTime then
+    log(bWriteLog and "NetUtil.EnterBattleTime >= NetUtil.waitingEnterBattleStartTime, Skip StartCheckDSActive.")
+    return
+  end
+  local dsNetState = Client.GetUnrealNetworkStatus(GameFrontendHUD)
+  if (LobbySystem.isWaittingEnterBattle or curStatus == GameStatus.Fighting) and dsNetState ~= "Online" and NetUtil.checkWaitingReEnterGameNotify == false then
+    NetUtil.checkWaitingReEnterGameNotify = true
+    NetUtil.waitingReEnterGameStartTime = TimeUtil.OSTime()
+    log(bWriteLog and "ClientEntry -----  waitingReEnterGameStartTime:" .. NetUtil.waitingReEnterGameStartTime)
+  end
+end
+
+function NetUtil.StopCheckDSActive()
+  log(bWriteLog and "ClientEntry -----  StopCheckDSActive")
+  NetUtil.checkWaitingReEnterGameNotify = false
+  NetUtil.waitingReEnterGameStartTime = 0
+end
+
+function NetUtil.StartCheckEnterBattle(sub_mode)
+  if LobbySystem.isWaittingEnterBattle then
+    NetUtil.checkEnterBattle = true
+    NetUtil.waitingEnterBattleStartTime = TimeUtil.OSTime()
+    local SubModeCfg = CDataTable.GetTableData("BTMode", sub_mode)
+    if SubModeCfg and SubModeCfg.LoadingTimeOut and SubModeCfg.LoadingTimeOut > 70 then
+      NetUtil.LoadingTimeOut = SubModeCfg.LoadingTimeOut
+    else
+      NetUtil.LoadingTimeOut = 70
+    end
+    if Client.IsAsanVersion() then
+      NetUtil.LoadingTimeOut = 1000
+    end
+    log(bWriteLog and "ClientEntry -----  waitingEnterBattleStartTime:" .. NetUtil.waitingEnterBattleStartTime)
+    log(bWriteLog and "ClientEntry -----  LoadingTimeOut:" .. NetUtil.LoadingTimeOut)
+    NetUtil.BindEnterBattleStageDelegate(sub_mode)
+    if LobbySystem.is_DeathMatchMode == true then
+      local TeamCompLoading = require("client.slua.logic.loading.logic_teamcomp_loading")
+      TeamCompLoading.SetInitPercent(50)
+    else
+      local LoadingSystem = require("client.slua.logic.loading.logic_loading")
+      LoadingSystem.SetInitPercent(50)
+    end
+  end
+end
+
+function NetUtil.StopCheckEnterBattle()
+  log(bWriteLog and "ClientEntry -----  StopCheckEnterBattle EnterBattleLoadingTime:", NetUtil.EnterBattleLoadingTime)
+  NetUtil.checkEnterBattle = false
+  NetUtil.waitingEnterBattleStartTime = 0
+  NetUtil.LoadingTimeOut = 70
+  NetUtil.RemoveEnterBattleStageDelegate()
+end
+
+function NetUtil.OnTick(curTime)
+  local ban_login_module = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.ban_login_module)
+  if ban_login_module.hasKickOut then
+    return
+  end
+  if NetUtil.gameTick then
+    if curTime - NetUtil.SendTime >= 5 then
+      NetUtil.SendTime = curTime
+      NetUtil.LobbyDelaySendTime = TimeUtil.GetMiliseconds()
+      NetHeartBeatHandler.send_heart_beat(curTime)
+    end
+    if curTime - NetUtil.SendOneTime >= 1 then
+      NetUtil.SendOneTime = curTime
+      if LobbySystem.isInLobby then
+        NetUtil.SendTss()
+      end
+    end
+  end
+end
+
+function NetUtil.OnChangeLobbyServerNotify(relogin_seconds, reason)
+  log(bWriteLog and "ClientEntry ----- OnChangeLobbyServerNotify relogin_seconds:" .. tostring(relogin_seconds) .. " reason:" .. tostring(reason))
+
+  local function _migrate()
+    log_warning(bWriteLog and "NetUtil.OnChangeLobbyServerNotify checkLoginOtherLobbyServer true")
+    NetUtil.checkLoginOtherLobbyServer = true
+    NetUtil.Disconnect()
+    local login_module = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.login_module)
+    login_module:HandlemServerMigrationAndConnect()
+  end
+
+  local handleFunc = NetUtil.Please_Relogin_Req
+  if reason and type(reason) == "string" and reason == "data-migration" then
+    handleFunc = _migrate
+  end
+  if 0 < relogin_seconds then
+    local time_ticker = require("common.time_ticker")
+    if NetUtil.PleaseReloginTimer then
+      time_ticker.RemoveTimer(NetUtil.PleaseReloginTimer)
+      NetUtil.PleaseReloginTimer = nil
+    end
+    NetUtil.PleaseReloginTimer = time_ticker.AddTimerOnce(relogin_seconds, handleFunc)
+  else
+    handleFunc()
+  end
+end
+
+function NetUtil.Please_Relogin_Req()
+  log(bWriteLog and "ClientEntry ----- Please_Relogin_Req ~~~~~~~")
+  log_warning(bWriteLog and "NetUtil.Please_Relogin_Req checkLoginOtherLobbyServer true")
+  NetUtil.checkLoginOtherLobbyServer = true
+  NetUtil.Disconnect()
+  NetUtil.tryConnect(Enum_LOGIN_REPORT_CFG.NET_RELOGIN)
+end
+
+function NetUtil.OnHeartBeatRsp(now)
+  TimeUtil.SetServerTimeInSec(now)
+  NetUtil.LobbyDelayRecvTime = TimeUtil.GetMiliseconds()
+end
+
+function NetUtil.GetZoneValue()
+  local ms = 10000
+  local ZoneSystem = require("client.slua.logic.teamup.logic_zone")
+  local zoneList = ZoneSystem.chooseZoneList
+  local zoneID = ZoneSystem.nChooseZoneID
+  if not (zoneID and zoneList) or #zoneList <= 0 then
+    return ms
+  end
+  local ip = ""
+  for _, v in ipairs(zoneList) do
+    if zoneID == v.zone_id then
+      ip = v.tpingsvr_ip
+      break
+    end
+  end
+  if ip ~= "" then
+    local UDPPingCollector = slua_GameFrontendHUD.UDPPingCollector
+    ms = UDPPingCollector:GetZoneServerDelay(ip)
+  end
+  if 10000 < ms then
+    ms = 80
+  end
+  return ms
+end
+
+function NetUtil.IsGrowthGuideSubMode(sub_mode)
+  local enter_guide = require("client.slua.logic.growth_project.enter_guide")
+  local mode_id = enter_guide.MatchId
+  if sub_mode == mode_id then
+    return true
+  else
+    return false
+  end
+end
+
+function NetUtil.ShowConnectionMsgBox(showPanelTimes, errorMsg)
+  log(bWriteLog and "ClientEntry -----  NetUtil.ShowConnectionMsgBox: " .. showPanelTimes .. ", curStatus:" .. GameStatus.GetGameStatus() .. ", errorMsg = " .. tostring(errorMsg))
+  NetUtil.gameTick = false
+
+  local function clickOkCallback()
+    NetUtil.tryConnect(Enum_LOGIN_REPORT_CFG.NET_CONNECT_MSGBOX)
+  end
+
+  local function clickCancelCallback()
+    local login = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.login_module)
+    login:backLogin()
+    local LogicFitVersionDownload = require("client.slua.logic.download.fit.logic_fitVersion_download")
+    LogicFitVersionDownload.TryReshowDeleteRestartHint("ShowConnectionMsgBoxCancel", true)
+  end
+
+  logic_connection_waiting:Hide(1)
+  local strTile = LocUtil.GetLocalizeResStr(102012)
+  local strMsg = LocUtil.GetLocalizeResStr(103015)
+  if showPanelTimes == 2 then
+    strMsg = LocUtil.GetLocalizeResStr(301226)
+  elseif showPanelTimes == 3 then
+    strMsg = LocUtil.GetLocalizeResStr(301227)
+  else
+    strMsg = LocUtil.GetLocalizeResStr(301228)
+  end
+  local extraData = {isConnectionPanel = true, androidCallback = clickCancelCallback}
+  if showPanelTimes < 4 then
+    local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+    CommonMsgBoxMgr.HideAllPanel()
+    CommonMsgBoxMgr.Show(2, strTile, strMsg, clickOkCallback, clickCancelCallback, LocUtil.GetLocalizeResStr(62649), nil, extraData)
+  else
+    local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+    CommonMsgBoxMgr.HideAllPanel()
+    CommonMsgBoxMgr.Show(1, strTile, strMsg, clickCancelCallback, nil, LocUtil.GetLocalizeResStr(62649), nil, extraData)
+  end
+end
+
+function NetUtil.tryConnect(reason)
+  local login_module = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.login_module)
+  local lobbyInfo = login_module.loginLobbyInfo
+  log_shipping_client("[Login process] ClientEntry -----  NetUtil.tryConnect curStatus:" .. GameStatus.GetGameStatus() .. " for reason = " .. tostring(reason))
+  NetUtil.gameTick = false
+  NetUtil.SendTime = TimeUtil.OSTime()
+  local isConnected = Client.IsConnected(NetInterface)
+  log(bWriteLog and "ClientEntry NetUtil.tryConnect Client.IsConnected is " .. tostring(isConnected))
+  if not GameStatus.IsInFightingStatus() then
+    logic_connection_waiting:Show(1)
+  end
+  NetUtil.ConnectReason = reason
+  if NetUtil.ConnectReason == Enum_LOGIN_REPORT_CFG.NET_MSG_TIME_OUT then
+    NetUtil.bIsTimeOutReconnect = 1
+  end
+  NetUtil.ConnectToURL(lobbyInfo.Url)
+end
+
+local normalEvent = {
+  [9999] = 1,
+  [211] = 1
+}
+local eventParam2ToErrorCode = {
+  [2002] = 18010163,
+  [2500] = 18010164,
+  [2515] = 18010161,
+  [2516] = 18010170,
+  [2517] = 18010170,
+  [2518] = 18010169
+}
+
+function NetUtil.OnNetworkEvent(eventID, eventParam, eventParam2)
+  local normalRes = eventParam2ToErrorCode[eventParam2]
+  local IMSDKSystem = require("client.logic.login.logic_imsdk")
+  local ShareMgr = require("client.logic.share.share_logic")
+  log(bWriteLog and "ClientEntry -----  OnNetworkEvent: eventID = " .. eventID .. " eventParam = " .. eventParam)
+  local login_module = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.login_module)
+  local curStatus = GameStatus.GetGameStatus()
+  logic_connection_waiting:Hide(1)
+  if eventID == 1 then
+    log(bWriteLog and "authorization initialized")
+  elseif eventID == 2 then
+    log(bWriteLog and "NetUtil.OnNetworkEvent, login result = " .. tostring(eventParam))
+    if PublishRegionMacros.IsGlobalOperationRegion() then
+      local logic_login_event = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.logic_login_event)
+      logic_login_event:HandleLoginResult(eventParam, eventParam2)
+      return
+    end
+    local SDKMacros = require("client.slua.config.ClientMacros.SDKMacros")
+    local IMSDKServerError = SDKMacros.IMSDKServerErrorCode
+    IMSDKSystem.StopIMSDKTimer()
+    NetUtil.noRefreshLogout = false
+    local SettingAccount = require("client.logic.setting.logic_setting_account")
+    SettingAccount.SetunifiedAccountLogging(false)
+    local SVPNSystem = require("client.slua.logic.gamemaster.logic_svpn")
+    SVPNSystem.OnIMSDKLoginResult(eventParam)
+    local logic_http_dns = require("client.slua.logic.httpdns.logic_http_dns")
+    logic_http_dns:OnMSDKLogin()
+    local logic_imsdk_interface = require("client.logic.login.logic_imsdk_interface")
+    logic_imsdk_interface:OnMSDKLogin()
+    local DevicePlatformNameMacros = require("client.slua.config.ClientMacros.DevicePlatformNameMacros")
+    if eventParam ~= 0 then
+      login_module:ShowButtonsAfterLoginFailed()
+      if eventParam ~= 106 and eventParam ~= 611 and eventParam ~= 701 and eventParam ~= 2 then
+        NetUtil.LogoutNoRefresh()
+      end
+      EventSystem:postEvent(EVENTTYPE_LOGIN, EVENTID_LOGIN_FAIL_NETUTIL)
+      local logic_fb_web_login = require("client.logic.login.logic_fb_web_login")
+      if logic_fb_web_login:HandleLoginFail(eventParam, eventParam2) then
+        return
+      end
+    end
+    if eventParam == 0 then
+      log(bWriteLog and "login ok")
+      login_module:ClearLoginCountAndTime()
+      EventSystem:postEvent(EVENTTYPE_LOGIN, EVENTID_LOGIN_SUCCESS_NETUTIL)
+      local logic_cloud_game = ModuleManager.GetModule(ModuleManager.CommonModuleConfig.logic_cloud_game)
+      logic_cloud_game:SendMessageToCloudGame(logic_cloud_game.ProtocolName.SDKLoginSuccess)
+
+      local function UpdateEndCallBack()
+        log(bWriteLog and "UpdateEndCallBack")
+        local channel = Client.GetLoginChannel(NetInterface)
+        log(bWriteLog and "authorization login ok, channel = " .. channel)
+        if channel == BP_ENUM_PLAYFORM_UnifiedAccountByiTOP then
+          local PlayerPrefsSystem = require("client.logic.LogicPlayerPrefs.playerprefs")
+          if login_module.phoneMailType ~= 0 then
+            local tb = {
+              unified_type = login_module.phoneMailType
+            }
+            print(bWriteLog and "UpdateEndCallBack save unified_type = " .. tostring(tb.unified_type))
+            PlayerPrefsSystem.SaveTableToFile_N(tb, PlayerPrefsSystem.ePlayerPrefsType.eMailPhoneLoginType)
+          end
+        end
+        if globalConfig.IsDirectConnect() == false and globalConfig.isSupervision == false then
+          log("hideAuthorizationUI")
+          local is_uepubgm = Client.IsUEPUBGM()
+          local servername = ""
+          if Client.IsEditor() then
+            local UEPUBGMConfig = RequireBlackList("blacklist.editor.uepubgm.UEPUBGMConfig")
+            servername = UEPUBGMConfig.GetServerName()
+          else
+            servername = Client.GetUEPUBGMServerName()
+          end
+          if not is_uepubgm or servername == "" then
+            login_module:Transition(login_module.ELoginFSMEvent.Event_LTCS)
+            if channel == BP_ENUM_PLAYFORM_WX and curStatus == GameStatus.Login then
+              ShowNotice("101709", true)
+            end
+            return
+          end
+          log(bWriteLog and "[ori]Start log in with uepubgm")
+          login_module:LoginToServer(servername)
+        else
+          log("Connect to Gate Directly")
+          login_module:ConnectToGate()
+        end
+      end
+
+      local version_up_module = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.version_up_module)
+      log(bWriteLog and "NetUtil.OnNetworkEvent, alreadyGrayUpdate = " .. tostring(version_up_module.bAlreadyGrayUpdate))
+      if not version_up_module.bAlreadyGrayUpdate then
+        version_up_module:StartGrayUpdate(UpdateEndCallBack)
+      else
+        UpdateEndCallBack()
+      end
+      NetUtil.needInitCentauriWhenLogin = true
+    elseif eventParam == 3 then
+      log(bWriteLog and "auth fail need retry")
+      ShowNotice(101713)
+    elseif eventParam == 106 then
+      log(bWriteLog and "auth fail for user cancel")
+      ShowNotice(101711)
+    elseif eventParam == 701 then
+      if curStatus == GameStatus.Login then
+        local title = LocUtil.GetLocalizeResStr(101001)
+        local notice = LocUtil.GetLocalizeResStr(4188)
+        local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+        CommonMsgBoxMgr.Show(1, title, notice)
+      end
+    elseif eventParam == 1001 or eventParam == 1002 then
+      log(bWriteLog and "client_entry NetUtil.OnNetworkEvent QuickLogin Fail eventParam:" .. tostring(eventParam))
+    elseif (eventParam == 211 or eventParam == 9999) and eventParam2 == 2146 then
+      if curStatus == GameStatus.Login then
+        NetUtil.ShowUnifiedAccountException()
+      end
+    elseif normalEvent[eventParam] and normalRes then
+      NetUtil.ShowMsgCommonMsg(normalRes)
+    elseif (eventParam == 211 or eventParam == 9999) and eventParam2 == IMSDKServerError.CHANNEL_OPENID_BANED then
+      local IMSDKHelper = import("IMSDKHelper")
+      local loginRetJson = IMSDKHelper.GetInstance():GetLastLoginResultJson()
+      local loginRet = json.decode(loginRetJson)
+      if loginRet.thirdRetCode == IMSDKServerError.CHANNEL_OPENID_BANED then
+        local thridMsgJson = loginRet.thirdRetMsg
+        local thridMsg = json.decode(thridMsgJson)
+        local openid = thridMsg.iOpenid
+        local channel = thridMsg.iChannel
+        local msg = thridMsg.msg
+        local bandEndTime = thridMsg.iBanEnd
+        login_module:ShowFreezePopupUI(openid, channel, bandEndTime)
+      end
+    elseif 9999 <= eventParam and eventParam <= 100000 then
+      login_module:UpdateLoginCountAndTime()
+      if curStatus == GameStatus.Login then
+        local title = LocUtil.GetLocalizeResStr(101001)
+        local notice = NetUtil.GetSDKErrorNotice(eventParam, eventParam2)
+        local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+        CommonMsgBoxMgr.Show(1, title, notice)
+      end
+    elseif eventParam == 611 then
+      log(bWriteLog and "login failed:" .. eventParam)
+      local client_imsdk_eventparam = require("client.logic.ClientEntry.client_imsdk_eventparam")
+      local channel = Client.GetLoginChannel(NetInterface)
+      log(bWriteLog and "login failed:" .. eventParam .. " channel:" .. channel)
+      if client_imsdk_eventparam.channel2ItopErrorCodeTable[channel] then
+        local data = {
+          ItopErrorCode = client_imsdk_eventparam.channel2ItopErrorCodeTable[channel],
+          eventParam2 = eventParam2,
+          channel = channel
+        }
+        UIManager.ShowUI(UIManager.UI_Config.Protection_UIBP, data)
+        return
+      else
+        login_module:UpdateLoginCountAndTime()
+        NetUtil.ShowSDKErrorNotice(eventParam, eventParam2)
+      end
+    else
+      log(bWriteLog and "login failed:" .. eventParam)
+      if eventParam ~= -1 and eventParam ~= 6 and eventParam ~= 7 and eventParam ~= 106 and eventParam ~= 107 and eventParam ~= 109 and eventParam ~= 200 then
+        if curStatus ~= GameStatus.Login then
+          return
+        end
+        login_module:UpdateLoginCountAndTime()
+        NetUtil.ShowSDKErrorNotice(eventParam, eventParam2)
+        return
+      end
+      login_module:UpdateLoginCountAndTime()
+      login_module:ShowLoginUI()
+      if eventParam == 7 and DevicePlatformNameMacros.IsPC() then
+        ShowNotice(101710)
+      end
+    end
+  elseif eventID == 3 then
+    log(bWriteLog and "NetUtil.OnNetworkEvent, logout result = " .. tostring(eventParam))
+    if NetUtil.noRefreshLogout ~= true then
+      local login = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.login_module)
+      login:backLogin(1)
+    end
+    NetUtil.noRefreshLogout = false
+  elseif eventID == 4 then
+    IMSDKSystem.StopIMSDKTimer()
+    EventSystem:postEvent(EVENTTYPE_SHARE, EVENTID_SHARE_BACK)
+    log(bWriteLog and "shared success")
+    ShareMgr.onShareResult(1, "")
+    local webModule = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.webModule)
+    local url = webModule:GetURLForComebackAfterShare()
+    if url ~= nil then
+      log(bWriteLog and "NetUtil.OnNetworkEvent, auto OpenURL afer share, url = " .. tostring(url))
+      url = webModule:AddParameterByPersonalInfo(url)
+      local WebviewSDK = require("client.slua.logic.url.logic_webview_sdk")
+      WebviewSDK:OpenURL(url)
+    end
+  elseif eventID == 253 then
+    log(bWriteLog and "NetUtil.OnNetworkEvent, OnMigrationNotify, result = " .. tostring(eventParam))
+    local ui = UIManager.GetUI(UIManager.UI_Config.data_migration)
+    if ui ~= nil then
+      UIManager.CloseUI(UIManager.UI_Config.data_migration)
+    end
+    local DataMigrationSystem = require("client.slua.logic.data_migration.data_migration_logic")
+    log(bWriteLog and "[DeanJYT] NetUtil.OnNetworkEvent, OnMigrationNotify isDoneNextStep = " .. tostring(DataMigrationSystem.isDoneNextStep) .. ", nextStep type = " .. tostring(type(DataMigrationSystem.nextStep)))
+    if not DataMigrationSystem.isDoneNextStep and DataMigrationSystem.nextStep then
+      DataMigrationSystem.nextStep()
+    end
+    if eventParam == 1 then
+      local login = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.login_module)
+      login:sendLogout()
+      DataMigrationSystem.SetNoticeId(21194)
+    elseif eventParam == -741 then
+      ShowNotice(LocUtil.GetLocalizeResStr(11595))
+    elseif eventParam == 2 then
+    else
+      ShowNotice(LocUtil.GetLocalizeResStr(740002))
+    end
+  elseif eventID == 255 then
+    log(bWriteLog and "received bind intl event,eventid : " .. eventParam)
+    IMSDKSystem.StopIMSDKTimer()
+    EventSystem:postEvent(EVENTTYPE_BIND_INTL, EVENTID_INTL_BIND_NOTIFY, eventParam)
+  end
+end
+
+function NetUtil.ShowUnifiedAccountException()
+  local title = LocUtil.GetLocalizeResStr(101001)
+  local notice = LocUtil.GetLocalizeResStr(778877)
+
+  local function linkCallbackHandler()
+    local LogicCustomerService = require("client.slua.logic.CustomerService.LogicCustomerService")
+    LogicCustomerService.HelpshiftShowFAQsWithInfo()
+  end
+
+  local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+  CommonMsgBoxMgr.Show(1, title, notice, nil, nil, nil, nil, {urlHandle = linkCallbackHandler})
+end
+
+function NetUtil.ShowMsgCommonMsg(noticeID)
+  log(bWriteLog and "  NetUtil.ShowMsgCommonMsg. noticeID: " .. tostring(noticeID))
+  noticeID = noticeID or 778877
+  local title = LocUtil.GetLocalizeResStr(101001)
+  local notice = LocUtil.GetLocalizeResStr(noticeID)
+  local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+  CommonMsgBoxMgr.Show(1, title, notice)
+end
+
+function NetUtil.GetSDKErrorNotice(eventParam, eventParam2)
+  local notice = LocUtil.GetLocalizeResStr(101205)
+  if not PublishRegionMacros.IsGlobalOperationRegion() then
+    notice = notice .. string.format(" (%d,%d)", eventParam, eventParam2)
+  end
+  local DevicePlatformNameMacros = require("client.slua.config.ClientMacros.DevicePlatformNameMacros")
+  if eventParam == 11016 then
+    notice = LocUtil.GetLocalizeResStr(4178)
+  elseif eventParam == 11500 then
+    notice = LocUtil.GetLocalizeResStr(4179)
+  elseif eventParam == 11005 then
+    notice = LocUtil.GetLocalizeResStr(4180)
+  elseif eventParam == 11020 then
+    notice = LocUtil.GetLocalizeResStr(4181)
+  elseif eventParam == 11003 then
+    notice = LocUtil.GetLocalizeResStr(4182)
+  elseif eventParam == 11001 then
+    notice = LocUtil.GetLocalizeResStr(4183)
+  elseif eventParam == 11002 then
+    notice = LocUtil.GetLocalizeResStr(4184)
+  elseif eventParam == 20002 then
+    notice = LocUtil.GetLocalizeResStr(4322)
+  elseif eventParam2 == 2001 then
+    notice = LocUtil.GetLocalizeResStr(200000149)
+  elseif eventParam == 9999 and Client.GetLoginChannel(NetInterface) == BP_ENUM_PLAYFORM_TWITTER and Client.GetDevicePlatformName() == DevicePlatformNameMacros.Android and Client.IsInstallTwitter(NetInterface) == false then
+    notice = LocUtil.GetLocalizeResStr(7496)
+  end
+  return notice
+end
+
+function NetUtil.ShowSDKErrorNotice(eventParam, eventParam2)
+  local title = LocUtil.GetLocalizeResStr(101001)
+  local notice = ""
+  if Client.GetLoginChannel(NetInterface) == BP_ENUM_PLAYFORM_UnifiedAccountByiTOP then
+    notice = LocUtil.GetLocalizeResStr(101205)
+  else
+    notice = LocUtil.GetLocalizeResStr(101100 + eventParam)
+  end
+  if eventParam2 == 2001 then
+    notice = LocUtil.GetLocalizeResStr(200000149)
+  elseif eventParam2 == -566 then
+    notice = LocUtil.GetLocalizeResStr(75472)
+  end
+  if notice ~= "" then
+    local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+    if eventParam2 ~= 2001 and eventParam2 ~= -566 then
+      notice = notice .. string.format(" (%d,%d)", eventParam, eventParam2)
+    end
+    CommonMsgBoxMgr.Show(1, title, notice)
+  end
+end
+
+function NetUtil.OnDSServerConnectionErrorNotify(gameID, reason)
+  log(bWriteLog and "ClientEntry -----  OnDSServerConnectionErrorNotify -------- gameID:" .. gameID .. ", reason:" .. reason .. ", BattleResult:" .. tostring(BattleResult.IgnoreDSError))
+  if BattleResult.IgnoreDSError then
+    log(bWriteLog and "ClientEntry -----  BattleResult.IgnoreDSError return！！！！")
+    return
+  end
+  local isUGCLoadError = false
+  if reason == "load_ugc_err" then
+    isUGCLoadError = true
+    local LogicUGCCRUD = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.LogicUGCCRUD)
+    if LogicUGCCRUD:GetIsEditMod() then
+      LogicUGCCRUD:SetIsEditMod(false)
+      LobbySystem.SetWaitingBattleFlag(false)
+      NetUtil.StopCheckEnterBattle()
+    elseif LobbySystem.isWaittingEnterBattle then
+      LobbySystem.SetWaitingBattleFlag(false)
+      NetUtil.StopCheckEnterBattle()
+    end
+  end
+  local curStatus = LuaClassObj.GetGameStatus(bp_global)
+  log(bWriteLog and "NetUtil.OnDSServerConnectionErrorNotify curStatus = " .. tostring(curStatus))
+  if curStatus ~= GameStatus.Fighting then
+    log(bWriteLog and "ClientEntry -----  not in fighting dont show msgbox!!!" .. curStatus)
+    if isUGCLoadError then
+      local LoadingSystem = require("client.slua.logic.loading.logic_loading")
+      LoadingSystem.RefreshLoadPercent(1)
+      ShowNotice(511009)
+    end
+  end
+  if GameStatus.IsInLobbyOrMainCity() then
+    log(bWriteLog and "NetUtil.OnDSServerConnectionErrorNotify ClientEntry IsLobbyOrMainCity")
+    if slua_GameFrontendHUD and slua_GameFrontendHUD.UnrealNetworkStatus then
+      log(bWriteLog and "NetUtil.OnDSServerConnectionErrorNotify 1 UnrealNetworkStatus = " .. tostring(slua_GameFrontendHUD.UnrealNetworkStatus) .. " g_game_id = " .. tostring(g_game_id))
+      if g_game_id and gameID and g_game_id == gameID then
+        log(bWriteLog and "NetUtil.OnDSServerConnectionErrorNotify modify UnrealNetworkStatus")
+        slua_GameFrontendHUD.UnrealNetworkStatus = "Offline"
+      end
+      log(bWriteLog and "NetUtil.OnDSServerConnectionErrorNotify 2 UnrealNetworkStatus = " .. tostring(slua_GameFrontendHUD.UnrealNetworkStatus))
+    end
+    local LoadingSystem = require("client.slua.logic.loading.logic_loading")
+    LoadingSystem.RefreshLoadPercent(1)
+    if LobbySystem.is_DeathMatchMode then
+      local TeamCompLoading = require("client.slua.logic.loading.logic_teamcomp_loading")
+      TeamCompLoading.RefreshLoadPercent(1)
+    end
+    EventSystem:postEvent(EVENTTYPE_NETWORK, EVENTID_MAIN_CITY_DS_CONNECTION_ERROR, gameID, reason)
+    return
+  end
+  if curStatus ~= GameStatus.Fighting then
+    return
+  end
+  local strTile = LocUtil.GetLocalizeResStr(102012)
+  local strMsg = LocUtil.GetLocalizeResStr(301229)
+  if reason == "timeout" then
+    strMsg = LocUtil.GetLocalizeResStr(301230)
+  elseif reason == "active-timeout" then
+    strMsg = LocUtil.GetLocalizeResStr(301231)
+  end
+  local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+  CommonMsgBoxMgr.Show(1, strTile, strMsg, function()
+    FuncUtil.ShowLoadingToLobby()
+    Client.ReturnToLobby(GameFrontendHUD)
+    if not NetManager.bConnected and LobbySystem.CheckOpen(BP_ENUM_IS_QUERY_PLAYER_STETE_AFTER_LOADING) then
+      local login_module = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.login_module)
+      login_module:reqLoginLobby(true, Enum_LOGIN_REPORT_CFG.DS_ERR)
+    else
+      local MatchSystem = require("client.slua.logic.match.logic_match")
+      MatchSystem.SetQueryPlayerFlag(true)
+    end
+    Client.TPerforPlatDisconnectReport(GameFrontendHUD, 14)
+  end, nil, nil, nil, true)
+end
+
+function NetUtil.LogOut()
+  log(bWriteLog and "ClientEntry ----- NetUtil.LogOut()")
+  NetUtil.SendPkg("logout")
+  if NetUtil.PleaseReloginTimer then
+    local time_ticker = require("common.time_ticker")
+    time_ticker.RemoveTimer(NetUtil.PleaseReloginTimer)
+    NetUtil.PleaseReloginTimer = nil
+  end
+end
+
+function NetUtil.sync_time(serverTime)
+  log(bWriteLog and string.format("sync_time :%s", TimeUtil.FormatTime_YMDHMS(serverTime, true)))
+  TimeUtil.SetServerTimeInSec(serverTime)
+end
+
+function NetUtil.LogoutNoRefresh()
+  NetUtil.noRefreshLogout = true
+  local SettingAccount = require("client.logic.setting.logic_setting_account")
+  SettingAccount.ClientLogout()
+end
+
+function NetUtil.ProcOnDisconnected()
+  NetUtil.tNetDisconnected = TimeUtil.OSTime()
+end
+
+function NetUtil.ProcOnConnecting()
+  NetUtil.tNetConnecting = TimeUtil.OSTime()
+end
+
+function NetUtil.ProcOnConnected()
+  NetUtil.tNetConnected = TimeUtil.OSTime()
+end
+
+function NetUtil.CheckSpecialDeviceNetFlash()
+  if not (NetUtil.tNetDisconnected > 0 and NetUtil.tNetConnecting > NetUtil.tNetDisconnected and NetUtil.tNetConnected > NetUtil.tNetConnecting and NetUtil.tNetConnecting - NetUtil.tNetDisconnected <= 1) or NetUtil.tNetConnected - NetUtil.tNetDisconnected <= 1 then
   end
   return false
 end
 
-function BRPlayerCharacterBase:LuaHandleParachuteStateChanged(LastParachuteState, NewParachuteState)
-  BRPlayerCharacterBase.__super.LuaHandleParachuteStateChanged(self, LastParachuteState, NewParachuteState)
-  if not Client then
-    local uCurrentPlayerControl = self:GetPlayerControllerSafety()
-    if slua.isValid(uCurrentPlayerControl) and uCurrentPlayerControl.CheckParachuteOpenFeature then
-      if NewParachuteState == EParachuteState.PS_Opening then
-        if uCurrentPlayerControl.CheckParachuteOpenFeature.SatrtCheckShowParachuteCloseUI then
-          uCurrentPlayerControl.CheckParachuteOpenFeature:SatrtCheckShowParachuteCloseUI()
-        end
-      elseif NewParachuteState == EParachuteState.PS_None then
-        if uCurrentPlayerControl.CheckParachuteOpenFeature.RecoverParachuteOpenParam then
-          uCurrentPlayerControl.CheckParachuteOpenFeature:RecoverParachuteOpenParam()
-        end
-        if uCurrentPlayerControl.CheckParachuteOpenFeature.ClearTimerAndState then
-          uCurrentPlayerControl.CheckParachuteOpenFeature:ClearTimerAndState()
-        end
+function NetUtil.MoveFollowTarget(follow_type, follow_uid)
+  follow_uid = follow_uid or 0
+  Client.MoveFollowTarget(GameFrontendHUD, follow_type, follow_uid)
+end
+
+function NetUtil.check_dh_packet_key(packet_key, svr_packet_key_md5, from, dh_ext_info, bReportDSInfo)
+  log(bWriteLog and "NetUtil.check_dh_packet_key")
+  if type(packet_key) ~= "string" then
+    sandbox.LogError("NetUtil.check_dh_packet_key packet_key=" .. tostring(packet_key))
+    return
+  end
+  if type(svr_packet_key_md5) ~= "string" then
+    sandbox.LogError("NetUtil.check_dh_packet_key svr_packet_key_md5=" .. tostring(svr_packet_key_md5))
+    return
+  end
+  local packet_key_md5 = Client.MD5LuaString(packet_key)
+  dh_ext_info.packet_key_md5 = packet_key_md5
+  dh_ext_info.svr_packet_key_md5 = svr_packet_key_md5
+  log_tree("dh_ext_info = ", dh_ext_info)
+  if bReportDSInfo or string.lower(packet_key_md5) ~= string.lower(svr_packet_key_md5) then
+    log(bWriteLog and "NetUtil.check_dh_packet_key report")
+    NetUtil.SendPkg("report_dh_calc_key_error", from, dh_ext_info)
+  end
+  log(bWriteLog and "NetUtil.check_dh_packet_key packet_key_md5=" .. packet_key_md5 .. " svr_packet_key_md5=" .. svr_packet_key_md5)
+end
+
+function NetUtil.DecXorForBattle(src, key)
+  if src == nil then
+    sandbox.LogError("FuncUtil.DecXorForBattle src == nil!")
+    return
+  end
+  if key == nil then
+    sandbox.LogError("FuncUtil.DecXorForBattle key == nil!")
+    return
+  end
+  local ssrc = tostring(src)
+  local ssrc_len = string.len(ssrc)
+  if ssrc_len == 0 then
+    sandbox.LogError("FuncUtil.DecXorForBattle src len == 0!")
+    return
+  end
+  local skey = tostring(key)
+  local skey_len = string.len(skey)
+  if skey_len == 0 then
+    sandbox.LogError("FuncUtil.DecXorForBattle key len == 0!")
+    return
+  end
+  local dec_src = {}
+  local kidx = 1
+  for i = 1, ssrc_len do
+    local ch_src = string.byte(ssrc, i)
+    local ch_key = string.byte(skey, kidx)
+    kidx = kidx % skey_len + 1
+    local ch = ch_src ~ ch_key
+    table.insert(dec_src, string.char(ch))
+  end
+  return table.concat(dec_src)
+end
+
+function NetUtil.ShowDSTimeOutTipsUI(IsShow, nShowMask)
+  local bCurrentDSLongShowTimeOut = NetUtil.nDSTimeOutShowBitMask & NetUtil.DSTimeOutLong
+  if 0 < bCurrentDSLongShowTimeOut and nShowMask > NetUtil.DSTimeOutLong then
+    print(bWriteLog and "NetUtil.ShowDSTimeOutTipsUI forbidden by DS Long timeout, nShowMask:", nShowMask)
+    return
+  end
+  if UIManager.UI_Config_InGame == nil or UIManager.UI_Config_InGame.WeakNetworkUI == nil then
+    return
+  end
+  if IsShow then
+    local WeakNetworkUI = UIManager.GetUI(UIManager.UI_Config_InGame.WeakNetworkUI)
+    if not NetUtil.dsTimeOutTipsUIShowing then
+      EventSystem:postEvent(EVENTTYPE_CLIENT_TLOG, EVENTID_ADD_VALUE_TLOG, "WeakNetworkNum", 1)
+      if WeakNetworkUI == nil then
+        UIManager.ShowUI(UIManager.UI_Config_InGame.WeakNetworkUI)
+      else
+        WeakNetworkUI:ShowWeakIcon()
       end
+      NetUtil.nDSTimeOutShowBitMask = NetUtil.nDSTimeOutShowBitMask | nShowMask
+      NetUtil.dsTimeOutTipsUIShowing = true
+      print(bWriteLog and "NetUtil.ShowDSTimeOutTipsUI  Show nShowMask:", nShowMask)
     end
-  end
-end
-
-function BRPlayerCharacterBase:OnLanded()
-  printf("BRPlayerCharacterBase:OnLanded PlayerKey:%d", self.PlayerKey)
-  if self.HandleOnLanded then
-    self:HandleOnLanded(-1)
-  end
-  if not Client then
-    local uCurrentPlayerControl = self:GetPlayerControllerSafety()
-    if slua.isValid(uCurrentPlayerControl) and uCurrentPlayerControl.CheckParachuteOpenFeature then
-      if uCurrentPlayerControl.CheckParachuteOpenFeature.ClearTimerAndState then
-        uCurrentPlayerControl.CheckParachuteOpenFeature:ClearTimerAndState()
-      end
-      if uCurrentPlayerControl.CheckParachuteOpenFeature.ResetCheckShowUI then
-        uCurrentPlayerControl.CheckParachuteOpenFeature:ResetCheckShowUI()
-      end
-    end
-  end
-end
-
-function BRPlayerCharacterBase:ReceiveEndPlay(EndPlayReason)
-  BRPlayerCharacterBase.__super.ReceiveEndPlay(self, EndPlayReason)
-  if Client then
-    GameplayData.RemoveCharacter(self.Object)
-  end
-end
-
-function BRPlayerCharacterBase:IsWarGameMode()
-  local uGameState = GameplayData:GetGameState()
-  if slua.isValid(uGameState) and Game:IsClassOf(uGameState, STExtraGameStateBase) then
-    return uGameState.GameModeType == EGameModeType.EWarGameMode
   else
+    local WeakNetworkUI = UIManager.GetUI(UIManager.UI_Config_InGame.WeakNetworkUI)
+    if WeakNetworkUI ~= nil then
+      WeakNetworkUI:HideWeakIcon()
+    end
+    NetUtil.dsTimeOutTipsUIShowing = false
+    NetUtil.nDSTimeOutShowBitMask = NetUtil.nDSTimeOutShowBitMask & ~nShowMask
+    print(bWriteLog and "NetUtil.ShowDSTimeOutTipsUI  Hide nShowMask:", nShowMask)
+  end
+end
+
+function NetUtil.GetAutoReconnectParam()
+  log(bWriteLog and "NetUtil.GetAutoReconnectParam")
+  local param = {
+    times = 2,
+    showFunc = nil,
+    clearFunc = nil
+  }
+  local systemConfig = {
+    {
+      checkFunc = RoomSystem.CheckNeedReconnect,
+      setFunc = RoomSystem.SetAutoReconnectParam
+    }
+  }
+  for i, v in ipairs(systemConfig) do
+    if v.checkFunc() then
+      v.setFunc(param)
+      break
+    end
+  end
+  return param
+end
+
+function NetUtil.ClearAutoReconnectParam()
+  if not NetUtil.AutoReconnectParam then
+    return
+  end
+  log(bWriteLog and "NetUtil.ClearAutoReconnectParam")
+  NetUtil.ClearAutoReconnectTimer()
+  if NetUtil.AutoReconnectParam.clearFunc then
+    NetUtil.AutoReconnectParam.clearFunc()
+  end
+  NetUtil.AutoReconnectParam = nil
+end
+
+function NetUtil.ClearAutoReconnectTimer()
+  if NetUtil.autoReconnectTimer then
+    local timer_ticker = require("common.time_ticker")
+    timer_ticker.RemoveTimer(NetUtil.autoReconnectTimer)
+    NetUtil.autoReconnectTimer = nil
+  end
+end
+
+function NetUtil.NetUnstableReport.RecordChange(bUnstable)
+  local Report = NetUtil.NetUnstableReport
+  if not Report.Enabled then
+    return
+  end
+  if Report.LastRecordedUnstable == bUnstable then
+    return
+  end
+  Report.LastRecordedUnstable = bUnstable
+  local MaxSize = Report.HistoryMaxSize
+  local writeIndex = Report.HistoryHeadIndex
+  Report.History[writeIndex] = {
+    Time = os.time(),
+    Unstable = bUnstable
+  }
+  if MaxSize <= writeIndex then
+    Report.HistoryHeadIndex = 1
+  else
+    Report.HistoryHeadIndex = writeIndex + 1
+  end
+  if MaxSize > Report.HistoryCount then
+    Report.HistoryCount = Report.HistoryCount + 1
+  end
+end
+
+function NetUtil.NetUnstableReport.IsNetUnstableAtTime(queryTime)
+  if type(queryTime) ~= "number" then
     return false
   end
-end
-
-function BRPlayerCharacterBase:BPOnRecycled()
-  print(bWriteLog and string.format("%s BPOnRecycled()", Game:GetPlainName(self.Object)))
-  if Client then
-    self:ResetMeshRelativeLocationAndRotation()
+  local Report = NetUtil.NetUnstableReport
+  if not Report.Enabled then
+    return false
   end
-end
-
-function BRPlayerCharacterBase:BPOnRespawned()
-  print(bWriteLog and string.format("%s BPOnRespawned()", Game:GetPlainName(self.Object)))
-  if Client then
-    self:ResetMeshRelativeLocationAndRotation()
+  local Count = Report.HistoryCount
+  if Count <= 0 then
+    return false
   end
-end
-
-function BRPlayerCharacterBase:ReceiveOnRecycle()
-  print(bWriteLog and string.format("%s IReusable:ReceiveOnRecycle()", Game:GetPlainName(self.Object)))
-  if Client then
-    self:ResetMeshRelativeLocationAndRotation()
-    GameplayData.RemoveCharacter(self.Object)
+  local MaxSize = Report.HistoryMaxSize
+  local newestIndex = Report.HistoryHeadIndex - 1
+  if newestIndex < 1 then
+    newestIndex = MaxSize
   end
-end
-
-function BRPlayerCharacterBase:ReceiveOnSpawn()
-  print(bWriteLog and string.format("%s IReusable:ReceiveOnSpawn()", Game:GetPlainName(self.Object)))
-  if Client then
-    self:ResetMeshRelativeLocationAndRotation()
-    GameplayData.AddCharacter(self.Object)
-  end
-end
-
-function BRPlayerCharacterBase:ResetMeshRelativeLocationAndRotation()
-  if Game:IsValid(self.Object) and Game:IsValid(self.Mesh) then
-    local uDefaultMeshRot = FRotator(0, -90, 0)
-    local uDefaultMeshRelativeLoc = FVector(0, 0, 0)
-    if self.Mesh.K2_SetRelativeRotation then
-      self.Mesh:K2_SetRelativeRotation(uDefaultMeshRot, false, nil, false)
+  for i = 0, Count - 1 do
+    local idx = newestIndex - i
+    if idx < 1 then
+      idx = idx + MaxSize
     end
-    self:CacheInitialMeshOffset(uDefaultMeshRelativeLoc, uDefaultMeshRot)
-    local vRelativeRot = self.Mesh.RelativeRotation
-    local vBaseRotationOffset = self.BaseRotationOffset
-    local vBaseRotation = Game:QuatToRotator(vBaseRotationOffset)
-    print(bWriteLog and bWriteLog and string.format("%s ResetMeshRelativeLocationAndRotation() Mesh.RelativeRotation: %s %s %s   Pawn.BaseRotationOffset:%s %s %s ", Game:GetPlainName(self.Object), tostring(vRelativeRot.Pitch), tostring(vRelativeRot.Yaw), tostring(vRelativeRot.Roll), tostring(vBaseRotation.Pitch), tostring(vBaseRotation.Yaw), tostring(vBaseRotation.Roll)))
+    local record = Report.History[idx]
+    if record ~= nil and queryTime >= record.Time then
+      return record.Unstable
+    end
   end
+  return false
 end
 
-function BRPlayerCharacterBase:HandleOnMovementModeChangedNew()
-  print(bWriteLog and "BRPlayerCharacterBase:HandleOnMovementModeChanged11")
-  if Game:IsValid(self.STCharacterMovement) and self.STCharacterMovement.MovementMode == EMovementMode.MOVE_Swimming and self:CheckBaseIsMoveable() then
-    print(bWriteLog and "BRPlayerCharacterBase:HandleOnMovementModeChanged22")
-    self.CharacterMovement:SetBase(nil, "", true)
-  end
-  if self.Role == ENetRole.ROLE_AutonomousProxy and Game:IsValid(self.STCharacterMovement) and self.STCharacterMovement.MovementMode == EMovementMode.MOVE_Walking and UIManager.UI_Config_InGame.ParachuteOpenUI then
-    print(bWriteLog and "BRPlayerCharacterBase:HandleOnMovementModeChangedNew CloseUI")
-    UIManager.CloseUI(UIManager.UI_Config_InGame.ParachuteOpenUI)
-  end
-end
+if _G.IsEnableMockGameSvr then
+  function NetUtil.SendMsgToMockGameSvr(MsgType, ...)
+    print(bWriteLog and string.format("NetUtil.LoginMockGameSvr MsgType = %s", MsgType))
 
-function BRPlayerCharacterBase:BPOnMissPlayerDamageRecord()
-end
-
-function BRPlayerCharacterBase:PreAttachedToVehicle()
-  local IsDS = UKismetSystemLibrary.IsDedicatedServer(self)
-  if not IsDS then
-    return
-  end
-  local MainPlayerController = self:GetPlayerControllerSafety()
-  if not slua.isValid(MainPlayerController) then
-    return
-  end
-  local CharacterAvatarComp2_BP = self.CharacterAvatarComp2_BP
-  if not slua.isValid(CharacterAvatarComp2_BP) then
-    return
-  end
-  local CommerAvatarDataUtil = require("GameLua.Activity.Commercialize.GamePlay.CommerAvatarDataUtil")
-  local changedVehicleId = CommerAvatarDataUtil:ChangeVehicleSkinByClothes(MainPlayerController, CharacterAvatarComp2_BP)
-  local ESTExtraVehicleShapeType = import("ESTExtraVehicleShapeType")
-  if changedVehicleId then
-    local UAvatarUtils = import("AvatarUtils")
-    if UAvatarUtils.GetVehicleShapeBySkinID(changedVehicleId) == ESTExtraVehicleShapeType.VST_Horse then
-      local uCurPlayerState = self:GetPlayerStateSafety()
-      if slua.isValid(uCurPlayerState) then
-        print(bWriteLog and "  BRPlayerCharacterBase:PreAttachedToVehicle. changedVehicleId: " .. tostring(changedVehicleId))
-        uCurPlayerState:AddGeneralCount(468, 1, false)
-      end
+    if MsgType == "login" then
+      NetUtil.SendPkg("mockgamesvr_login", ...)
     end
   end
 end
+UnrealNet.NetworkStatus = {
+  Offline = "Offline",
+  Connecting = "Connecting",
+  Online = "Online",
+  Lost = "Lost",
+  RecoverableLost = "RecoverableLost"
+}
+UnrealNet.NetworkEvent = {
+  RemoteHostResolved = "RemoteHostResolved",
+  NetworkEstablished = "NetworkEstablished",
+  NetworkRecovered = "NetworkRecovered"
+}
+UnrealNet.NetworkException = {
+  FailureReceived = "FailureReceived",
+  ConnectionLost = "ConnectionLost",
+  ConnectionTimeout = "ConnectionTimeout",
+  ConnectionLongTimeNoReceived = "ConnectionLongTimeNoReceived",
+  ConnectingTimeout = "ConnectingTimeout",
+  PendingConnectionFailure = "PendingConnectionFailure",
+  CriticalSocketError = "CriticalSocketError",
+  ActorChannelError = "ActorChannelError"
+}
+UnrealNet.FailureReceivedReason = {
+  CharacterDead = "CharacterDead",
+  TeammatesAllDead = "TeammatesAllDead",
+  GameOver = "GameOver",
+  TrainingOver = "TrainingOver",
+  CheatDetected = "CheatDetected",
+  WatchedPlayerGone = "WatchedPlayerGone",
+  NormalNetDriverShutdown = "Normal_NetDriverShutdown",
+  HostClosedConnection = "Host closed the connection."
+}
 
-function BRPlayerCharacterBase:ParachuteJump()
-  local uPlayerController = self:GetControllerSafety()
-  if slua.isValid(uPlayerController) then
-    if not self:GetEnsure() then
-      if uPlayerController:GetCurrentStateType() ~= EStateType.State_ParachuteJump and uPlayerController:GetCurrentStateType() ~= EStateType.State_ParachuteOpen then
-        self:SwitchPoseState(ESTEPoseState.Stand, true, true, true, false)
-        uPlayerController:ReInitParachuteItem()
-        uPlayerController:ServerChangeStatePC(EStateType.State_ParachuteJump)
+function UnrealNet.HandleNetworkEvent(EventType, EventMessage, ...)
+  EventMessage = EventMessage or ""
+  NetUtil.SendPkg("report_unrealnet_event", g_game_id, EventType, EventMessage)
+  if EventType == UnrealNet.NetworkEvent.RemoteHostResolved then
+    return
+  end
+  local curStatus = LuaClassObj.GetGameStatus(bp_global)
+  log(bWriteLog and string.format("gavins NetworkEvent %s, curstatus %s", EventType, curStatus))
+  if EventType == "NetworkEstablished" or EventType == "NetworkRecovered" then
+    logic_connection_waiting:Hide(1)
+    NetUtil.dsTimeOutRetryTimes = 0
+    local logic_main_city_reconnect = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.logic_main_city_reconnect)
+    logic_main_city_reconnect.maincity_dsTimeOutRetryTimes = 0
+    if EventType == "NetworkEstablished" and GameStatus.IsInMainCity() then
+      logic_main_city_reconnect:CheckDSVersion(EventMessage)
+    end
+    NetUtil.StopCheckDSActive()
+    if curStatus == GameStatus.Fighting and not GameStatus.IsInMainCity() then
+      local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+      CommonMsgBoxMgr.HideAllPanel()
+    end
+    NetUtil.ShowDSTimeOutTipsUI(false, NetUtil.DSTimeOutLong)
+  end
+end
+
+function UnrealNet.FilterNetworkException(ExceptionType, ErrorMessage)
+  if ExceptionType == UnrealNet.NetworkException.FailureReceived then
+    if string.find(ErrorMessage, UnrealNet.FailureReceivedReason.NormalNetDriverShutdown) ~= nil then
+      return false
+    end
+    if string.find(ErrorMessage, UnrealNet.FailureReceivedReason.HostClosedConnection) == 1 then
+      return false
+    end
+  end
+  if string.find(ErrorMessage, "SwitchIsland") == 1 then
+    log(bWriteLog and "SwitchIsland is true")
+    return false
+  elseif string.find(ErrorMessage, "Normal_ChannelCleanUp") ~= nil then
+    local curStatus = LuaClassObj.GetGameStatus(bp_global)
+    if curStatus == GameStatus.Login or curStatus == GameStatus.Loading then
+      log(bWriteLog and "Is in login")
+      return false
+    end
+    if LobbySystem and LobbySystem.isWaitToEnterGame then
+      log(bWriteLog and "LobbySystem.isWaitToEnterGame true")
+      return false
+    end
+  end
+  return true
+end
+
+function UnrealNet.NetworkExceptionAddEnterBattleStage(InErrorMessage)
+  local EnterBattleFinishedStage = ""
+  local UIUtil = require("client.common.ui_util")
+  if UIUtil.GetGameFrontendHUD() ~= nil then
+    EnterBattleFinishedStage = "Stage: " .. UIUtil.GetGameFrontendHUD():GetClientEnterBattleStage()
+  end
+  local FinalErrorMessage = ""
+  if InErrorMessage == nil or #InErrorMessage == 0 then
+    FinalErrorMessage = EnterBattleFinishedStage
+  else
+    FinalErrorMessage = EnterBattleFinishedStage .. " " .. InErrorMessage
+  end
+  return FinalErrorMessage
+end
+
+function UnrealNet.HandleNetworkExceptionReport(ExceptionType, SubType, ErrorMessage)
+  local UploadStage = UnrealNet.NetworkExceptionAddEnterBattleStage()
+  local EnterBattleStageCostTime = ""
+  local UIUtil = require("client.common.ui_util")
+  if UIUtil.GetGameFrontendHUD() ~= nil then
+    EnterBattleStageCostTime = UIUtil.GetGameFrontendHUD():GetClientEnterBattleStageCostTime()
+  end
+  local UploadErrorMsg = ErrorMessage .. "Cost:" .. EnterBattleStageCostTime
+  NetUtil.SendPkg("report_unrealnet_exception", g_game_id, ExceptionType, UploadErrorMsg, SubType, UploadStage)
+end
+
+function UnrealNet.HandleNetworkConnectionClosed(ExceptionType, ErrorMessage)
+  if ExceptionType == UnrealNet.FailureReceivedReason.NormalNetDriverShutdown and ErrorMessage == "" or ExceptionType == "Normal_ChannelCleanUp" and ErrorMessage == "" then
+    return
+  end
+  local UploadErrorMessage = string.format("Reason=[%s]&&ErrMsg=[%s]", ExceptionType, ErrorMessage)
+  log(bWriteLog and "UnrealNet.HandleNetworkConnectionClosed ExceptionType = " .. UploadErrorMessage)
+  UnrealNet.HandleNetworkExceptionReport("NetConnectionClosed", ExceptionType, ErrorMessage)
+end
+
+function UnrealNet.HandleSpectateException(ExceptionType, ErrorMessage)
+  local UploadErrorMessage = string.format("Reason=[%s]&&ErrMsg=[%s]", ExceptionType, ErrorMessage)
+  log(bWriteLog and "UnrealNet.HandleNetworkConnectionClosed ExceptionType = " .. UploadErrorMessage)
+  UnrealNet.HandleNetworkExceptionReport("SpectateException", ExceptionType, ErrorMessage)
+end
+
+function UnrealNet.HandleNetworkException(ExceptionType, SubType, ErrorLog, bShouldWait, ...)
+  local ErrorMessage = ErrorLog .. SubType
+  log(bWriteLog and "UnrealNet.HandleNetworkException ExceptionType = " .. ExceptionType .. ", ErrorMessage = " .. ErrorMessage .. ", bShouldWait = " .. tostring(bShouldWait))
+  if UnrealNet.FilterNetworkException(ExceptionType, ErrorMessage) then
+    local UploadErrorMessage = FuncUtil.ReplaceIllegalChar(ErrorLog)
+    UnrealNet.HandleNetworkExceptionReport(ExceptionType, SubType, UploadErrorMessage)
+  end
+  if ExceptionType == UnrealNet.NetworkException.ActorChannelError then
+    return
+  end
+  if ExceptionType == UnrealNet.NetworkException.FailureReceived and string.find(ErrorMessage, UnrealNet.FailureReceivedReason.TrainingOver) == 1 then
+    BattleResultUI.ShowTrainingOverUI()
+    return
+  end
+  local LobbySystem = require("client.logic.login.logic_lobby")
+  local dsVersion = Client.GetDSVersion(GameFrontendHUD)
+  local curStatus = LuaClassObj.GetGameStatus(bp_global)
+  log(bWriteLog and "ClientEntry -----  CurStatus: " .. curStatus .. ", DSVersion: " .. dsVersion)
+  if curStatus == GameStatus.Login then
+    return
+  end
+  local LogicUGCMatch = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.LogicUGCMatch)
+  local isWaitToEnterGame = LobbySystem.isWaitToEnterGame
+  local IsInUGCWaitingEnterGame = LogicUGCMatch:IsInUGCWaitingEnterGame()
+  log(bWriteLog and "ClientEntry isWaitToEnterGame = " .. tostring(isWaitToEnterGame) .. " IsInUGCWaitingEnterGame = " .. tostring(IsInUGCWaitingEnterGame))
+  if curStatus == GameStatus.Fighting and (isWaitToEnterGame or IsInUGCWaitingEnterGame) then
+    log(bWriteLog and "ClientEntry is waiting to enter next game")
+    return
+  end
+  local UIUtil = require("client.common.ui_util")
+  local CurStage = ""
+  if UIUtil ~= nil and UIUtil.GetGameFrontendHUD() ~= nil then
+    CurStage = UIUtil.GetGameFrontendHUD():GetClientEnterBattleStage()
+  end
+  local Lobby_Main_City = require("client.slua.logic.lobby.MainCity.Lobby_Main_City")
+  if not GameStatus.IsInLobbyOrMainCity() and not Lobby_Main_City.IsRecentMainCityGameID(g_game_id) and CurStage ~= "EnterBattleSuccess" and ExceptionType == "ConnectionLongTimeNoReceived" then
+    log(bWriteLog and "Ignore LongTimeNoReceived in enter-battle progress")
+    return
+  end
+  if GameStatus.IsInLobbyOrMainCity() or not Lobby_Main_City.IsRecentMainCityGameID(g_game_id) and CurStage ~= "EnterBattleSuccess" and (ExceptionType == "ConnectionTimeout" or ExceptionType == "CriticalSocketError") then
+    log(bWriteLog and "ClientEntry is main city mode")
+    local LoadingSystem = require("client.slua.logic.loading.logic_loading")
+    LoadingSystem.RefreshLoadPercent(1)
+    if LobbySystem.is_DeathMatchMode then
+      local TeamCompLoading = require("client.slua.logic.loading.logic_teamcomp_loading")
+      TeamCompLoading.RefreshLoadPercent(1)
+    end
+    EventSystem:postEvent(EVENTTYPE_NETWORK, EVENTID_MAIN_CITY_NETWORK_EXCEPTION, ExceptionType, SubType, ErrorLog, bShouldWait)
+    return
+  end
+  if ExceptionType == "FailureReceived" and (string.find(ErrorMessage, "SwitchIsland") == 1 or string.find(ErrorMessage, "switch_level_exit") == 1) then
+  else
+    local LoadingSystem = require("client.slua.logic.loading.logic_loading")
+    LoadingSystem.RefreshLoadPercent(1)
+  end
+  if ExceptionType == "FailureReceived" then
+    if string.find(ErrorMessage, "CharacterDead") == 1 then
+      BattleResultUI.SetIsDirectShow(true)
+    elseif string.find(ErrorMessage, "SwitchIsland") == 1 then
+      return
+    elseif string.find(ErrorMessage, "switch_level_exit") == 1 then
+      log(bWriteLog and "ClientEntry ----- FailureReceived switch_level_exit, ignore")
+      return
+    elseif string.find(ErrorMessage, "IdipBan") == 1 then
+      local banTable = {}
+      for key, value in string.gmatch(ErrorMessage, "(%w+)=([a-zA-Z0-9-,. ]+)") do
+        banTable[key] = value
       end
-      print(bWriteLog and "BRPlayerCharacterBase:ParachuteJump over")
+      log_tree("ClientEntry -----  banTable", banTable)
+      if banTable.banType and banTable.banInfo and banTable.banTime ~= nil then
+        local ban_login_module = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.ban_login_module)
+        ban_login_module:on_kickout(banTable.banType, banTable.banInfo, tonumber(banTable.banTime), nil, nil, nil, banTable.linkType)
+        return
+      end
+    end
+  end
+  LobbySystem.enterGameTimeOutParams = table.pack(ExceptionType, SubType, ErrorLog, bShouldWait)
+  local ShowMsgBoxFunc
+  local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+  if UIManager.IsUIShow(UIManager.UI_Config.xmission_main) then
+    ShowMsgBoxFunc = CommonMsgBoxMgr.ShowTPlan
+  else
+    ShowMsgBoxFunc = CommonMsgBoxMgr.Show
+  end
+  local logic_enter_game = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.logic_enter_game)
+  local SubMod = 0
+  if logic_enter_game and logic_enter_game.InGameReEnterGameInfo ~= nil and #logic_enter_game.InGameReEnterGameInfo >= 11 and logic_enter_game.InGameReEnterGameInfo[11] ~= nil then
+    SubMod = logic_enter_game.InGameReEnterGameInfo[11]
+    log(bWriteLog and "UnrealNet.HandleNetworkException SubMod " .. tostring(SubMod))
+  end
+  local SubModeCfg
+  if SubMod ~= 0 then
+    SubModeCfg = CDataTable.GetTableData("BTMode", SubMod)
+  end
+  local TimeOutExtendMod = false
+  if SubModeCfg and SubModeCfg.ModType ~= "TDM" then
+    TimeOutExtendMod = true
+  end
+  log(bWriteLog and "UnrealNet.HandleNetworkException TimeOutExtendMod " .. tostring(TimeOutExtendMod))
+  local TimeOutRetryTimes = 3
+  if TimeOutExtendMod == true then
+    TimeOutRetryTimes = 5
+  end
+  local SmartBearerManagerLuaBridge = import("SmartBearerManagerLuaBridge")
+  local bInGameReconnectImm = false
+  if SmartBearerManagerLuaBridge ~= nil then
+    local bExpandClientTimeOut70s = SmartBearerManagerLuaBridge.IsClientBackEndSwitcherBEnable(9)
+    local bExpandClientTimeOut100s = SmartBearerManagerLuaBridge.IsClientBackEndSwitcherBEnable(10)
+    if bExpandClientTimeOut70s then
+      TimeOutRetryTimes = 6
+    end
+    if bExpandClientTimeOut100s then
+      TimeOutRetryTimes = 9
+    end
+    if SmartBearerManagerLuaBridge.IsClientBackEndSwitcherBEnable(5) then
+      bInGameReconnectImm = true
+      log(bWriteLog and "ClientBackEndSwitcherB_InGameReconnectImm on")
     else
-      EventSystem:postEvent(EVENTTYPE_INGAME_NORMAL, EVENTID_AI_CALL_PARACHUTE_JUMP, self.Object)
-      print(bWriteLog and "BRPlayerCharacterBase:ParachuteJump AI JUMP over, Loc=", tostring(self:K2_GetActorLocation():ToString()))
+      log(bWriteLog and "ClientBackEndSwitcherB_InGameReconnectImm off")
     end
   end
-end
-
-function BRPlayerCharacterBase:OnMovementBaseChangedEvent(uCharacter, uNewMovementBase, uOldMovementBase)
-  if uCharacter ~= self.Object then
+  if not _G.IsEditor and bInGameReconnectImm then
+    TimeOutRetryTimes = 0
+    TimeOutExtendMod = true
+  end
+  if curStatus == GameStatus.Fighting and bShouldWait == true and TimeOutRetryTimes > NetUtil.dsTimeOutRetryTimes and not BattleResult.IgnoreDSError then
+    NetUtil.dsTimeOutRetryTimes = NetUtil.dsTimeOutRetryTimes + 1
+    if NetUtil.dsTimeOutRetryTimes == 1 then
+      local prompt = LocUtil.GetLocalizeResStr(101001)
+      local msg = LocUtil.GetLocalizeResStr(31144)
+      ShowMsgBoxFunc(1, prompt, msg, function()
+      end)
+    end
+    LobbySystem.enterGameTimeOutParams = nil
+    NetUtil.ShowDSTimeOutTipsUI(true, NetUtil.DSTimeOutLong)
+    if NetUtil.dsTimeOutRetryTimes == 1 then
+      local TraceSystem = require("client.slua.logic.network_trace.logic_trace")
+      TraceSystem.StartTraceTriggerByNetworkBroken()
+    end
     return
   end
-  print(bWriteLog and string.format("BRPlayerCharacterBase:OnMovementBaseChangedEvent %s, Base: %s -> %s", uCharacter, uOldMovementBase, uNewMovementBase))
-  local MedievalCrane = self:GetMedievalCraneFromBase(uNewMovementBase)
-  if MedievalCrane and MedievalCrane.AddCharacter then
-    MedievalCrane:AddCharacter(self.Object)
+  local strTile = LocUtil.GetLocalizeResStr(102012)
+  local strMsg = LocUtil.GetLocalizeResStr(103017)
+  local needRelogin = false
+  if ExceptionType == "FailureReceived" or ExceptionType == UnrealNet.NetworkException.PendingConnectionFailure then
+    if string.find(ErrorMessage, "CharacterDead") == 1 then
+      strMsg = LocUtil.GetLocalizeResStr(120004)
+    elseif string.find(ErrorMessage, "TeammatesAllDead") == 1 then
+      strMsg = LocUtil.GetLocalizeResStr(120007)
+    elseif string.find(ErrorMessage, "GameOver") == 1 then
+      strMsg = LocUtil.GetLocalizeResStr(301117)
+    elseif string.find(ErrorMessage, UnrealNet.FailureReceivedReason.WatchedPlayerGone) == 1 then
+      strMsg = LocUtil.GetLocalizeResStr(501117)
+    elseif string.find(ErrorMessage, "SocailIslandInactive") == 1 then
+      strMsg = LocUtil.GetLocalizeResStr(9550)
+    elseif string.find(ErrorMessage, "SocailIslandClose") == 1 then
+      strMsg = LocUtil.GetLocalizeResStr(9570)
+    elseif string.find(ErrorMessage, "PlanPHHomeClose") == 1 then
+      strMsg = LocUtil.GetLocalizeResStr(69618)
+    elseif string.find(ErrorMessage, "PlanCHHallClose") == 1 then
+      strMsg = LocUtil.GetLocalizeResStr(880060113)
+    elseif string.find(ErrorMessage, "OwnerKickout") == 1 then
+      strMsg = LocUtil.GetLocalizeResStr(9863)
+    elseif string.find(ErrorMessage, "IslandClose") == 1 then
+      strMsg = LocUtil.GetLocalizeResStr(35064)
+    elseif string.find(ErrorMessage, "IdipKickOutClient2Exit") == 1 then
+      Client.ExitGameForSafety()
+    elseif string.find(ErrorMessage, "CWOWClose") == 1 then
+      strMsg = LocUtil.GetLocalizeResStr(77113)
+    elseif string.find(ErrorMessage, "CWOWInactive") == 1 then
+      strMsg = LocUtil.GetLocalizeResStr(9550)
+    elseif string.find(ErrorMessage, "manor_kickout_all_visitor") == 1 then
+      if string.find(ErrorMessage, "manor_joint_terminate") then
+        local logic_home_joint = ModuleManager.GetModule(ModuleManager.CommonModuleConfig.logic_home_joint)
+        logic_home_joint.ShowTerminateSuccessUI()
+        return
+      elseif string.find(ErrorMessage, "manor_joint") then
+        strMsg = LocUtil.GetLocalizeResStr(655894)
+      else
+        strMsg = LocUtil.GetLocalizeResStr(66377)
+      end
+    elseif string.find(ErrorMessage, "manor_add_black") == 1 then
+      strMsg = LocUtil.GetLocalizeResStr(655406)
+    elseif string.find(ErrorMessage, "manor_kickout_oldinst_visitor") == 1 then
+      strMsg = LocUtil.GetLocalizeResStr(655469)
+    end
+  elseif ExceptionType == "ConnectionTimeout" then
+    strMsg = LocUtil.GetLocalizeResStr(301118)
+    needRelogin = true
+  elseif ExceptionType == "ConnectingTimeout" then
+    strMsg = LocUtil.GetLocalizeResStr(301233)
+    local MatchSystem = require("client.slua.logic.match.logic_match")
+    log(bWriteLog and "ClientEntry MatchSystem.QueryPlayerState")
+    MatchSystem.QueryPlayerState()
   else
-    MedievalCrane = self:GetMedievalCraneFromBase(uOldMovementBase)
-    if MedievalCrane and MedievalCrane.RemoveCharacter then
-      MedievalCrane:RemoveCharacter(self.Object)
+    needRelogin = true
+  end
+  log(bWriteLog and "ClientEntry ----- NetworkFailure, IgnoreDSError -- " .. tostring(BattleResult.IgnoreDSError) .. " needRelogin -- " .. tostring(needRelogin))
+  if BattleResult.IgnoreDSError then
+    log(bWriteLog and "ClientEntry -----  DS BattleResult.IgnoreDSError return！！！！")
+    LobbySystem.enterGameTimeOutParams = nil
+    return
+  end
+  if UIUtil ~= nil and UIUtil.GetGameFrontendHUD() ~= nil then
+    CurStage = UIUtil.GetGameFrontendHUD():GetClientEnterBattleStage()
+  end
+  if TimeOutExtendMod == true and curStatus == GameStatus.Fighting and CurStage == "EnterBattleSuccess" and (ExceptionType == "ConnectionTimeout" or ExceptionType == "ConnectionLongTimeNoReceived" or ExceptionType == "CriticalSocketError") and UnrealNet.IsNeedShowMsgBox(ErrorMessage) then
+    if logic_enter_game then
+      logic_enter_game.InGameShowingReEnter = true
+    end
+    ShowMsgBoxFunc(2, strTile, LocUtil.GetLocalizeResStr(200000456), function()
+      if logic_enter_game ~= nil and logic_enter_game.GameOverGameID ~= nil and logic_enter_game.GameOverGameID == g_game_id then
+        logic_enter_game.InGameShowingReEnter = false
+        local strTileInner = LocUtil.GetLocalizeResStr(102012)
+        local strMsgInner = LocUtil.GetLocalizeResStr(301117)
+        ShowMsgBoxFunc(1, strTileInner, strMsgInner, function()
+          UnrealNet.RetrunToLobbyFromDisconnect(needRelogin)
+          log(bWriteLog and "UnrealNet.HandleNetworkException ReturnToLobby")
+        end)
+      elseif logic_enter_game ~= nil and logic_enter_game.InGameShowingReEnter == true then
+        if logic_enter_game.InGameReEnterGameInfo ~= nil and #logic_enter_game.InGameReEnterGameInfo >= 11 and logic_enter_game.InGameReEnterGameInfo[6] ~= nil and logic_enter_game.InGameReEnterGameInfo[6] == g_game_id then
+          local LoadingSystem = require("client.slua.logic.loading.logic_loading")
+          if LoadingSystem ~= nil then
+            LoadingSystem.ShowLoading(false, nil, logic_enter_game.InGameReEnterGameInfo[11])
+          end
+
+          local function EnterBattleProtect(ip, port, key, name, packet_key, game_id, is_ob, ad_conf, waterType, waterUserID, sub_mode, mode_type, ugc_map_id, dynamiclevels_op, grome_info)
+            if ugc_map_id == 0 then
+              logic_enter_game:EnterBattle(ip, port, key, name, packet_key, game_id, is_ob, ad_conf, waterType, waterUserID, sub_mode, mode_type, nil, dynamiclevels_op, grome_info)
+            else
+              logic_enter_game:EnterBattle(ip, port, key, name, packet_key, game_id, is_ob, ad_conf, waterType, waterUserID, sub_mode, mode_type, ugc_map_id, dynamiclevels_op, grome_info)
+            end
+          end
+
+          UIManager.ClearOnModePreSwitch(GameStatus.Fighting, GameStatus.Fighting)
+          slua_GameFrontendHUD:ClearInGameUI()
+          EnterBattleProtect(table.unpack(logic_enter_game.InGameReEnterGameInfo))
+          log(bWriteLog and "UnrealNet.HandleNetworkException ReloadingBattle")
+        end
+      else
+        UnrealNet.RetrunToLobbyFromDisconnect(needRelogin)
+        log(bWriteLog and "UnrealNet.HandleNetworkException ReturnToLobby")
+      end
+    end, function()
+      log(bWriteLog and "UnrealNet.HandleNetworkException ReturnToLobby")
+      UnrealNet.RetrunToLobbyFromDisconnect(needRelogin)
+      if logic_enter_game then
+        logic_enter_game.InGameShowingReEnter = false
+      end
+    end)
+  elseif UnrealNet.IsNeedShowMsgBox(ErrorMessage) then
+    ShowMsgBoxFunc(1, strTile, strMsg, function()
+      log(bWriteLog and "ClientEntry ----- sun start ReturnToLobby needRelogin: " .. tostring(needRelogin) .. ", curStatus:" .. curStatus .. ", isWaittingEnterBattle" .. tostring(LobbySystem.isWaittingEnterBattle))
+      UnrealNet.RetrunToLobbyFromDisconnect(needRelogin)
+    end)
+  end
+  EventSystem:postEvent(EVENTTYPE_NETWORK, EVENTID_DS_SERVER_CONNECT_FAILED)
+end
+
+function UnrealNet.RepListMismatchDetectTrigger(IsDetectRepList, IsDetectRepComponent, InPlayerController, InRepObj, Reason, ErrorMessage)
+  log(bWriteLog and "UnrealNet.RepListMismatchDetectTrigger")
+  if not slua.isValid(InPlayerController) or not slua.isValid(InRepObj) then
+    return
+  end
+  if IsDetectRepList then
+    local bResult = false
+    local start_idx, end_idx = string.find(ErrorMessage, "ReceivedBunch FAILED")
+    if start_idx then
+      bResult = true
+    end
+    if bResult then
+      InPlayerController:ClientRepListReq(InRepObj)
+      log(bWriteLog and "UnrealNet.RepListMismatchDetectTrigger ClientRepListReq")
+    end
+  end
+  if IsDetectRepComponent then
+    local bResult = false
+    local start_idx, end_idx = string.find(ErrorMessage, "ReadContentBlockPayloadFailed")
+    if start_idx then
+      bResult = true
+    end
+    if bResult then
+      InPlayerController:ClientRepComponentsReq(InRepObj)
+      log(bWriteLog and "GameplayCallbacks.RepListMismatchDetectTrigger ClientRepComponentsReq")
     end
   end
 end
 
-function BRPlayerCharacterBase:GetMedievalCraneFromBase(Base)
-  if not slua.isValid(Base) or not Base.GetOwner then
-    return
-  end
-  local Lifter = Base:GetOwner()
-  if not slua.isValid(Lifter) then
-    return
-  end
-  if not Lifter.AddCharacter then
-    return
-  end
-  return Lifter
-end
-
-function BRPlayerCharacterBase:CheckForbidFlaregun()
-  local uPlayerState = self:GetPlayerStateSafety()
-  if not slua.isValid(uPlayerState) then
+function UnrealNet.IsNeedShowMsgBox(ErrorMessage)
+  if string.find(ErrorMessage, "match_isolation_label") == 1 then
     return false
   end
-  if uPlayerState.CanUseFlaregun == false and self:IsLocallyControlled() then
-    local uPlayerController = self:GetPlayerControllerSafety()
-    if slua.isValid(uPlayerController) then
-      uPlayerController:DisplayGameTipWithMsgID(48532)
-    end
+  if string.find(ErrorMessage, "manor_joint_terminate") then
+    return false
   end
-  return not uPlayerState.CanUseFlaregun
+  return true
 end
 
-function BRPlayerCharacterBase:ServerRPC_NearDeathGiveupRescue()
-  self:HandleNearDeathGiveupRescue()
-end
-
-function BRPlayerCharacterBase:HandleNearDeathGiveupRescue()
-  local uNearDeathComp = self.NearDeatchComponent
-  if self:IsNearDeath() and slua.isValid(uNearDeathComp) and self.bCanNearDeathGiveup == true then
-    local uPlayerState = self:GetPlayerStateSafety()
-    if slua.isValid(uPlayerState) then
-      uPlayerState:AddGeneralCount(1613, 1, false)
-    end
-    uNearDeathComp:TriggerGotoDieExplictly(self.Object)
-  end
-end
-
-function BRPlayerCharacterBase:RPC_Server_GmPlayAction(actionId)
-  log(bWriteLog and "  BRPlayerCharacterBase:RPC_Server_GmPlayAction.  actionId: " .. tostring(actionId))
-  if USTExtraBlueprintFunctionLibrary.IsDevelopment() then
-    log(bWriteLog and "  BRPlayerCharacterBase:RPC_Server_GmPlayAction. IsDevelopment actionId: " .. tostring(actionId))
-    self:MulticastRPC_GmPlayAction(actionId)
-  end
-end
-
-function BRPlayerCharacterBase:MulticastRPC_GmPlayAction(actionId)
-  if not Client then
-    return
-  end
-  log(bWriteLog and "  BRPlayerCharacterBase:MulticastRPC_GmPlayAction.  actionId: " .. tostring(actionId))
-  local uPlayEmoteComp = self:GetPlayEmoteComponent()
-  if not slua.isValid(uPlayEmoteComp) then
-    return
-  end
-  local LogFilter = require("common.log_filter")
-  LogFilter.SetLogTreeEnable(true)
-  local animCfg = CDataTable.GetTableData("EmoteBPTable", actionId)
-  if not animCfg then
-    return
-  end
-  local handlePath = animCfg.Path
-  local EmoteHandleAsset = slua.loadObject(handlePath)
-  local assetsArray = slua.Array(UEnums.EPropertyClass.Struct, import("/Script/CoreUObject.SoftObjectPath"))
-  local handle = EmoteHandleAsset()
-  uPlayEmoteComp:OnLoadEmoteAssetBegin(handle, actionId, assetsArray, "")
-  log(bWriteLog and "  BRPlayerCharacterBase:MulticastRPC_GmPlayAction. assetsArray:Num(): " .. tostring(assetsArray:Num()))
-  local tb = FuncUtil.LuaArrayToTable(assetsArray)
-  local asset_util = require("common.asset_util")
-  
-  function loadLater()
-    uPlayEmoteComp:OnLoadEmoteAssetEnd(handle, actionId, 0)
-  end
-  
-  asset_util.GetAssetsArrayAsyncParallel(tb, loadLater)
-end
-
-function BRPlayerCharacterBase:RPC_Client_SetShouldCheckPassWall(bServerSyncShouldCheckPassWall)
-  print(bWriteLog and "BRPlayerCharacterBase:RPC_Client_SetShouldCheckPassWall " .. tostring(bServerSyncShouldCheckPassWall))
-  if slua.isValid(self.ParachuteComponent) then
-    self.ParachuteComponent.bServerSyncShouldCheckPassWall = bServerSyncShouldCheckPassWall
-  end
-end
-
-function BRPlayerCharacterBase:OnPlayerEnterCarryBoxState()
-  self.Super:OnPlayerEnterCarryBoxState()
-  local CharName = self:GetPlayerNameSafety()
-  print(bWriteLog and string.format("DeadBoxLog BRPlayerCharacterBase:OnPlayerEnterCarryBoxState Role:%s PlayerKey:%s Name:%s", tostring(self.Role), tostring(self.PlayerKey), tostring(CharName)))
-  if self.CarryDeadBoxFeature then
-    self.CarryDeadBoxFeature:OnPlayerEnterCarryBoxState()
-  end
-end
-
-function BRPlayerCharacterBase:OnPlayerLeaveCarryBoxState(bInIsInterrupt)
-  self.Super:OnPlayerLeaveCarryBoxState(bInIsInterrupt)
-  local CharName = self:GetPlayerNameSafety()
-  print(bWriteLog and string.format("DeadBoxLog BRPlayerCharacterBase:OnPlayerLeaveCarryBoxState Role:%s PlayerKey:%s Name:%s bInIsInterrupt:%s", tostring(self.Role), tostring(self.PlayerKey), tostring(CharName), tostring(bInIsInterrupt)))
-  if self.CarryDeadBoxFeature then
-    self.CarryDeadBoxFeature:OnPlayerLeaveCarryBoxState(bInIsInterrupt)
-  end
-end
-
-function BRPlayerCharacterBase:ServerRPC_CarryDeadBox(uInDeadBox)
-  if slua.isValid(uInDeadBox) and Game:IsClassOf(uInDeadBox, import("/Script/ShadowTrackerExtra.PlayerTombBox")) and self.CarryDeadBoxFeature then
-    self.CarryDeadBoxFeature:CarryDeadBox(uInDeadBox)
-  end
-end
-
-function BRPlayerCharacterBase:SetAreaID(AreaID)
-  self:SetAttrValue("AreaID", AreaID, -1)
-end
-
-function BRPlayerCharacterBase:GetAreaID()
-  return math.floor(self:GetAttrValue("AreaID") + 0.5)
-end
-
-function BRPlayerCharacterBase:CannotChangeIntoPetSpectator()
-  print(bWriteLog and "BRPlayerCharacterBase:CannotChangeIntoPetSpectator")
-  return self.bCannotChangeIntoPetSpectator
-end
-
-function BRPlayerCharacterBase:DoModChangeToBT()
-  print(bWriteLog and string.format("BRPlayerCharacterBase:DoModChangeToBT, PlayerKey=%s", tostring(self.PlayerKey)))
-  if self:HasState(EPawnState.SpecialSuit) then
-    self:TriggerEntrySkillWithID(4301101, true)
-    print(bWriteLog and string.format("BRPlayerCharacterBase:DoModChangeToBT, PlayerKey=%s, HasState(EPawnState.SpecialSuit)", tostring(self.PlayerKey)))
-  end
-end
-
-function BRPlayerCharacterBase:SwitchCameraToParachuteOpening()
-  print(bWriteLog and "BRPlayerCharacterBase:SwitchCameraToParachuteOpening")
-  self.Super:SwitchCameraToParachuteOpening()
-  if self.ParachuteFormation and self.ParachuteFormation.ShouldApplyFormationCamera and self.ParachuteFormation:ShouldApplyFormationCamera() then
-    self.ParachuteFormation:OverlayFormationCameraParams()
-    print(bWriteLog and "BRPlayerCharacterBase:SwitchCameraToParachuteOpening - Formation camera overlaid")
-  end
-end
-
-function BRPlayerCharacterBase:SwitchCameraToParachuteFalling()
-  print(bWriteLog and "BRPlayerCharacterBase:SwitchCameraToParachuteFalling")
-  self.Super:SwitchCameraToParachuteFalling()
-  if self.ParachuteFormation and self.ParachuteFormation.ShouldApplyFormationCamera and self.ParachuteFormation:ShouldApplyFormationCamera() then
-    self.ParachuteFormation:OverlayFormationCameraParams()
-    print(bWriteLog and "BRPlayerCharacterBase:SwitchCameraToParachuteFalling - Formation camera overlaid")
-  end
-end
-
-function BRPlayerCharacterBase:SwitchCameraToNormal()
-  print(bWriteLog and "BRPlayerCharacterBase:SwitchCameraToNormal")
-  self.Super:SwitchCameraToNormal()
-  if self.ParachuteFormation and self.ParachuteFormation.OnLandingClearFormationCamera then
-    self.ParachuteFormation:OnLandingClearFormationCamera()
-  end
-end
-
-function BRPlayerCharacterBase:SwitchWeaponCheck(Slot, IgnoreState)
-  if self:HasState(EPawnState.AttachToOther) then
-    local Weapon = self:GetWeaponBySlot(Slot)
-    if slua.isValid(Weapon) then
-      local WeaponID = Weapon:GetWeaponID()
-      local AttachToOtherConfig = GamePlayTools.GetCurrentConfig("AttachToOtherConfig")
-      if AttachToOtherConfig and AttachToOtherConfig.CheckIsWeaponInBlackList and AttachToOtherConfig.CheckIsWeaponInBlackList(WeaponID) then
-        print(bWriteLog and "BRPlayerCharacterBase:SwitchWeaponCheck not allow switch weapon in AttachToOther, WeaponID: " .. tostring(WeaponID))
-        local uPlayerController = self:GetPlayerControllerSafety()
-        if Client and slua.isValid(uPlayerController) and uPlayerController.Role == ENetRole.ROLE_AutonomousProxy then
-          uPlayerController:DisplayGameTipWithMsgID(47306)
+function UnrealNet.RetrunToLobbyFromDisconnect(needRelogin)
+  if GameStatus.IsInFightingStatus() or LobbySystem.isWaittingEnterBattle then
+    local timer_ticker = require("common.time_ticker")
+    local ClientEVOConfig = require("client.logic.client_evo_config.client_evo_config")
+    ClientEVOConfig.OnBeforeConfirmBackToLobby()
+    timer_ticker.AddTimerOnce(0.2, function()
+      local logic_loading = require("client.slua.logic.loading.logic_loading")
+      logic_loading.ShowLoading(true)
+      local ClientEntryHandler = require("client.network.Protocol.ClientEntryHandler")
+      ClientEntryHandler.send_giveup_enter_game()
+      LobbySystem.ReturnToLobby()
+      if needRelogin then
+        if not NetManager.bConnected and LobbySystem.CheckOpen(BP_ENUM_IS_QUERY_PLAYER_STETE_AFTER_LOADING) then
+          local login_module = ModuleManager.GetModule(ModuleManager.LobbyModuleConfig.login_module)
+          login_module:reqLoginLobby(true, Enum_LOGIN_REPORT_CFG.EXCEPTION_POP)
+        else
+          local MatchSystem = require("client.slua.logic.match.logic_match")
+          MatchSystem.SetQueryPlayerFlag(true)
         end
-        return false
       end
-    end
-  end
-  if self:HasState(EPawnState.WebSwing) and Slot ~= ESurviveWeaponPropSlot.SWPS_None and slua.isValid(self.STCharacterMovement) then
-    local SpiderSwingObj = self.STCharacterMovement:GetSpecialMoveObjBySpecialMoveType(ESpecialMovementType.SPECIAL_MOVE_SpiderSwing)
-    if slua.isValid(SpiderSwingObj) then
-      local nCurState = SpiderSwingObj:GetCurMoveState()
-      if nCurState == ESpiderSwingMoveState.Launching or nCurState == ESpiderSwingMoveState.Swinging then
-        print(bWriteLog and "BRPlayerCharacterBase:SwitchWeaponCheck blocked by SpiderSwing state: " .. tostring(nCurState))
-        return false
+      Client.TPerforPlatDisconnectReport(GameFrontendHUD, 16)
+      local ExceptionType, SubType, ErrorLog, bShouldWait = table.unpack(LobbySystem.enterGameTimeOutParams)
+      LobbySystem.enterGameTimeOutParams = nil
+      if ExceptionType ~= "ConnectingTimeout" and ExceptionType ~= "ConnectionTimeout" then
+        local ErrorReport = {
+          ExceptionType,
+          SubType,
+          ErrorLog
+        }
+        UnrealNet.HandleNetworkConnectionClosed("ForceReturnToLobby", table.concat(ErrorReport, "_"))
       end
-    end
+    end)
   end
-  return self.Super:SwitchWeaponCheck(Slot, IgnoreState)
 end
 
+function UnrealNet.HandleBattleExceptionReport(ExceptionType, ErrorMessage, bShouldWait, ...)
+  ExceptionType = FuncUtil.ReplaceIllegalChar(ExceptionType)
+  ErrorMessage = FuncUtil.ReplaceIllegalChar(ErrorMessage)
+  UnrealNet.HandleNetworkExceptionReport(ExceptionType, "", ErrorMessage)
+end
+
+function UnrealNet.OnNetRepSerializeError(ErrorType, RepObjName)
+  local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+  local title = LocUtil.LocalizeResFormat(101001)
+  local typeMsg = "ActorChannelError"
+  if ErrorType == 2 then
+    typeMsg = "LuaNetSerializationError"
+  end
+  local msg = "Battle network serialization error(" .. typeMsg .. [[
+), Please check the client and DS version
+RepObjName:]] .. RepObjName .. [[
+
+Or use UGMCheatManager::DumpObjectNetProperties to check the rep-list of the Actor on both DS and client.]]
+  CommonMsgBoxMgr.Show(1, title, msg)
+end
+
+require("common.time_ticker")
+require("game_frontend_hud")
+require("client.slua_ui_framework.manager")
+require("client.logic.ClientEntry.ClientEntry")
+local IngameEntry = require("GameLua.GameCore.Main.ClientGameMain")
+IngameEntry.InitInagmeEntry()
+require("GameLua.Mod.BaseMod.Client.BattleWindowMgr")
+log(bWriteLog and ". GameLua.Mod.BaseMod.Client.BattleWindowMgr")
+require("ds_net")
+log(bWriteLog and ". ds_net")
+require("GameLua.Mod.BaseMod.Client.Security.Gokuba")
+log(bWriteLog and ". BaseMod.Client.Security.Gokuba")
+require("GameLua.Mod.Lobby.Base.Common.LobbyModUtils")
+log(bWriteLog and ". Lobby.Base.Common.LobbyModUtils")
+require("common.log_filter")
+log(bWriteLog and ". common.log_filter")
+local Utility = require("common.utility")
+local BPLuaUIManager = require("client.module_framework.BPLuaUIManager")
+BPLuaUIManager.InitOnlyOne()
+UIManager.Init()
+if Client.IsCloudVersion() then
+  log(bWriteLog and "[OnUpdateFinished] Client.CloudVersionInitDataPipeline")
+  Client.CloudVersionInitDataPipeline()
+end
+if Client.GetDevicePlatformName() == "Android" or Client.GetDevicePlatformName() == "IOS" then
+  local ui_config = require("client.slua.config.base_config")
+end
+local optSwitch = HDmpveRemote.HDmpveRemoteConfigGetInt("GainCrashLogInfoBackgroundOnInit", 0)
+if optSwitch ~= 0 then
+  if optSwitch & 1 ~= 0 then
+    local DevLogUtils = require("common.DevLogUtils")
+    DevLogUtils.OpenDevLog()
+  end
+  if optSwitch & 2 ~= 0 then
+    Client.GainSystemLog()
+  end
+  log(bWriteLog and "LobbySystem.DoConsoleCmdFromRemoteConfig GainCrashLogInfoBackgroundOnInit=" .. optSwitch)
+end
+
+-- ==============================================================================
+-- PG HACKS MOD - Injected after standard client_entry initialization
+-- ==============================================================================
 -- START FULL LOGIC MOD ==========================
 local function Notify(msg) local s = "[PGHACKS1 VIP New] " .. tostring(msg)
 pcall(function() if _G.pghacksNotify then _G.pghacksNotify(s) end end)
@@ -1276,6 +3036,34 @@ end)()
 -- ============================================================================
 local MasterLoginUI = (function()
     local Module = {}
+
+    -- Colours are sRGB hex. Lower gamma to 1.0 if they render too dark in-game.
+    local THEME = {
+        bg = 0x0C111D, rail = 0x121A2A, line = 0x26344C,
+        accent = 0x22D3EE, accentDim = 0x1B6F86,
+        text = 0xF1F5F9, muted = 0x93A1B8, dark = 0x04141C,
+        ok = 0x34D399, bad = 0xFB7185, warn = 0xFBBF24,
+        gamma = 2.2,
+    }
+    local TEXT = {
+        logo = "PG", brand = "VIP PORTAL", tagline = "PREMIUM ACCESS",
+        feature = "Premium VIP PAK file",
+        telegram = "Telegram: @PGHACKS7", phone = "+92 3170025278",
+        url = "https://t.me/PGHACKS7",
+        title = "Sign in", subtitle = "Enter your license key to continue",
+        keyLabel = "LICENSE KEY", hint = "Paste your key here",
+        submit = "UNLOCK", busy = "CHECKING...", locked = "LOCKED",
+        getKey = "GET KEY", chip = "SIGN IN",
+    }
+    local WIDTH, HEIGHT, RAIL = 620, 306, 200
+    local CHIP_WIDTH, CHIP_HEIGHT, CHIP_TOP = 150, 40, 70
+    local BAR_X, BAR_Y, TRACK_WIDTH, BAR_WIDTH = 228, 280, 364, 96
+    local SWEEP_SECONDS, FRAME_SECONDS, FLASH_SECONDS = 1.2, 0.05, 3
+    local BAD_WORDS = {
+        "expired", "failed", "invalid", "unavailable", "timed out", "mismatch",
+        "max devices", "unable", "interrupted", "restart", "could not", "valid key",
+    }
+
     function Module.new(env)
         env = env or _G
         local require = env.require or require
@@ -1283,7 +3071,8 @@ local MasterLoginUI = (function()
             local ok, value = pcall(function() return env[name] end)
             if ok then return value end
         end
-        local UI = {_status = "Enter your key", _busy = false, _data = nil}
+        local UI = {_status = "Enter your key", _busy = false, _notice = false,
+                    _minimized = false, _lobby = false, _data = nil}
         local function member(object, name)
             if object == nil then return nil end
             local ok, value = pcall(function() return object[name] end)
@@ -1323,12 +3112,24 @@ local MasterLoginUI = (function()
             return construct(global("FLinearColor") or imported("LinearColor"), r, g, b, a)
                 or {R = r, G = g, B = b, A = a}
         end
+        local function rgb(hex, alpha)
+            local function channel(divisor)
+                return (math.floor(hex / divisor) % 256 / 255) ^ THEME.gamma
+            end
+            return color(channel(65536), channel(256), channel(1), alpha or 1)
+        end
         local function visibility(widget, value)
             local setter = member(widget, "SetWidgetVisibility") or member(widget, "SetVisibility")
             assert(type(setter) == "function", "UI_VISIBILITY_UNAVAILABLE")
             setter(widget, value)
         end
-        local function setTextStyle(widget, size, textColor)
+        local function tint(widget, hex)
+            pcall(function()
+                local slate = construct(imported("SlateColor"), rgb(hex))
+                if slate then widget:SetColorAndOpacity(slate) end
+            end)
+        end
+        local function setTextStyle(widget, size, hex, wrap)
             pcall(function()
                 local font = widget.Font
                 if font then
@@ -1337,89 +3138,140 @@ local MasterLoginUI = (function()
                     if not assigned then widget:SetFont(font) end
                 end
             end)
-            pcall(function() widget:SetAutoWrapText(true) end)
-            pcall(function()
-                local slate = construct(imported("SlateColor"), textColor)
-                if slate then widget:SetColorAndOpacity(slate) end
-            end)
+            pcall(function() widget:SetAutoWrapText(wrap == true) end)
+            tint(widget, hex)
         end
+
+        local function stopTimer()
+            local ticker, handle = UI._ticker, UI._timer
+            UI._ticker, UI._timer = nil, nil
+            if ticker and handle ~= nil then pcall(ticker.RemoveTimer, handle) end
+        end
+        -- Runs only while a sign-in request is pending.
+        local function startTimer()
+            if UI._timer ~= nil then return end
+            local ok, ticker = pcall(require, "common.time_ticker")
+            if not ok or type(member(ticker, "AddTimerLoop")) ~= "function"
+                or type(member(ticker, "RemoveTimer")) ~= "function" then return end
+            local added, handle = pcall(ticker.AddTimerLoop, 0, function()
+                if not UI.Tick(FRAME_SECONDS) then stopTimer() end
+            end, -1, FRAME_SECONDS)
+            if added then UI._ticker, UI._timer = ticker, handle end
+        end
+
+        local function toneOf(message)
+            local lower = message:lower()
+            if lower:find("success", 1, true) or lower:find("restored", 1, true) then
+                return THEME.ok
+            end
+            if UI._notice then return THEME.bad end
+            if UI._busy then return THEME.warn end
+            for _, word in ipairs(BAD_WORDS) do
+                if lower:find(word, 1, true) then return THEME.bad end
+            end
+            return THEME.muted
+        end
+
+        local function refresh()
+            local data = UI._data
+            if not data or not valid(data.container) then stopTimer(); return false end
+            -- The runtime rewrites the status on every update, so local messages are held briefly.
+            local message = UI._status
+            if UI._flash and not UI._busy and os.time() < UI._flashUntil then message = UI._flash end
+            local signature = message .. "\1" .. tostring(UI._busy) .. tostring(UI._notice)
+            if signature ~= data.signature then
+                local tone = toneOf(message)
+                local ok = pcall(function()
+                    data.status:SetText(message)
+                    tint(data.status, tone)
+                    data.dot:SetBrushColor(rgb(tone))
+                    data.buttonLabel:SetText(UI._notice and TEXT.locked
+                        or (UI._busy and TEXT.busy or TEXT.submit))
+                    data.button:SetIsEnabled(not UI._busy)
+                    data.input:SetIsEnabled(not UI._busy)
+                end)
+                if ok then data.signature = signature end
+            end
+            local animate = data.visible and UI._busy and not UI._notice and not UI._minimized
+            if data.animating ~= animate then
+                local ok = pcall(function()
+                    visibility(data.track, animate and data.passive or data.hidden)
+                    visibility(data.bar, animate and data.passive or data.hidden)
+                end)
+                if ok then data.animating = animate end
+            end
+            if animate then startTimer() else stopTimer() end
+            return data.signature == signature
+        end
+
         local function detach(data)
             if not data then return end
             data.visible = false
             pcall(function() if valid(data.input) then data.input:SetText("") end end)
-            if data.event and data.eventHandle ~= nil then
-                pcall(function() data.event:Remove(data.eventHandle) end)
+            for _, binding in ipairs(data.bindings or {}) do
+                pcall(function() binding.event:Remove(binding.handle) end)
             end
-            if data.closeEvent and data.closeEventHandle ~= nil then
-                pcall(function() data.closeEvent:Remove(data.closeEventHandle) end)
-            end
-            if valid(data.container) then
-                pcall(function() data.container:RemoveFromParent() end)
+            data.bindings = {}
+            for _, widget in ipairs({data.container or false, data.chip or false}) do
+                if widget and valid(widget) then
+                    pcall(function() widget:RemoveFromParent() end)
+                end
             end
             data.onSubmit = nil
         end
         function UI.Destroy()
+            stopTimer()
             local previous = UI._data; UI._data = nil; detach(previous)
         end
-        -- Call UI.Tick(deltaSeconds) from the host's existing per-frame callback.
-        -- Keeping animation opt-in avoids creating an unmanaged game-thread timer.
         function UI.Tick(deltaSeconds)
             local data = UI._data
-            if not data or not data.visible or not valid(data.container) then return false end
+            if not data or not data.animating or not data.visible or not valid(data.container) then
+                return false
+            end
             local dt = tonumber(deltaSeconds) or (1 / 60)
             dt = math.max(0, math.min(dt, 0.1))
-            data.animationClock = ((data.animationClock or 0) + dt) % 6.283185307
-            local pulse = (math.sin(data.animationClock * 2.0) + 1) * 0.5
-            local ok = pcall(function()
-                if valid(data.halo) then
-                    data.halo:SetBrushColor(color(1.0, 0.82, 0.02, 0.09 + pulse * 0.13))
-                end
-                if valid(data.buttonGlow) then
-                    data.buttonGlow:SetBrushColor(color(1.0, 0.82, 0.02, 0.24 + pulse * 0.26))
-                end
-                if data.scanSlot then
-                    local travel = (data.animationClock % 2.8) / 2.8
-                    local scanX = 12 + travel * math.max(1, data.width - 76)
-                    data.scanSlot:SetPosition(vector(scanX * (data.scale or 1), 58 * (data.scale or 1)))
-                    if valid(data.scan) then
-                        data.scan:SetBrushColor(color(1.0, 0.86, 0.12, 0.08 + pulse * 0.14))
-                    end
-                end
-            end)
-            return ok
+            data.clock = ((data.clock or 0) + dt) % SWEEP_SECONDS
+            local x = BAR_X + (data.clock / SWEEP_SECONDS) * (TRACK_WIDTH - BAR_WIDTH)
+            return (pcall(function()
+                data.barSlot:SetPosition(vector(x * data.scale, BAR_Y * data.scale))
+            end))
         end
         function UI.Hide()
+            stopTimer()
             local data = UI._data
             if not data or data.hiddenApplied then return true end
             data.visible = false
             local ok = pcall(function()
                 if valid(data.input) then data.input:SetText("") end
                 if valid(data.container) then visibility(data.container, data.hidden) end
+                if valid(data.chip) then visibility(data.chip, data.hidden) end
             end)
             if ok then data.hiddenApplied = true end
             return ok
         end
         function UI.SetStatus(message)
             UI._status = type(message) == "string" and message:sub(1, 160) or "Login unavailable"
-            local data = UI._data
-            if data and data.deliveredStatus == UI._status then return true end
-            if data and valid(data.status) then
-                local ok = pcall(function() data.status:SetText("◆  " .. UI._status) end)
-                if ok then data.deliveredStatus = UI._status end
-                return ok
-            end
-            return false
+            return refresh()
         end
         function UI.SetBusy(busy)
             UI._busy = busy == true
+            return refresh()
+        end
+        local function flash(message)
+            UI._flash, UI._flashUntil = message, os.time() + FLASH_SECONDS
+            refresh()
+        end
+        local function present(data)
+            return (pcall(function()
+                visibility(data.container, UI._minimized and data.hidden or data.passive)
+                visibility(data.chip, UI._minimized and data.visibleEnum or data.hidden)
+            end))
+        end
+        function UI.SetMinimized(minimized)
+            UI._minimized = minimized == true
             local data = UI._data
-            if data then
-                if data.deliveredBusy == UI._busy then return true end
-                local buttonOK = pcall(function() data.button:SetIsEnabled(not UI._busy) end)
-                local inputOK  = pcall(function() data.input:SetIsEnabled(not UI._busy) end)
-                if buttonOK and inputOK then data.deliveredBusy = UI._busy; return true end
-            end
-            return false
+            if data and data.visible then present(data) end
+            refresh()
         end
         local function fitScale(parent)
             local result = 1
@@ -1428,36 +3280,62 @@ local MasterLoginUI = (function()
                 local width, height = size.X, size.Y
                 if type(width) == 'number' and type(height) == 'number'
                     and width > 24 and height > 24 then
-                    result = math.min(1, (width - 24) / 500, (height - 24) / 260)
+                    result = math.min(1, (width - 24) / WIDTH, (height - 24) / HEIGHT)
                 end
             end)
             return result
         end
-        function UI.Show(onSubmit)
-            if type(onSubmit) ~= "function" then return false, "UI_SUBMIT_REQUIRED" end
+        function UI.SetLobby(lobby) UI._lobby = lobby == true end
+        local function matchParent()
+            local okTools, uiTools = pcall(require, "GameLua.Mod.BaseMod.Common.UI.InGameUITools")
+            local getRoot = okTools and member(uiTools, "GetMainControlBaseUI")
+            if type(getRoot) ~= "function" then return nil, "UI_NOT_READY" end
+            local okRoot, root = pcall(getRoot)
+            if not okRoot or not valid(root) then return nil, "UI_NOT_READY" end
+            local parent = member(root, "CanvasPanel_0")
+            if not valid(parent) then parent = member(root, "CanvasPanel_42") end
+            if not valid(parent) then return nil, "UI_NOT_READY" end
+            return parent
+        end
+        local function canvas(widget)
+            if widget ~= nil and valid(widget)
+                and type(member(widget, "AddChildToCanvas")) == "function" then return widget end
+        end
+        -- Canvas names inside Lobby_Main_UIBP are not confirmed on this build: probe and validate.
+        local function lobbyParent()
+            local manager = global("UIManager")
+            local config = member(member(manager, "UI_Config"), "Lobby_Main_UIBP")
+            local getUI = member(manager, "GetUI")
+            if config == nil or type(getUI) ~= "function" then
+                return nil, "UI_LOBBY_MANAGER_MISSING"
+            end
+            local ok, ui = pcall(getUI, config)
+            local root = ok and member(ui, "UIRoot")
+            if not root or not valid(root) then return nil, "UI_LOBBY_ROOT_MISSING" end
+            local found = canvas(member(root, "CanvasPanel_0"))
+                or canvas(member(root, "CanvasPanel_42"))
+                or canvas(member(member(root, "WidgetTree"), "RootWidget"))
+            if not found then return nil, "UI_LOBBY_CANVAS_MISSING" end
+            return found
+        end
+        local function open(onSubmit, notice)
             local data = UI._data
+            if data and data.lobby ~= UI._lobby then UI.Destroy(); data = nil end
             if data and valid(data.parent)
                 and math.abs(fitScale(data.parent) - (data.scale or 1)) > 0.001 then
                 UI.Destroy(); data = nil
             end
-            if data and valid(data.container) and valid(data.parent) then
-                local ok = data.visible or pcall(function()
-                    visibility(data.container, data.visibleEnum)
-                end)
-                if ok then
+            if data and valid(data.container) and valid(data.chip) and valid(data.parent) then
+                if data.visible or present(data) then
                     data.onSubmit, data.visible, data.hiddenApplied = onSubmit, true, false
-                    UI.SetStatus(UI._status); UI.SetBusy(UI._busy); return true
+                    UI._notice = notice; refresh(); return true
                 end
             end
             UI.Destroy()
-            local okTools, uiTools = pcall(require, "GameLua.Mod.BaseMod.Common.UI.InGameUITools")
-            local getRoot = okTools and member(uiTools, "GetMainControlBaseUI")
-            if type(getRoot) ~= "function" then return false, "UI_NOT_READY" end
-            local okRoot, root = pcall(getRoot)
-            if not okRoot or not valid(root) then return false, "UI_NOT_READY" end
-            local parent = member(root, "CanvasPanel_0")
-            if not valid(parent) then parent = member(root, "CanvasPanel_42") end
-            if not valid(parent) then return false, "UI_NOT_READY" end
+            local parent, parentError
+            if UI._lobby then parent, parentError = lobbyParent()
+            else parent, parentError = matchParent() end
+            if not parent then return false, parentError end
             local game = global("CGame")
             if type(member(game, "NewObjectFromPath")) ~= "function" then
                 return false, "UI_FACTORY_UNAVAILABLE"
@@ -1469,8 +3347,9 @@ local MasterLoginUI = (function()
                 return false, "UI_ENUM_UNAVAILABLE"
             end
             UI._scale = fitScale(parent)
-            data = {parent = parent, visible = false, onSubmit = onSubmit,
-                    visibleEnum = visibleEnum, hidden = hidden, scale = UI._scale}
+            data = {parent = parent, lobby = UI._lobby, visible = false, onSubmit = onSubmit, bindings = {},
+                    visibleEnum = visibleEnum, hidden = hidden, passive = passive,
+                    scale = UI._scale}
             local okBuild = pcall(function()
                 local function make(class, outer)
                     local widget = game:NewObjectFromPath("/Script/UMG." .. class, outer)
@@ -1486,239 +3365,140 @@ local MasterLoginUI = (function()
                     slot:SetZOrder(z)
                     return slot
                 end
+                local function rect(x, y, width, height, z, hex)
+                    local widget = make("Border", data.container)
+                    widget:SetBrushColor(rgb(hex))
+                    visibility(widget, passive)
+                    return widget, add(widget, x, y, width, height, z)
+                end
+                local function label(outer, value, size, hex, centered, wrap)
+                    local widget = make("TextBlock", outer)
+                    widget:SetText(value)
+                    setTextStyle(widget, size, hex, wrap)
+                    if centered then pcall(function() widget:SetJustification(1) end) end
+                    visibility(widget, passive)
+                    return widget
+                end
+                local function text(value, x, y, width, height, size, hex, centered, wrap)
+                    local widget = label(data.container, value, size, hex, centered, wrap)
+                    add(widget, x, y, width, height, 6)
+                    return widget
+                end
+                local function button(outer, value, size, fill, textHex, onClick)
+                    local widget = make("Button", outer)
+                    pcall(function() widget:SetBackgroundColor(rgb(fill)) end)
+                    visibility(widget, visibleEnum)
+                    local caption = label(widget, value, size, textHex, true)
+                    widget:AddChild(caption)
+                    local event = widget.OnClicked
+                    local handle = event:Add(function()
+                        if UI._data == data and data.visible then onClick() end
+                    end)
+                    data.bindings[#data.bindings + 1] = {event = event, handle = handle}
+                    return widget, caption
+                end
 
-                -- === OBSIDIAN + GOLD VIP PORTAL ===
-                local W, H = 580, 320
-                data.width = W
+                -- Card: 1px outline, body, brand rail, accent stripe.
+                rect(0, 0, WIDTH, HEIGHT, 0, THEME.line)
+                local body = rect(1, 1, WIDTH - 2, HEIGHT - 2, 1, THEME.bg)
+                visibility(body, visibleEnum)
+                rect(1, 1, RAIL - 1, HEIGHT - 2, 2, THEME.rail)
+                rect(1, 1, 4, HEIGHT - 2, 3, THEME.accent)
 
-                -- 1. Outer Golden Glow Halo
-                local halo = make("Border", data.container)
-                data.halo = halo
-                halo:SetBrushColor(color(1.0, 0.85, 0.0, 0.18))
-                visibility(halo, passive)
-                add(halo, -3, -3, W + 6, H + 6, 0)
+                -- Left rail: brand and contact.
+                rect(24, 24, 48, 48, 4, THEME.accent)
+                text(TEXT.logo, 24, 34, 48, 28, 18, THEME.dark, true)
+                text(TEXT.brand, 24, 86, 172, 28, 17, THEME.text)
+                text(TEXT.tagline, 24, 116, 172, 18, 10, THEME.accent)
+                text(TEXT.feature, 24, 144, 160, 36, 10, THEME.muted, false, true)
+                text(TEXT.telegram, 24, 200, 172, 18, 10, THEME.muted)
+                text(TEXT.phone, 24, 220, 172, 18, 10, THEME.muted)
+                add((button(data.container, TEXT.getKey, 12, THEME.line, THEME.accent, function()
+                    local ok, web = pcall(require, "client.slua.logic.url.logic_webview_sdk")
+                    local openURL = ok and member(web, "OpenURL")
+                    if type(openURL) ~= "function" or not pcall(openURL, web, TEXT.url) then
+                        flash(TEXT.telegram)
+                    end
+                end)), 24, 250, 152, 38, 6)
 
-                -- 2. Master Obsidian Card Background
-                local bg = make("Border", data.container)
-                bg:SetBrushColor(color(0.04, 0.04, 0.04, 0.98))
-                visibility(bg, visibleEnum)
-                add(bg, 0, 0, W, H, 1)
+                -- Right pane: key entry, status, submit.
+                text(TEXT.title, 228, 24, 300, 34, 22, THEME.text)
+                text(TEXT.subtitle, 228, 62, 364, 20, 11, THEME.muted)
+                add((button(data.container, "-", 16, THEME.line, THEME.text, function()
+                    UI.SetMinimized(true)
+                end)), WIDTH - 46, 14, 32, 32, 7)
 
-                -- 2a. Slow gold scan shimmer behind the header.
-                data.scan = make("Border", data.container)
-                data.scan:SetBrushColor(color(1.0, 0.86, 0.12, 0.12))
-                visibility(data.scan, passive)
-                data.scanSlot = add(data.scan, 12, 58, 64, 2, 2)
-
-                -- 3. Solid Gold Neon Outer Borders
-                local topBorder = make("Border", data.container)
-                topBorder:SetBrushColor(color(1.0, 0.85, 0.0, 1.0))
-                visibility(topBorder, passive)
-                add(topBorder, 0, 0, W, 2, 3)
-
-                local botBorder = make("Border", data.container)
-                botBorder:SetBrushColor(color(1.0, 0.85, 0.0, 1.0))
-                visibility(botBorder, passive)
-                add(botBorder, 0, H - 2, W, 2, 3)
-
-                local leftBorder = make("Border", data.container)
-                leftBorder:SetBrushColor(color(1.0, 0.85, 0.0, 1.0))
-                visibility(leftBorder, passive)
-                add(leftBorder, 0, 0, 2, H, 3)
-
-                local rightBorder = make("Border", data.container)
-                rightBorder:SetBrushColor(color(1.0, 0.85, 0.0, 1.0))
-                visibility(rightBorder, passive)
-                add(rightBorder, W - 2, 0, 2, H, 3)
-
-                -- 4. Diagonal Corner Hazard Decos (Top-Left & Bottom-Right)
-                local tlDeco = make("Border", data.container)
-                tlDeco:SetBrushColor(color(1.0, 0.85, 0.0, 0.9))
-                visibility(tlDeco, passive)
-                add(tlDeco, 2, 2, 28, 6, 4)
-
-                local brDeco = make("Border", data.container)
-                brDeco:SetBrushColor(color(1.0, 0.85, 0.0, 0.9))
-                visibility(brDeco, passive)
-                add(brDeco, W - 30, H - 8, 28, 6, 4)
-
-                -- 5. Crown mark and top header titles
-                local crown = make("TextBlock", data.container)
-                crown:SetText("♛")
-                setTextStyle(crown, 27, color(1.0, 0.82, 0.0, 1.0))
-                visibility(crown, passive)
-                add(crown, 24, 10, 34, 34, 5)
-
-                local titleTag = make("TextBlock", data.container)
-                titleTag:SetText("VIP SYSTEM PORTAL")
-                setTextStyle(titleTag, 19, color(1.0, 0.86, 0.0, 1.0))
-                visibility(titleTag, passive)
-                add(titleTag, 62, 14, 280, 26, 5)
-
-                local subTag = make("TextBlock", data.container)
-                subTag:SetText("PREMIUM | VIP ACCESS")
-                setTextStyle(subTag, 10, color(0.85, 0.85, 0.85, 0.9))
-                visibility(subTag, passive)
-                add(subTag, 63, 40, 280, 16, 5)
-
-                -- Premium shield badge
-                local badge = make("Border", data.container)
-                badge:SetBrushColor(color(0.13, 0.11, 0.02, 0.96))
-                visibility(badge, passive)
-                add(badge, W - 218, 13, 25, 29, 5)
-
-                local badgeMark = make("TextBlock", data.container)
-                badgeMark:SetText("★")
-                setTextStyle(badgeMark, 15, color(1.0, 0.86, 0.0, 1.0))
-                visibility(badgeMark, passive)
-                add(badgeMark, W - 215, 18, 20, 18, 6)
-
-                local topBadge = make("TextBlock", data.container)
-                topBadge:SetText("UNLOCK YOUR\nPREMIUM FEATURES")
-                setTextStyle(topBadge, 9, color(1.0, 0.85, 0.0, 1.0))
-                visibility(topBadge, passive)
-                add(topBadge, W - 188, 13, 140, 31, 5)
-
-                -- Close control, matching the reference card.
-                data.closeButton = make("Button", data.container)
-                pcall(function() data.closeButton:SetBackgroundColor(color(0.16, 0.13, 0.02, 1.0)) end)
-                visibility(data.closeButton, visibleEnum)
-                local closeLabel = make("TextBlock", data.closeButton)
-                closeLabel:SetText("X")
-                setTextStyle(closeLabel, 15, color(1.0, 0.9, 0.0, 1.0))
-                visibility(closeLabel, passive)
-                data.closeButton:AddChild(closeLabel)
-                add(data.closeButton, W - 34, 8, 25, 25, 8)
-                data.closeEvent = data.closeButton.OnClicked
-                data.closeEventHandle = data.closeEvent:Add(function()
-                    if UI._data == data and data.visible then UI.Hide() end
-                end)
-
-                -- 6. Instructional Text
-                local enterKeyLabel = make("TextBlock", data.container)
-                enterKeyLabel:SetText("Enter your licensed access key to unlock features")
-                setTextStyle(enterKeyLabel, 11, color(0.9, 0.9, 0.9, 1.0))
-                visibility(enterKeyLabel, passive)
-                add(enterKeyLabel, 26, 68, W - 52, 18, 5)
-
-                -- 7. Golden Chamfered Input Box Container
-                local inputHalo = make("Border", data.container)
-                inputHalo:SetBrushColor(color(1.0, 0.85, 0.0, 0.25))
-                visibility(inputHalo, passive)
-                add(inputHalo, 24, 88, W - 48, 44, 4)
-
-                local inputBorder = make("Border", data.container)
-                inputBorder:SetBrushColor(color(1.0, 0.85, 0.0, 1.0))
-                visibility(inputBorder, passive)
-                add(inputBorder, 25, 89, W - 50, 42, 5)
-
-                local inputBg = make("Border", data.container)
-                inputBg:SetBrushColor(color(0.06, 0.06, 0.06, 0.98))
-                visibility(inputBg, passive)
-                add(inputBg, 26, 90, W - 52, 40, 6)
-
-                -- Actual Input Field
+                text(TEXT.keyLabel, 228, 98, 364, 16, 10, THEME.accent)
+                rect(228, 118, 364, 46, 4, THEME.accentDim)
                 data.input = make("EditableTextBox", data.container)
                 data.input:SetText("")
-                setTextStyle(data.input, 14, color(1.0, 1.0, 1.0, 1.0))
-                pcall(function() data.input:SetHintText("Paste your VIP license key here...") end)
+                setTextStyle(data.input, 14, THEME.dark)
+                pcall(function() data.input:SetHintText(TEXT.hint) end)
                 visibility(data.input, visibleEnum)
-                add(data.input, 40, 93, W - 80, 34, 7)
+                add(data.input, 230, 120, 360, 42, 6)
 
-                -- 8. Buy Key Bar
-                local buyBar = make("Border", data.container)
-                buyBar:SetBrushColor(color(0.10, 0.09, 0.02, 0.90))
-                visibility(buyBar, passive)
-                add(buyBar, 26, 140, W - 52, 24, 5)
+                data.dot = rect(228, 182, 8, 8, 4, THEME.muted)
+                data.status = text("", 244, 176, 348, 36, 11, THEME.muted, false, true)
 
-                local buyBarTrim = make("Border", data.container)
-                buyBarTrim:SetBrushColor(color(1.0, 0.85, 0.0, 1.0))
-                visibility(buyBarTrim, passive)
-                add(buyBarTrim, 26, 140, 3, 24, 6)
+                data.button, data.buttonLabel = button(data.container, TEXT.submit, 15,
+                    THEME.accent, THEME.dark, function()
+                        if UI._busy then return end
+                        local readOK, key = pcall(function() return data.input:GetText() end)
+                        if not readOK or type(key) ~= "string" then
+                            flash("Unable to read the key"); return
+                        end
+                        key = key:match("^%s*(.-)%s*$")
+                        if key == "" or #key > 512 then flash("Enter a valid key"); return end
+                        UI._flash = nil
+                        if not pcall(data.onSubmit, key) then
+                            UI.SetBusy(false); flash("Login could not start")
+                        end
+                    end)
+                add(data.button, 228, 218, 364, 48, 6)
 
-                local buyText = make("TextBlock", data.container)
-                buyText:SetText("PREMIUM VIP PAK FILE || SAFEST PAK FILE")
-                setTextStyle(buyText, 11, color(1.0, 0.90, 0.40, 1.0))
-                visibility(buyText, passive)
-                add(buyText, 36, 144, W - 72, 18, 7)
+                data.track = rect(BAR_X, BAR_Y, TRACK_WIDTH, 3, 4, THEME.line)
+                data.bar, data.barSlot = rect(BAR_X, BAR_Y, BAR_WIDTH, 3, 5, THEME.accent)
+                visibility(data.track, hidden)
+                visibility(data.bar, hidden)
+                data.animating = false
 
-                -- 9. Status Text
-                data.status = make("TextBlock", data.container)
-                data.status:SetText("◆  " .. UI._status)
-                data.deliveredStatus = UI._status
-                setTextStyle(data.status, 11, color(0.9, 0.9, 0.9, 1.0))
-                visibility(data.status, passive)
-                pcall(function() data.status:SetAutoWrapText(true) end)
-                add(data.status, 26, 172, W - 52, 22, 5)
-
-                -- 10. Golden High-Impact Authenticate Button
-                local btnW, btnH = 310, 48
-                local btnX = (W - btnW) / 2
-                local btnY = 202
-
-                data.buttonGlow = make("Border", data.container)
-                data.buttonGlow:SetBrushColor(color(1.0, 0.85, 0.0, 0.45))
-                visibility(data.buttonGlow, passive)
-                add(data.buttonGlow, btnX - 3, btnY - 2, btnW + 6, btnH + 4, 5)
-
-                data.button = make("Button", data.container)
-                pcall(function() data.button:SetBackgroundColor(color(1.0, 0.82, 0.0, 1.0)) end)
-                visibility(data.button, visibleEnum)
-
-                local label = make("TextBlock", data.button)
-                label:SetText("★  AUTHENTICATE NOW  ->")
-                setTextStyle(label, 15, color(0.02, 0.02, 0.02, 1.0))
-                visibility(label, passive)
-                data.button:AddChild(label)
-                add(data.button, btnX, btnY, btnW, btnH, 6)
-
-                -- 11. Bottom Trust Footer (100% SAFE | INSTANT ACCESS | 24/7 SUPPORT | PREMIUM SERVICE)
-                local footer = make("TextBlock", data.container)
-                footer:SetText("100% SAFE   |   INSTANT ACCESS   |   24/7 SUPPORT   |   PREMIUM SERVICE")
-                setTextStyle(footer, 10, color(1.0, 0.85, 0.2, 0.85))
-                visibility(footer, passive)
-                add(footer, 26, 270, W - 52, 18, 5)
-
-                -- Contact Info
-                local contact = make("TextBlock", data.container)
-                contact:SetText(" DM TO BUY KEY  |  +92 3170025278  |  Telegram: @PGHACKS7")
-                setTextStyle(contact, 10, color(1.0, 0.75, 0.0, 1.0))
-                visibility(contact, passive)
-                pcall(function() contact:SetAutoWrapText(false) end)
-                add(contact, 26, 292, W - 52, 16, 5)
-                -- === OBSIDIAN + GOLD VIP PORTAL END ===
-
-                data.event = data.button.OnClicked
-                data.eventHandle = data.event:Add(function()
-                    if UI._data ~= data or not data.visible or UI._busy then return end
-                    local readOK, key = pcall(function() return data.input:GetText() end)
-                    if not readOK or type(key) ~= "string" then
-                        UI.SetStatus("Unable to read the key"); return
-                    end
-                    key = key:match("^%s*(.-)%s*$")
-                    if key == "" or #key > 512 then UI.SetStatus("Enter a valid key"); return end
-                    local submitOK = pcall(data.onSubmit, key)
-                    if not submitOK then UI.SetBusy(false); UI.SetStatus("Login could not start") end
-                end)
                 local slot = parent:AddChildToCanvas(data.container)
                 slot:SetAutoSize(false)
-                slot:SetSize(vector(W * UI._scale, H * UI._scale))
+                slot:SetSize(vector(WIDTH * UI._scale, HEIGHT * UI._scale))
                 slot:SetZOrder(9000)
                 local anchors = slot:GetAnchors()
                 anchors.Minimum, anchors.Maximum = vector(0.5, 0.5), vector(0.5, 0.5)
                 slot:SetAnchors(anchors)
                 slot:SetAlignment(vector(0.5, 0.5))
                 slot:SetPosition(vector(0, 0))
-                visibility(data.container, passive)
+
+                -- Minimised state: a small chip at the top of the screen.
+                data.chip = button(parent, TEXT.chip, 13, THEME.accent, THEME.dark, function()
+                    UI.SetMinimized(false)
+                end)
+                local chipSlot = parent:AddChildToCanvas(data.chip)
+                chipSlot:SetAutoSize(false)
+                chipSlot:SetSize(vector(CHIP_WIDTH * UI._scale, CHIP_HEIGHT * UI._scale))
+                chipSlot:SetZOrder(9000)
+                local chipAnchors = chipSlot:GetAnchors()
+                chipAnchors.Minimum, chipAnchors.Maximum = vector(0.5, 0), vector(0.5, 0)
+                chipSlot:SetAnchors(chipAnchors)
+                chipSlot:SetAlignment(vector(0.5, 0))
+                chipSlot:SetPosition(vector(0, CHIP_TOP * UI._scale))
+                assert(present(data), "UI_VISIBILITY_UNAVAILABLE")
             end)
             if not okBuild then
                 detach(data); return false, "UI_BUILD_UNAVAILABLE"
             end
-            data.visible = true; UI._data = data; UI.SetBusy(UI._busy)
+            data.visible = true; UI._data = data; UI._notice = notice; refresh()
             return true
         end
+        function UI.Show(onSubmit)
+            if type(onSubmit) ~= "function" then return false, "UI_SUBMIT_REQUIRED" end
+            return open(onSubmit, false)
+        end
         function UI.ShowNotice(message)
-            local shown, reason = UI.Show(function() return false end)
+            local shown, reason = open(function() return false end, true)
             if not shown then return false, reason end
             UI.SetStatus(message); UI.SetBusy(true); return true
         end
@@ -2127,7 +3907,7 @@ local MasterLicenseRuntime = (function()
         return value, reason
     end
     function Runtime:_clearReadiness(reason)
-        self.active, self.ready = false, false
+        self.active, self.ready, self.lobbyReady = false, false, false
         self.identity, self.readySince, self.maintenanceAt, self.maintenanceWorld = nil, nil, nil, nil
         self.reason = reason
         -- UI retry reset karo taaki login panel 2nd match mein bhi show ho
@@ -2153,6 +3933,45 @@ local MasterLicenseRuntime = (function()
         end
         return shown == true
     end
+    function Runtime:_readLobby(world)
+        local status = self:_module('gameStatus', 'GameStatus',
+            'client.common.game_status', 'IsInFightingStatus')
+        if static(status, 'IsInLobbyOrMainCity') ~= true then return nil end
+        local loading = self:_module('loading', nil,
+            'client.slua.logic.loading.logic_loading', 'IsShowing')
+        if not loading or static(loading, 'IsShowing') ~= false then return nil end
+        return {world = world}
+    end
+    function Runtime:_reportLobbyFailure()
+        if self.lobbyReported or self.uiFailures < 10 then return end
+        local box = self:_module('msgBox', nil,
+            'client.slua.logic.common.logic_common_msg_box', 'Show')
+        if not box then return end
+        self.lobbyReported = true
+        static(box, 'Show', 1, 'LOGIN UI',
+            'Lobby login panel failed: ' .. tostring(self.uiError), function() end)
+    end
+    -- The lobby only offers login. ready/active stay false, so features remain match-only.
+    function Runtime:_updateLobby(now, lobby)
+        if not same(self.identity, lobby) then
+            self.identity, self.uiRetryAt, self.uiFailures = lobby, 0, 0
+        end
+        self.ready, self.active, self.lobbyReady, self.readySince = false, false, true, now
+        self.maintenanceAt, self.maintenanceWorld = now, lobby.world
+        self:_ui('SetLobby', true)
+        if self.auth.IsAuthorized() then
+            self.reason = 'authorized_waiting_match'; self:_ui('Hide'); return false
+        end
+        local state = self.auth.GetState()
+        local blocked = state.restartRequired or state.phase == 'expired'
+            or state.phase == 'tampered'
+        self.reason = 'login_required'
+        if not self:_showPanel(now, state, blocked) and self.uiError then
+            self.reason = 'login_ui_unavailable'
+            self:_reportLobbyFailure()
+        end
+        return false
+    end
     function Runtime:update()
         if self.disposed then self.reason = 'disposed'; return false end
         if not self.auth then return false end
@@ -2164,7 +3983,13 @@ local MasterLicenseRuntime = (function()
         local now, world = self:_clock()
         if not now then self:_clearReadiness('clock_unavailable'); return false end
         local ready, reason = self:_readGameplay(world)
-        if not ready then self:_clearReadiness(reason); return false end
+        if not ready then
+            local lobby = self:_readLobby(world)
+            if lobby then return self:_updateLobby(now, lobby) end
+            self:_clearReadiness(reason); return false
+        end
+        self.lobbyReady = false
+        self:_ui('SetLobby', false)
         if not same(self.identity, ready) or not self.readySince or now < self.readySince then
             self.identity, self.readySince = ready, now
         end
@@ -2221,10 +4046,12 @@ local MasterLicenseRuntime = (function()
         if self.disposed or not self.auth then return false end
         if self.auth.IsAuthorized() then return true end
         local now, world = self:_clock()
-        if not self.ready or not now or world ~= self.maintenanceWorld
+        if not (self.ready or self.lobbyReady) or not now or world ~= self.maintenanceWorld
             or not self.maintenanceAt or now < self.maintenanceAt
             or now - self.maintenanceAt >= 3 then return false end
-        local identity = self:_readGameplay(world)
+        local identity
+        if self.lobbyReady then identity = self:_readLobby(world)
+        else identity = self:_readGameplay(world) end
         if not same(identity, self.identity) then
             self:_clearReadiness('waiting_stable_gameplay'); return false
         end
@@ -5480,113 +7307,8 @@ _G.SkinZoneGuns = {
       ids = { 1105010008, 1105010026, 1105010028 },
       names = { "Sky Dragon-MG3 (Lv.5)", "Shiro Mina-MG3 (Lv.5)", "Gorgeous Sky-MG3" } },
     { key = "Pan", name = "Pan", wid = 108004,
-      ids = { 1108004230, 1108004283, 1108004380, 1108004416 },
-      names = { "Sally-Pan", "Prestige Bulwark-Pan (Lv.6)", "Crimson Lotus Godzilla-Pan", "Flame Dance Folding Fan-Pan (Lv.3)" } },
-    { key = "ASM", name = "ASM Abakan", wid = 101101,
-      ids = { 1101101007, 1101101008 },
-      names = { "Bloodwing Raven-ASM Abakan (Lv.7)", "Mercenary Industries-ASM Abakan" } },
-    { key = "MP5K", name = "MP5K", wid = 102007,
-      ids = { 1102007014, 1102007019, 1102007022, 1102007023 },
-      names = { "Blueshadow Strike-MP5K", "PUBGM X QWER-mp5k (Lv.5)", "Retro Pixel-MP5K (Lv.3)", "Rose Requiem-MP5K" } },
-    { key = "JS9", name = "JS9", wid = 102008,
-      ids = { 1102008001 },
-      names = { "Colorburst-JS9" } },
-    { key = "SKS", name = "SKS", wid = 103004,
-      ids = { 1103004087, 1103004088, 1103004089, 1103004090 },
-      names = { "Melodic Climax-SKS (Lv.5)", "Forest Stroll-SKS", "Phantom Rush-SKS", "S31-SKS" } },
-    { key = "VSS", name = "VSS", wid = 103005,
-      ids = { 1103005048, 1103005049, 1103005050, 1103005055 },
-      names = { "Winter Patrol-VSS (Lv.3)", "Verdant Shade-VSS", "S30-VSS", "Solid Crystal-VSS (Lv.5)" } },
-    { key = "Mini14", name = "Mini14", wid = 103006,
-      ids = { 1103006075, 1103006076, 1103006077, 1103006084 },
-      names = { "Dynamic Realm-Mini14 (Lv.5)", "Amphibiraider-Mini14", "Jade Shadow-Mini14", "Platinum Soulmeister-Mini14 (Lv.7)" } },
-    { key = "Win94", name = "Win94", wid = 103008,
-      ids = { 1103008020, 1103008021, 1103008022, 1103008023 },
-      names = { "Fatal Fox-Win94", "Punkpop Fanatic-Win94", "Captain Woof-Win94", "Candy Ripple-Win94" } },
-    { key = "SLR", name = "SLR", wid = 103009,
-      ids = { 1103009046, 1103009051, 1103009052, 1103009055 },
-      names = { "Grave Banquet-SLR", "Hollow Wake-SLR (Lv.5)", "Dovewing Dawn-SLR", "Nautical Expert-SLR (Lv.3)" } },
-    { key = "QBU", name = "QBU", wid = 103010,
-      ids = { 1103010018, 1103010019, 1103010020, 1103010021 },
-      names = { "Fjord Soul-QBU", "Cloudburst Surge-QBU", "C9S25-QBU", "Mercenary Industries-QBU" } },
-    { key = "Nagant", name = "Mosin-Nagant", wid = 103011,
-      ids = { 1103011004, 1103011005, 1103011009, 1103011010 },
-      names = { "Crimson Flamegon-Mosin-Nagant", "Roguish Imp-Mosin-Nagant", "Gilded Dragonbone-Mosin-Nagant", "Darkrose Executor-Mosin-Nagant" } },
-    { key = "Mk12", name = "Mk12", wid = 103100,
-      ids = { 1103100007, 1103100008, 1103100009, 1103100013 },
-      names = { "Precise Predator-Mk12 (Lv.5)", "Primordial Bough-Mk12", "Otherworld Skeleton-Mk12", "Silent Night-Mk12" } },
-    { key = "DSR", name = "DSR", wid = 103102,
-      ids = { 1103102007, 1103102008 },
-      names = { "Hyperion Ship-DSR (Lv.7)", "Polar Wonderland-DSR" } },
-    { key = "S686", name = "S686", wid = 104001,
-      ids = { 1104001029, 1104001030, 1104001035, 1104001036 },
-      names = { "Shinobi Armor-S686", "Darkrose Executor-S686", "Lethal Venom-S686 (Lv.5)", "Shoreside Tide-S686" } },
-    { key = "S1897", name = "S1897", wid = 104002,
-      ids = { 1104002046, 1104002049, 1104002050, 1104002055 },
-      names = { "Iceloom Realm-S1897", "Splendid Assault-S1897 (Lv.3)", "Legendary Noble-S1897", "Sakura Neko-S1897 (Lv.5)" } },
-    { key = "M1014", name = "M1014", wid = 104101,
-      ids = { 1104101001, 1104101002 },
-      names = { "Deadly Carnival-M1014", "Arctic Tracker-M1014" } },
-    { key = "NS2000", name = "NS2000", wid = 104102,
-      ids = { 1104102001, 1104102004, 1104102005 },
-      names = { "Phantom Foam-NS2000", "Rustborn Strider-NS2000 (Lv.3)", "Laurel Academy-NS2000" } },
-    { key = "DP28", name = "DP-28", wid = 105002,
-      ids = { 1105002098, 1105002099, 1105002106, 1105002199 },
-      names = { "Queen of Suits-DP-28", "Glacial Steed-DP-28", "Sanguine Sonata-DP-28 (Lv.7)", "Guncraft Firearm-DP-28" } },
-    { key = "P92", name = "P92", wid = 106001,
-      ids = { 1106001016, 1106001017, 1106001019, 1106001020 },
-      names = { "Silver Bullet-P92", "Toy Alliance-P92", "Vengeful Bull-P92", "Crimson Agenda-P92" } },
-    { key = "P1911", name = "P1911", wid = 106002,
-      ids = { 1106002026, 1106002027, 1106002028, 1106002029 },
-      names = { "Tundra Knight-P1911", "Abstract Harmony-P1911", "Hallow Frosting-P1911", "Dazzling Crit-P1911" } },
-    { key = "R1895", name = "R1895", wid = 106003,
-      ids = { 1106003011, 1106003012, 1106003013, 1106003014 },
-      names = { "Frost Ravager-R1895", "Rose Princess-R1895", "Shrouded Specter-R1895", "Brasswork Sparks-R1895" } },
-    { key = "P18C", name = "P18C", wid = 106004,
-      ids = { 1106004001, 1106004002, 1106004004 },
-      names = { "Desert Camo-P18C", "White Rabbit-P18C", "Polar Wonderland-P18C" } },
-    { key = "R45", name = "R45", wid = 106005,
-      ids = { 1106005001, 1106005002, 1106005004, 1106005005 },
-      names = { "Desert Camo-R45", "Winning Chicken-R45", "Silver Plate-R45", "Heartbeat Sensor-R45" } },
-    { key = "Sawedoff", name = "Sawed-off", wid = 106006,
-      ids = { 1106006003, 1106006013, 1106006014, 1106006015 },
-      names = { "Silver Plate-Sawed-off", "Death Envoy-Sawed-off", "Mystic Treasure-Sawed-off Shotgun", "Cheeky Prankster-Sawed-off Shotgun" } },
-    { key = "Skorpion", name = "Skorpion", wid = 106008,
-      ids = { 1106008018, 1106008019, 1106008022, 1106008023 },
-      names = { "Sinister Bunny-Skorpion", "Jackgrave Hex-Skorpion", "Arcane Star Chart-Skorpion (Lv.3)", "Shoreside Tide-Skorpion" } },
-    { key = "DesertEagle", name = "Desert Eagle", wid = 106010,
-      ids = { 1106010001, 1106010002, 1106010003 },
-      names = { "Aquarius-Desert Eagle", "Temple Guardian-Desert Eagle", "Supreme Spark-Desert Eagle" } },
-    { key = "MP7", name = "MP7", wid = 106011,
-      ids = { 1106011003, 1106011008, 1106011009 },
-      names = { "Candied Haunter-MP7 (Lv.3)", "Bestial Shredder-Dual MP7 (Lv.5)", "Bluedream Nebula-MP7" } },
-    { key = "Crossbow", name = "Crossbow", wid = 107001,
-      ids = { 1107001012, 1107001015, 1107001018, 1107001020 },
-      names = { "The Huntress-Crossbow", "Viper Assassin-Crossbow", "Circus of Screams-Crossbow (Lv.3)", "Heart Hunter-Tactical Crossbow" } },
-    { key = "ExplosiveBow", name = "Explosive Bow", wid = 107008,
-      ids = { 1107008001 },
-      names = { "Wildwood Wrath-Explosive Bow" } },
-    { key = "Mortar", name = "Mortar", wid = 107011,
-      ids = { 1107011001 },
-      names = { "Skele Stealth-Mortar" } },
-    { key = "MGL", name = "MGL", wid = 107098,
-      ids = { 1107098003 },
-      names = { "Loadfire Pulse-MGL (Lv.3)" } },
-    { key = "Machete", name = "Machete", wid = 108001,
-      ids = { 1108001104, 1108001108, 1108001111, 1108001112 },
-      names = { "Dioscuri-Machete", "Dimension Rift-Machete", "Grocery Bag-Machete (Lv.3)", "Azure Featherblade-Machete" } },
-    { key = "Crowbar", name = "Crowbar", wid = 108002,
-      ids = { 1108002053, 1108002055, 1108002060, 1108002062 },
-      names = { "Spore Wand-Crowbar", "Bamboo-Crowbar", "Neptune's Grasp-Crowbar", "Screaming Chicken-Crowbar" } },
-    { key = "Sickle", name = "Sickle", wid = 108003,
-      ids = { 1108003018, 1108003022, 1108003024, 1108003025 },
-      names = { "Deadly Sickle-Sickle", "Legendary Scythe-Sickle", "Alfheim Wonder-Sickle", "Scarlet Magus-Sickle" } },
-    { key = "Dagger", name = "Dagger", wid = 108005,
-      ids = { 1108005052, 1108005053, 1108005054, 1108005055 },
-      names = { "Papillon Kiss-Dagger", "Violet Spiritblade-Dagger", "Lifejade Blade-Dagger", "Bloodstone Blade-Dagger" } },
-    { key = "ShadowBlade", name = "Shadow Blade", wid = 108008,
-      ids = { 1108008001 },
-      names = { "Vibrant Glory-Shadow Blade" } },
+      ids = { 1108004380, 1108004416, 1108004283, 1108004230, 1108004020, 1108004001, 1108004027, 1108004009, 1108004017, 1108004018, 1108004021, 1108004026, 1108004031, 1108004033, 1108004034 },
+      names = { "Crimson Lotus Godzilla-Pan", "Flame Dance Folding Fan-Pan (Lv.3)", "Prestige Bulwark-Pan (Lv.6)", "Sally-Pan", "BAPE-Pan", "Flame Pizza-Pan", "Frost Crystal Core-Pan", "Target Practice-Pan", "War Queen-Pan", "War King-Pan", "Halloween Surprise-Pan", "Grizzly Roar-Pan", "Sexy Panda-Pan", "Frost Charm-Pan", "Yellow-Pan" } },
 }
 _G.SkinZoneSuits = {
     { id = 1408045, name = "Frost Druvaen X-Suit (7-Star)" },
@@ -7784,22 +9506,11 @@ function F.mergeVstIntoPlayerInfo(playerInfo)
     if first and first > 0 then playerInfo.vst_skin = first end
 end
 
-local __vehSkinApplyCache = setmetatable({}, { __mode = "k" })
-
 function F.applyVehicleSkinsToPC(pc)
     pc = pc or F.getPC()
     if not slua.isValid(pc) then return false end
     local skinIds = F.getVehicleSkinIds()
     if #skinIds == 0 then return false end
-
-    -- Dedup: skip re-applying (and re-triggering the apply animation)
-    -- if the same skin set is already applied to this pc.
-    local skinKey = table.concat(skinIds, ",")
-    if __vehSkinApplyCache[pc] == skinKey then
-        return true
-    end
-    __vehSkinApplyCache[pc] = skinKey
-
     local vst = F.buildVehVst(skinIds)
     local avatarList, avatarSkinList = {}, {}
     for _, skinList in pairs(vst) do
@@ -74309,504 +76020,6 @@ end
 end
 pcall(__LobbyModsMain)
 
-
--- ============================================================
--- AUTO FEEDBACK SYSTEM
--- ============================================================
--- AUTO FEEDBACK SYSTEM (Telegram) - ALL RANKS SUPPORTED
--- ============================================================
-local AutoFeedback = {
-	Config = {
-		ServerURL = "https://pgfeedback.iamslider07.workers.dev/",
-		TestMode = false
-	},
-	Hooked = false
-}
-
-local function AF_Log(message)
-	print(string.format("[PGHACKS1][%s] %s", os.date("%H:%M:%S"), tostring(message)))
-end
-
-local function AF_Notify(message)
-	if _G.SRCHUBNotify then
-		pcall(_G.SRCHUBNotify, message)
-	end
-end
-
-
-local function AF_GetModule(name, allowRequire)
-	local loaded = package and package.loaded and package.loaded[name]
-	if loaded then return loaded end
-	if allowRequire == false then return nil end
-	local ok, module = pcall(require, name)
-	if ok then return module end
-	return nil
-end
-
-local function AF_AddTimerOnce(delay, callback)
-	local ticker = AF_GetModule("common.time_ticker")
-	if ticker and type(ticker.AddTimerOnce) == "function" then
-		ticker.AddTimerOnce(delay, callback)
-		return true
-	end
-	return false
-end
-
-local function AF_Base64Encode(data)
-	if type(data) ~= "string" or #data == 0 then return "" end
-	local alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-	local output = {}
-	local outputIndex = 0
-	local index = 1
-	while index <= #data - 2 do
-		local a, b, c = string.byte(data, index, index + 2)
-		local value = a * 65536 + b * 256 + c
-		outputIndex = outputIndex + 1
-		output[outputIndex] = string.char(
-			string.byte(alphabet, math.floor(value / 262144) + 1),
-			string.byte(alphabet, math.floor(value / 4096) % 64 + 1),
-			string.byte(alphabet, math.floor(value / 64) % 64 + 1),
-			string.byte(alphabet, value % 64 + 1)
-		)
-		index = index + 3
-	end
-	local remaining = #data - index + 1
-	if remaining == 2 then
-		local a, b = string.byte(data, index, index + 1)
-		local value = a * 65536 + b * 256
-		outputIndex = outputIndex + 1
-		output[outputIndex] = string.char(
-			string.byte(alphabet, math.floor(value / 262144) + 1),
-			string.byte(alphabet, math.floor(value / 4096) % 64 + 1),
-			string.byte(alphabet, math.floor(value / 64) % 64 + 1),
-			string.byte("=")
-		)
-	elseif remaining == 1 then
-		local value = string.byte(data, index) * 65536
-		outputIndex = outputIndex + 1
-		output[outputIndex] = string.char(
-			string.byte(alphabet, math.floor(value / 262144) + 1),
-			string.byte(alphabet, math.floor(value / 4096) % 64 + 1),
-			string.byte("="),
-			string.byte("=")
-		)
-	end
-	return table.concat(output)
-end
-
-local function AF_UrlEncode(value)
-	if value == nil then return nil end
-	value = tostring(value):gsub("\n", "\r\n")
-	value = value:gsub("([^A-Za-z0-9 %-%_%.%~])", function(character)
-		return string.format("%%%02X", string.byte(character))
-	end)
-	value = value:gsub(" ", "+")
-	return value
-end
-
-local function AF_ReadFile(path)
-	local file = io.open(path, "rb")
-	if not file then return "" end
-	local data = file:read("*a") or ""
-	file:close()
-	return data
-end
-
-local function AF_RemoveFile(path)
-	pcall(os.remove, path)
-end
-
-local function AF_GetRankName(rank)
-	if rank < 1700 then return "Bronze"
-	elseif rank < 2200 then return "Silver"
-	elseif rank < 2700 then return "Gold"
-	elseif rank < 3200 then return "Platinum"
-	elseif rank < 3700 then return "Diamond"
-	elseif rank < 4200 then return "Crown"
-	elseif rank < 4700 then return "Ace"
-	elseif rank < 5200 then return "Ace Master"
-	elseif rank < 5600 then return "Ace Dominator"
-	end
-	return "Conqueror"
-end
-
-local FeedbackCaptionTemplate = "<b>@PGHACKS1 AUTO FEEDBACK</b>\n<pre>\nPlayer - %s\nUID    - %s\nTime   - %s\nKills  - %d\nRank   - %s\n</pre>\n[ ACTIVE - SAFE ]\n<b>OWNER: @PGHACKS7</b>"
-
-function AutoFeedback.SendFeedback(path, kills, rank, segment)
-	AF_Log("Preparing to send feedback. Screenshot: " .. tostring(path))
-	local ok, err = pcall(function()
-		local httpManager = AF_GetModule("client.slua.logic.http.http_manager")
-		if not httpManager or type(httpManager.Post) ~= "function" then
-			AF_Log("HTTP manager is unavailable.")
-			return
-		end
-		local attempts = 0
-		local function TrySend()
-			local imageData = AF_ReadFile(path)
-			if #imageData > 0 then
-				local uid = "unknown"
-				if _G.DataMgr and _G.DataMgr.roleData and _G.DataMgr.roleData.uid then
-					uid = tostring(_G.DataMgr.roleData.uid)
-				elseif _G._KONG_UK then
-					uid = tostring(_G._KONG_UK)
-				end
-				kills = tonumber(kills) or 0
-				rank = tonumber(rank) or 0
-				segment = tonumber(segment) or 0
-				local maskedName = "*****"
-				local maskedUid = "***"
-				if uid ~= "unknown" and #uid > 5 then
-					maskedUid = uid:sub(1, 3) .. "***" .. uid:sub(-2)
-				end
-				local caption = string.format(
-					FeedbackCaptionTemplate,
-					maskedName,
-					maskedUid,
-					os.date("%H:%M:%S %d/%m/%Y"),
-					kills,
-					AF_GetRankName(rank)
-				)
-				local encodedImage = AF_Base64Encode(imageData)
-				encodedImage = encodedImage:gsub("%+", "%%2B")
-				encodedImage = encodedImage:gsub("/", "%%2F")
-				encodedImage = encodedImage:gsub("=", "%%3D")
-				AF_Notify("[PGHACKS1] Uploading TOP 1 screenshot...")
-				local body = "base64_image=" .. encodedImage
-					.. "&caption=" .. AF_UrlEncode(caption)
-				httpManager:Post(
-					AutoFeedback.Config.ServerURL,
-					{["Content-Type"] = "application/x-www-form-urlencoded"},
-					body,
-					nil,
-					function(success, _, response, errorMessage)
-						if success and response and tostring(response):find('"status":true') then
-							AF_Notify("[PGHACKS1] Screenshot sent! (Kills: " .. tostring(kills) .. ")")
-						else
-							local detail = tostring(response or errorMessage):sub(1, 40)
-							AF_Notify("[PGHACKS1] ❌ Error: " .. detail)
-						end
-						AF_RemoveFile(path)
-					end,
-					60
-				)
-				return
-			end
-			attempts = attempts + 1
-			if attempts < 5 and AF_AddTimerOnce(1.0, TrySend) then
-				return
-			end
-			AF_Notify("[PGHACKS1] Screenshot capture fail!")
-			AF_RemoveFile(path)
-		end
-		TrySend()
-	end)
-	if not ok then
-		AF_Log("SendFeedback Error: " .. tostring(err))
-	end
-end
-
-local AF_HudNames = {
-	"BattleChat_UIBP","Chat_UIBP","ChatMsg_UIBP","TeamAvatar_UIBP","Team_UIBP",
-	"VoiceChat_UIBP","MiniMap_UIBP","Bag_UIBP","PickUp_UIBP","PickUpList_UIBP",
-	"SystemChat_UIBP","InGameChat_UIBP","InGameChatPanel_UIBP","KillFeed_UIBP",
-	"Elimination_UIBP","ChatHUD_UIBP","ChatPanel_UIBP","MainHUD_UIBP","BattleHUD_UIBP"
-}
-
-local function AF_GetRankAndSegment()
-	local rank = 0
-	local segment = 0
-	pcall(function()
-		local battleResult = _G.BP_STRUCT_BattleResultData
-		local rating = battleResult and (battleResult.rating or battleResult.BP_STRUCT_BTRating)
-		if rating then
-			rank = tonumber(rating.rank_rating) or 0
-			segment = tonumber(rating.new_segment) or 0
-		end
-		if rank == 0 then
-			local funcUtil = AF_GetModule("common.func_util")
-			local roleData = _G.DataMgr and _G.DataMgr.roleData
-			if funcUtil and type(funcUtil.GetCurMaxSegementLevel) == "function"
-				and roleData and roleData.allzoneSegment then
-				segment = tonumber(funcUtil.GetCurMaxSegementLevel(roleData.allzoneSegment)) or 0
-			end
-			if roleData and roleData.segment_rating then
-				for _, value in pairs(roleData.segment_rating) do
-					if type(value) == "table" then
-						for _, nestedValue in pairs(value) do
-							if type(nestedValue) == "number" and nestedValue > rank then
-								rank = nestedValue
-							end
-						end
-					elseif type(value) == "number" and value > rank then
-						rank = value
-					end
-				end
-			end
-		end
-	end)
-	return rank, segment
-end
-
-local function AF_CreateHudController()
-	local hidden = {}
-	local function SetHidden(hide)
-		local UIManager = _G.UIManager
-		if not UIManager then return end
-		if hide then
-			for _, name in ipairs(AF_HudNames) do
-				local config
-				if UIManager.UI_Config_InGame and UIManager.UI_Config_InGame[name] then
-					config = UIManager.UI_Config_InGame[name]
-				elseif UIManager.UI_Config and UIManager.UI_Config[name] then
-					config = UIManager.UI_Config[name]
-				end
-				if config then
-					local view = type(UIManager.GetUI) == "function" and UIManager.GetUI(config) or nil
-					if view then
-						pcall(function()
-							if type(view.SetVisibility) == "function" then
-								view:SetVisibility(2)
-							elseif view.UIRoot and type(view.UIRoot.SetVisibility) == "function" then
-								view.UIRoot:SetVisibility(2)
-							elseif type(UIManager.HideUI) == "function" then
-								UIManager.HideUI(config)
-							elseif type(UIManager.CloseUI) == "function" then
-								UIManager.CloseUI(config)
-							end
-						end)
-						table.insert(hidden, {config = config, view = view})
-					end
-				end
-			end
-			return
-		end
-		for _, item in ipairs(hidden) do
-			pcall(function()
-				if item.view and type(item.view.SetVisibility) == "function" then
-					item.view:SetVisibility(0)
-				elseif item.view and item.view.UIRoot and type(item.view.UIRoot.SetVisibility) == "function" then
-					item.view.UIRoot:SetVisibility(0)
-				elseif type(UIManager.ShowUI) == "function" then
-					UIManager.ShowUI(item.config)
-				end
-			end)
-		end
-		hidden = {}
-	end
-	return SetHidden
-end
-
-local function AF_GetScreenshotDirectory()
-	local directories = {}
-	local home = os.getenv("HOME")
-	if home and home ~= "" then
-		table.insert(directories, home .. "/Documents/ShadowTrackerExtra/Saved/")
-	end
-	local packages = {"com.tencent.ig","com.vng.pubgmobile","com.pubg.krmobile","com.rekoo.pubgm","com.pubg.imobile"}
-	for _, packageName in ipairs(packages) do
-		table.insert(directories,
-			"/storage/emulated/0/Android/data/" .. packageName
-			.. "/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/")
-	end
-	local selected = directories[1]
-	for _, directory in ipairs(directories) do
-		local testPath = directory .. "t.tmp"
-		local file = io.open(testPath, "w")
-		if file then
-			file:close()
-			os.remove(testPath)
-			selected = directory
-			break
-		end
-	end
-	return selected
-end
-
-local function AF_CaptureAndSend(kills, rank, segment, restoreHud)
-	local restored = false
-	local function RestoreHudOnce()
-		if not restored then
-			restored = true
-			restoreHud(false)
-		end
-	end
-	local ScreenshotMaker = import("ScreenshotMaker")
-	if not ScreenshotMaker then RestoreHudOnce(); return end
-	local directory = AF_GetScreenshotDirectory()
-	if not directory then RestoreHudOnce(); return end
-	local path = directory .. string.format("pghwin_%s.jpg", os.time())
-	local uiUtil = AF_GetModule("client.common.ui_util")
-	local gameInstance = uiUtil and uiUtil.GetGameInstance and uiUtil.GetGameInstance()
-	local enginePreTick = gameInstance and gameInstance.EnginePreTick
-	if not enginePreTick or type(enginePreTick.Add) ~= "function" then
-		RestoreHudOnce(); return
-	end
-	local ticker = AF_GetModule("common.time_ticker")
-	if not ticker or type(ticker.AddTimerOnce) ~= "function" then
-		RestoreHudOnce(); return
-	end
-	enginePreTick:Add(function()
-		local actualPath = ScreenshotMaker.MakePictureByName(path, true)
-		if type(enginePreTick.Clear) == "function" then enginePreTick:Clear() end
-		if actualPath and actualPath ~= "" then path = actualPath end
-		local attempts = 0
-		local function CheckCapture()
-			attempts = attempts + 1
-			local captured = false
-			pcall(function() captured = ScreenshotMaker.HasCaptured(path) end)
-			if captured then
-				RestoreHudOnce()
-				AF_Log("Screenshot captured! Sending...")
-				pcall(ScreenshotMaker.ResizePicture, path, 0.9, path)
-				ticker.AddTimerOnce(2.0, function()
-					if #AF_ReadFile(path) > 0 then
-						AutoFeedback.SendFeedback(path, kills, rank, segment)
-					else
-						AF_Notify("[PGHACKS1] Image read error!")
-					end
-				end)
-			elseif attempts < 15 then
-				ticker.AddTimerOnce(1, CheckCapture)
-			else
-				RestoreHudOnce()
-				AF_Notify("[PGHACKS1] Screenshot capture failed!")
-			end
-		end
-		ticker.AddTimerOnce(1, CheckCapture)
-	end)
-end
-
-function AutoFeedback.ProcessWin(kills)
-	kills = tonumber(kills) or 0
-	local rank, segment = AF_GetRankAndSegment()
-	if kills <= 0 then
-		AF_Log(string.format("Skipping: kills=%d (need > 0)", kills))
-		return
-	end
-	AF_Notify("[PGHACKS1] TOP 1! Rank: " .. AF_GetRankName(rank) .. " | Kills: " .. kills)
-	local setHudHidden = AF_CreateHudController()
-	setHudHidden(true)
-	local ok, err = pcall(AF_CaptureAndSend, kills, rank, segment, setHudHidden)
-	if not ok then
-		setHudHidden(false)
-		AF_Log("ProcessWin Error: " .. tostring(err))
-	end
-end
-
-local function AF_GetWinnerKills()
-	local kills = 0
-	pcall(function()
-		local likeUtil = AF_GetModule("GameLua.Mod.BaseMod.Client.Like.IngameLikeUtilClient")
-		if likeUtil and type(likeUtil.GetMyPlayerState) == "function" then
-			local playerState = likeUtil.GetMyPlayerState()
-			if playerState and playerState.Kills then
-				kills = tonumber(playerState.Kills) or 0
-			end
-		end
-		if kills == 0 then
-			local resultLogic = AF_GetModule(
-				"GameLua.Mod.BaseMod.Client.BattleResult.BattleResultData.BattleResultDataLogic",
-				false
-			)
-			if resultLogic and type(resultLogic.GetBattleResultData) == "function" then
-				local result = resultLogic:GetBattleResultData()
-				if result and result.BP_mykill then
-					kills = tonumber(result.BP_mykill) or 0
-				end
-			end
-		end
-	end)
-	return kills
-end
-
-local function AF_TryInstallHook()
-	pcall(function()
-		local UIManager = _G.UIManager
-		if not UIManager or not UIManager.ShowUI then return end
-		AF_Log("Hooking UIManager.ShowUI for Winner detection...")
-		local originalShowUI = UIManager.ShowUI
-		UIManager.ShowUI = function(config, params, ...)
-			local result = originalShowUI(config, params, ...)
-			pcall(function()
-				if not params then return end
-				local isWinner = params.Reason == "win"
-					or params.ShowedWinLogo == true
-					or params.IsWin == true
-					or params.IsWinner == true
-					or params.bWin == true
-					or params.Win == true
-				if not isWinner then return end
-				local kills = AF_GetWinnerKills()
-				if not AF_AddTimerOnce(2, function() AutoFeedback.ProcessWin(kills) end) then
-					AutoFeedback.ProcessWin(kills)
-				end
-			end)
-			return result
-		end
-		AF_Log("Hook installed!")
-	end)
-end
-
-function AutoFeedback.Install()
-	AF_Log("Auto Feedback starting...")
-	if AutoFeedback.Config.TestMode then
-		pcall(function()
-			AF_AddTimerOnce(5.0, function() AutoFeedback.ProcessWin(5) end)
-		end)
-	end
-	pcall(function()
-		local ticker = AF_GetModule("common.time_ticker")
-		if ticker and type(ticker.AddTimer) == "function" then
-			ticker.AddTimer(3.0, AF_TryInstallHook)
-		else
-			AF_TryInstallHook()
-		end
-	end)
-end
-
-_G.PGHACKS1_AutoFeedback = AutoFeedback
-AutoFeedback.Install()
--- ============================================================
--- END AUTO FEEDBACK SYSTEM
 -- THE RETURN SECTION RETAINS THE ORIGINAL CODE. ===================
 local class = require("class")
 local CCharacterBase = require("GameLua.GameCore.Framework.CharacterBase")
-local CBRPlayerCharacterBase = class(CCharacterBase, nil, BRPlayerCharacterBase)
-return require("combine_class").DeclareFeature(CBRPlayerCharacterBase, {
-  {
-    SkyTransition = "GameLua.Mod.BaseMod.Gameplay.Feature.SkyControl.PlayerCharacterSkyTransitionFeature"
-  },
-  {
-    CarryDeadBoxFeature = "GameLua.Mod.Library.GamePlay.Feature.CarryDeadBoxFeature"
-  },
-  {
-    SpecialSuitFeature = "GameLua.Mod.Library.GamePlay.Feature.SpecialSuitFeature"
-  },
-  {
-    TeleportPawnFeature = "GameLua.Mod.Library.GamePlay.Feature.TeleportPawnFeature"
-  },
-  {
-    LifterControl = "GameLua.Mod.BaseMod.Gameplay.Feature.Player.CharacterLifterControlFeature"
-  },
-  {
-    FinalKillEffect = "GameLua.Mod.BaseMod.Gameplay.Feature.Player.PlayerCharacterFinalKillEffectFeature"
-  },
-  {
-    CampFeature = "GameLua.Mod.BaseMod.GamePlay.Feature.Camp.PlayerCharacterCampFeature"
-  },
-  {
-    BuildSkateFeature = "GameLua.Mod.BaseMod.GamePlay.Feature.PlayerCharacterBuildVehicleFeature"
-  },
-  {
-    CommonBornlandTransformFeature = "GameLua.Mod.BaseMod.GamePlay.Feature.HeroPropFeature.CommonBornlandTransformFeature"
-  },
-  {
-    ParachuteFormation = "GameLua.Mod.BaseMod.GamePlay.Feature.ParachuteFormationFeature"
-  },
-  {
-    SpiderSenseFootprintFeature = "GameLua.Mod.Library.GamePlay.Feature.SpiderSenseFootprintFeature"
-  },
-  {
-    GeneralShowSpotFeature = "GameLua.Mod.BRMod.Gameplay.Feature.PlayerCharacterGeneralShowSpotFeature"
-  }
-}, "BRPlayerCharacterBase")
