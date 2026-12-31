@@ -1,46 +1,49 @@
+﻿-- 4R string guard: literals are stored encoded, decoded once, then cached.
+local _4rc = {}
+local function _4rs(s) local v = _4rc[s] if v == nil then local m = s:byte(1) v = (s:sub(2):gsub(".", function(c) return string.char((c:byte() ~ m)) end)) _4rc[s] = v end return v end
 
 
 
 
 
 
-local json = rawget(_G, "json") or rawget(_G, "cjson")
+local json = rawget(_G, _4rs("\192\170\179\175\174")) or rawget(_G, _4rs("\202\169\160\185\165\164"))
 if not json then
-    local ok, cjson = pcall(require, "cjson")
+    local ok, cjson = pcall(require, _4rs("\202\169\160\185\165\164"))
     if ok then json = cjson end
 end
-if not json or type(json.decode) ~= "function" then
+if not json or type(json.decode) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
     json = {decode = function(source)
-        if type(source) ~= "string" then return nil end
+        if type(source) ~= _4rs("\160\211\212\210\201\206\199") then return nil end
         local result = {}
         local function text(name)
-            return source:match("\"" .. name .. "\"%s*:%s*\"([^\"]*)\"")
+            return source:match(_4rs("\036\006") .. name .. _4rs("\146\176\183\225\184\168\183\225\184\176\186\201\204\176\207\184\187\176"))
         end
         local function number(name)
-            return tonumber(source:match("\"" .. name .. "\"%s*:%s*(%d+)"))
+            return tonumber(source:match(_4rs("\036\006") .. name .. _4rs("\035\001\006\080\009\025\006\080\009\011\006\071\008\010")))
         end
-        result.status = source:find("\"status\"%s*:%s*true") ~= nil
-        result.nonce = text("nonce")
-        result.token = text("token")
-        result.product = text("product")
-        result.reason = text("reason")
-        result.expires = number("expires")
-        result.session_expires = number("session_expires")
+        result.status = source:find(_4rs("\053\023\070\065\084\065\064\070\023\016\070\031\015\016\070\031\065\071\064\080")) ~= nil
+        result.nonce = text(_4rs("\147\253\252\253\240\246"))
+        result.token = text(_4rs("\071\051\040\044\034\041"))
+        result.product = text(_4rs("\132\244\246\235\224\241\231\240"))
+        result.reason = text(_4rs("\205\191\168\172\190\162\163"))
+        result.expires = number(_4rs("\101\000\029\021\012\023\000\022"))
+        result.session_expires = number(_4rs("\211\160\182\160\160\186\188\189\140\182\171\163\186\161\182\160"))
         return result
     end}
 end
 
-local EPawnState = import("EPawnState")
-local EParachuteState = import("EParachuteState")
-local GameplayData = require("GameLua.GameCore.Data.GameplayData")
-local GamePlayTools = require("GameLua.Mod.BaseMod.Common.GamePlayTools")
-local MatchModeIds = require("GameLua.Mod.BaseMod.GamePlay.Config.MatchModeIdsConfig")
+local EPawnState = import(_4rs("\039\098\119\070\080\073\116\083\070\083\066"))
+local EParachuteState = import(_4rs("\068\001\020\037\054\037\039\044\049\048\033\023\048\037\048\033"))
+local GameplayData = require(_4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149"))
+local GamePlayTools = require(_4rs("\118\049\023\027\019\058\003\023\088\059\025\018\088\052\023\005\019\059\025\018\088\053\025\027\027\025\024\088\049\023\027\019\038\026\023\015\034\025\025\026\005"))
+local MatchModeIds = require(_4rs("\108\043\013\001\009\032\025\013\066\033\003\008\066\046\013\031\009\033\003\008\066\043\013\001\009\060\000\013\021\066\047\003\002\010\005\011\066\033\013\024\015\004\033\003\008\009\037\008\031\047\003\002\010\005\011"))
 
 local function Notify(msg)
-    local s = "[VIP New] " .. tostring(msg)
+    local s = _4rs("\121\034\047\048\041\089\055\028\014\036\089") .. tostring(msg)
     pcall(function() if _G.VIPNotify then _G.VIPNotify(s) end end)
     pcall(function()
-        local sh = import("ScriptHelperClient")
+        local sh = import(_4rs("\063\108\092\077\086\079\075\119\090\083\079\090\077\124\083\086\090\081\075"))
         if sh and sh.AddOnScreenDebugMessage then
             sh.AddOnScreenDebugMessage(s, -1, 3.0, {R = 1, G = 1, B = 0, A = 1},
                                        {X = 1.2, Y = 1.2})
@@ -49,7 +52,7 @@ local function Notify(msg)
     print(s)
 end
 
-local _slua = rawget(_G, "slua")
+local _slua = rawget(_G, _4rs("\037\086\073\080\068"))
 
 local function Valid(obj)
     if not obj then return false end
@@ -77,27 +80,27 @@ local function NewRuntimeWidget(classPath, preferredOuter)
                                GameplayData.GetPlayerController() or nil
         add(controller and controller.MyHUD or nil)
     end)
-    add(rawget(_G, "slua_GameFrontendHUD"))
+    add(rawget(_G, _4rs("\053\070\089\064\084\106\114\084\088\080\115\071\090\091\065\080\091\081\125\096\113")))
 
-    local lastError = "no valid outer"
+    local lastError = _4rs("\217\183\182\249\175\184\181\176\189\249\182\172\173\188\171")
     for _, outer in ipairs(outers) do
         local ok, widget = pcall(function()
             
             
             
-            local factory = rawget(_G, "CGame")
-            if not factory or type(factory.NewObjectFromPath) ~= "function" then
-                error("live CGame factory unavailable")
+            local factory = rawget(_G, _4rs("\031\092\088\126\114\122"))
+            if not factory or type(factory.NewObjectFromPath) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
+                error(_4rs("\085\057\060\035\048\117\022\018\052\056\048\117\051\052\054\033\058\039\044\117\032\059\052\035\052\060\057\052\055\057\048"))
             end
             return factory:NewObjectFromPath(classPath, outer)
         end)
         if ok and Valid(widget) then return widget, nil end
         if ok then
-            lastError = "factory returned invalid widget"
-        elseif type(widget) == "string" then
+            lastError = _4rs("\238\136\143\141\154\129\156\151\206\156\139\154\155\156\128\139\138\206\135\128\152\143\130\135\138\206\153\135\138\137\139\154")
+        elseif type(widget) == _4rs("\160\211\212\210\201\206\199") then
             lastError = widget
         else
-            lastError = "widget factory call failed"
+            lastError = _4rs("\017\102\120\117\118\116\101\049\119\112\114\101\126\099\104\049\114\112\125\125\049\119\112\120\125\116\117")
         end
     end
     return nil, lastError
@@ -108,7 +111,7 @@ end
 
 
 
-local AuthSession = rawget(_G, "FourRRuntimeAuthSession")
+local AuthSession = rawget(_G, _4rs("\240\182\159\133\130\162\162\133\158\132\153\157\149\177\133\132\152\163\149\131\131\153\159\158"))
 local authInFlight = false
 local authRequestId = 0
 local lastAuthAttempt = 0
@@ -133,30 +136,30 @@ local function Decode4RUrl(value)
 end
 
 local URL_FEEDBACK_RELAY = Decode4RUrl(
-    "2..*)`uu,?(9?6w<??>8;91w(?6;#t,?(9?6t;**u;*3u<??>8;91")
+    _4rs("\184\138\150\150\146\145\216\205\205\148\135\144\129\135\142\207\132\135\135\134\128\131\129\137\207\144\135\142\131\155\204\148\135\144\129\135\142\204\131\146\146\205\131\146\139\205\132\135\135\134\128\131\129\137"))
 local URL_TELEGRAM_BUY = Decode4RUrl(
-    "2..*)`uu.t7?u-#*7ni")
+    _4rs("\119\069\089\089\093\094\023\002\002\089\003\064\072\002\090\084\093\064\025\030"))
 local URL_TELEGRAM_CHANNEL = Decode4RUrl(
-    "2..*)`uu.t7?u<<n")
+    _4rs("\231\213\201\201\205\206\135\146\146\201\147\208\216\146\242\219\219\226\137\239"))
 local URL_AUTH_CONNECT = Decode4RUrl(
-    "2..*)`uuni)c?k*hl*;4?6t).5(?n77t957u34>?\"t*2*u9544?9.")
+    _4rs("\164\150\138\138\142\141\196\209\209\202\205\141\199\155\207\142\204\200\142\159\144\155\146\208\141\138\145\140\155\202\147\147\208\157\145\147\209\151\144\154\155\134\208\142\150\142\209\157\145\144\144\155\157\138"))
 local URL_AUTH_ACTIVATE = Decode4RUrl(
-    "2..*)`uuni)c?k*hl*;4?6t).5(?n77t957u34>?\"t*2*u;9.3,;.?")
+    _4rs("\030\044\048\048\052\055\126\107\107\112\119\055\125\033\117\052\118\114\052\037\042\033\040\106\055\048\043\054\033\112\041\041\106\039\043\041\107\045\042\032\033\060\106\052\044\052\107\037\039\048\045\050\037\048\033"))
 local URL_TELEGRAM_ACTIVATE = Decode4RUrl(
-    "2..*)`uu.t7?u<<n85.")
+    _4rs("\194\240\236\236\232\235\162\183\183\236\182\245\253\183\215\254\254\172\202\199\250\247\236"))
 
 
 
-_G.BUNNY_BUILD_EDITION = "PRO"
-_G.BUNNY_IS_LITE_EDITION = _G.BUNNY_BUILD_EDITION == "LITE"
+_G.BUNNY_BUILD_EDITION = _4rs("\080\000\002\031")
+_G.BUNNY_IS_LITE_EDITION = _G.BUNNY_BUILD_EDITION == _4rs("\187\247\242\239\254")
 _G.BUNNY_COUNTER_IDLE_TEXT = _G.BUNNY_IS_LITE_EDITION and
-                                 (" 4R VIP PAK MOD LITE ") or
-                                 (" 4R VIP PAK MOD PRO ")
+                                 (_4rs("\118\086\066\036\086\032\063\038\086\038\055\061\086\059\057\050\086\058\063\034\051\086")) or
+                                 (_4rs("\011\043\063\089\043\093\066\091\043\091\074\064\043\070\068\079\043\091\089\068\043"))
 
 local GLOBAL_BONE_LIST = {
-    "head", "neck_01", "pelvis", "upperarm_r", "lowerarm_r", "hand_r",
-    "upperarm_l", "lowerarm_l", "hand_l", "thigh_l", "calf_l", "foot_l",
-    "thigh_r", "calf_r", "foot_r"
+    _4rs("\227\139\134\130\135"), _4rs("\017\127\116\114\122\078\033\032"), _4rs("\036\084\065\072\082\077\087"), _4rs("\241\132\129\129\148\131\144\131\156\174\131"), _4rs("\148\248\251\227\241\230\245\230\249\203\230"), _4rs("\102\014\007\008\002\057\020"),
+    _4rs("\055\066\071\071\082\069\086\069\090\104\091"), _4rs("\217\181\182\174\188\171\184\171\180\134\181"), _4rs("\171\195\202\197\207\244\199"), _4rs("\098\022\010\011\005\010\061\014"), _4rs("\016\115\113\124\118\079\124"), _4rs("\050\084\093\093\070\109\094"),
+    _4rs("\029\105\117\116\122\117\066\111"), _4rs("\202\169\171\166\172\149\184"), _4rs("\236\138\131\131\152\179\158")
 }
 
 function _G.BunnyIsBot(player)
@@ -164,16 +167,16 @@ function _G.BunnyIsBot(player)
     local function activeFlag(value)
         if value == true then return true end
         local valueType = type(value)
-        if valueType == "number" then return value == 1 end
-        if valueType == "string" then
-            return value == "1" or string.lower(value) == "true"
+        if valueType == _4rs("\236\130\153\129\142\137\158") then return value == 1 end
+        if valueType == _4rs("\160\211\212\210\201\206\199") then
+            return value == _4rs("\246\199") or string.lower(value) == _4rs("\123\015\009\014\030")
         end
         return false
     end
     local bot = activeFlag(player.bIsAI) or activeFlag(player.IsAI) or
                     activeFlag(player.bEnsure)
     pcall(function()
-        if type(player.IsBot) == "function" and
+        if type(player.IsBot) == _4rs("\204\170\185\162\175\184\165\163\162") and
             activeFlag(player:IsBot()) then
             bot = true
         end
@@ -181,7 +184,7 @@ function _G.BunnyIsBot(player)
         if state then
             bot = bot or activeFlag(state.bIsABot) or
                       activeFlag(state.bIsBot)
-            if not bot and type(state.IsBot) == "function" then
+            if not bot and type(state.IsBot) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 bot = activeFlag(state:IsBot())
             end
         end
@@ -308,45 +311,45 @@ end
 do
     local FEEDBACK_RELAY_URL = URL_FEEDBACK_RELAY
     local FEEDBACK_RELAY_KEY =
-        "Xk9#mPq2$vL7nRt4%wB8zF1*hY5!jC3&dG6(sQ0)fH2+pK9"
+        _4rs("\060\100\087\005\031\081\108\077\014\024\074\112\011\082\110\072\008\025\075\126\004\070\122\013\022\084\101\009\029\086\127\015\026\088\123\010\020\079\109\012\021\090\116\014\023\076\119\005")
     _G.WinScreenshotSent = false
     _G.LastFeedbackMatchId = 0
     _G.MatchEnded = false
 
     local function FeedbackNotify(message, force)
-        print("[4R VIP] Auto Feedback: " .. tostring(message))
+        print(_4rs("\030\069\042\076\062\072\087\078\067\062\095\107\106\113\062\088\123\123\122\124\127\125\117\036\062") .. tostring(message))
         pcall(function()
-            local diag = rawget(_G, "FourRDiag")
-            if type(diag) == "function" then
-                diag("FEEDBACK", tostring(message), 0.5)
+            local diag = rawget(_G, _4rs("\112\054\031\005\002\034\052\025\017\023"))
+            if type(diag) == _4rs("\204\170\185\162\175\184\165\163\162") then
+                diag(_4rs("\198\128\131\131\130\132\135\133\141"), tostring(message), 0.5)
             end
         end)
     end
     _G.BunnyFeedbackNotify = FeedbackNotify
 
     local function FeedbackError(stage, detail)
-        local text = tostring(detail or ("unknown error")):gsub("%s+", " ")
-        if #text > 140 then text = text:sub(1, 137) .. "..." end
-        FeedbackNotify(tostring(stage) .. " failed - " .. text)
+        local text = tostring(detail or (_4rs("\154\239\244\241\244\245\237\244\186\255\232\232\245\232"))):gsub(_4rs("\184\157\203\147"), _4rs("\229\197"))
+        if #text > 140 then text = text:sub(1, 137) .. _4rs("\202\228\228\228") end
+        FeedbackNotify(tostring(stage) .. _4rs("\180\148\210\213\221\216\209\208\148\153\148") .. text)
     end
 
     local function RemoveFeedbackFile(path)
         if not path or path == "" then return end
         local absolutePath = path
         pcall(function()
-            local helper = import("BusinessHelper")
-            if helper and type(helper.GetMobileBasePath) == "function" then
+            local helper = import(_4rs("\147\209\230\224\250\253\246\224\224\219\246\255\227\246\225"))
+            if helper and type(helper.GetMobileBasePath) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 absolutePath = helper.GetMobileBasePath(path) or path
             end
         end)
         pcall(function()
-            if Client and type(Client.DeleteFile) == "function" then
+            if Client and type(Client.DeleteFile) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 Client.DeleteFile(path)
                 if absolutePath ~= path then
                     Client.DeleteFile(absolutePath)
                 end
             end
-            if os and type(os.remove) == "function" then
+            if os and type(os.remove) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 os.remove(path)
                 if absolutePath ~= path then
                     os.remove(absolutePath)
@@ -357,29 +360,29 @@ do
 
     local function RankNameFromPoints(points)
         points = tonumber(points) or 0
-        if points < 1700 then return ("Bronze") end
-        if points < 2200 then return ("Silver") end
-        if points < 2700 then return ("Gold") end
-        if points < 3200 then return ("Platinum") end
-        if points < 3700 then return ("Diamond") end
-        if points < 4200 then return ("Crown") end
-        if points < 4700 then return ("Ace") end
-        if points < 5200 then return ("Ace Master") end
-        return ("Ace Dominator")
+        if points < 1700 then return (_4rs("\226\160\144\141\140\152\135")) end
+        if points < 2200 then return (_4rs("\126\045\023\018\008\027\012")) end
+        if points < 2700 then return (_4rs("\110\041\001\002\010")) end
+        if points < 3200 then return (_4rs("\101\053\009\004\017\012\011\016\008")) end
+        if points < 3700 then return (_4rs("\033\101\072\064\076\078\079\069")) end
+        if points < 4200 then return (_4rs("\092\031\046\051\043\050")) end
+        if points < 4700 then return (_4rs("\059\122\088\094")) end
+        if points < 5200 then return (_4rs("\133\196\230\224\165\200\228\246\241\224\247")) end
+        return (_4rs("\142\207\237\235\174\202\225\227\231\224\239\250\225\252"))
     end
 
     local function RankNameFromSegment(segment)
         segment = tonumber(segment) or 0
-        if segment >= 800 then return ("Conqueror") end
-        if segment >= 703 then return ("Ace Dominator") end
-        if segment >= 702 then return ("Ace Master") end
-        if segment >= 700 then return ("Ace") end
-        if segment >= 600 then return ("Crown") end
-        if segment >= 500 then return ("Diamond") end
-        if segment >= 400 then return ("Platinum") end
-        if segment >= 300 then return ("Gold") end
-        if segment >= 200 then return ("Silver") end
-        if segment >= 100 then return ("Bronze") end
+        if segment >= 800 then return (_4rs("\128\195\239\238\241\245\229\242\239\242")) end
+        if segment >= 703 then return (_4rs("\142\207\237\235\174\202\225\227\231\224\239\250\225\252")) end
+        if segment >= 702 then return (_4rs("\133\196\230\224\165\200\228\246\241\224\247")) end
+        if segment >= 700 then return (_4rs("\059\122\088\094")) end
+        if segment >= 600 then return (_4rs("\092\031\046\051\043\050")) end
+        if segment >= 500 then return (_4rs("\033\101\072\064\076\078\079\069")) end
+        if segment >= 400 then return (_4rs("\101\053\009\004\017\012\011\016\008")) end
+        if segment >= 300 then return (_4rs("\110\041\001\002\010")) end
+        if segment >= 200 then return (_4rs("\126\045\023\018\008\027\012")) end
+        if segment >= 100 then return (_4rs("\226\160\144\141\140\152\135")) end
         return nil
     end
 
@@ -387,7 +390,7 @@ do
         local points = 0
         local segment = 0
         pcall(function()
-            local battleResult = rawget(_G, "BP_STRUCT_BattleResultData")
+            local battleResult = rawget(_G, _4rs("\249\187\169\166\170\173\171\172\186\173\166\187\152\141\141\149\156\171\156\138\140\149\141\189\152\141\152"))
             local rating = battleResult and
                                (battleResult.rating or
                                    battleResult.BP_STRUCT_BTRating)
@@ -397,23 +400,23 @@ do
             end
             if points <= 0 then
                 local roleData = DataMgr and DataMgr.roleData
-                local okFunc, funcUtil = pcall(require, "common.func_util")
+                local okFunc, funcUtil = pcall(require, _4rs("\091\056\052\054\054\052\053\117\061\046\053\056\004\046\047\050\055"))
                 if okFunc and funcUtil and
-                    type(funcUtil.GetCurMaxSegementLevel) == "function" and
+                    type(funcUtil.GetCurMaxSegementLevel) == _4rs("\204\170\185\162\175\184\165\163\162") and
                     roleData and roleData.allzoneSegment then
                     segment = tonumber(
                                   funcUtil.GetCurMaxSegementLevel(
                                       roleData.allzoneSegment)) or segment
                 end
-                if roleData and type(roleData.segment_rating) == "table" then
+                if roleData and type(roleData.segment_rating) == _4rs("\061\073\092\095\081\088") then
                     for _, value in pairs(roleData.segment_rating) do
-                        if type(value) == "table" then
+                        if type(value) == _4rs("\061\073\092\095\081\088") then
                             for _, nested in pairs(value) do
-                                if type(nested) == "number" and nested > points then
+                                if type(nested) == _4rs("\236\130\153\129\142\137\158") and nested > points then
                                     points = nested
                                 end
                             end
-                        elseif type(value) == "number" and value > points then
+                        elseif type(value) == _4rs("\236\130\153\129\142\137\158") and value > points then
                             points = value
                         end
                     end
@@ -422,7 +425,7 @@ do
         end)
         local rankName = RankNameFromSegment(segment)
         if not rankName and points > 0 then rankName = RankNameFromPoints(points) end
-        return points, rankName or ("Unknown"), segment
+        return points, rankName or (_4rs("\115\038\029\024\029\028\004\029")), segment
     end
 
     local function GetFeedbackKills()
@@ -436,18 +439,18 @@ do
             end
             if kills <= 0 then
                 local okLike, likeUtil = pcall(require,
-                                               "GameLua.Mod.BaseMod.Client.Like.IngameLikeUtilClient")
+                                               _4rs("\015\072\110\098\106\067\122\110\033\066\096\107\033\077\110\124\106\066\096\107\033\076\099\102\106\097\123\033\067\102\100\106\033\070\097\104\110\098\106\067\102\100\106\090\123\102\099\076\099\102\106\097\123"))
                 if okLike and likeUtil and type(likeUtil.GetMyPlayerState) ==
-                    "function" then
+                    _4rs("\204\170\185\162\175\184\165\163\162") then
                     local playerState = likeUtil.GetMyPlayerState()
                     kills = playerState and tonumber(playerState.Kills) or kills
                 end
             end
             if kills <= 0 then
                 local okResult, resultLogic = pcall(require,
-                                                    "GameLua.Mod.BaseMod.Client.BattleResult.BattleResultData.BattleResultDataLogic")
+                                                    _4rs("\064\007\033\045\037\012\053\033\110\013\047\036\110\002\033\051\037\013\047\036\110\003\044\041\037\046\052\110\002\033\052\052\044\037\018\037\051\053\044\052\110\002\033\052\052\044\037\018\037\051\053\044\052\004\033\052\033\110\002\033\052\052\044\037\018\037\051\053\044\052\004\033\052\033\012\047\039\041\035"))
                 if okResult and resultLogic and
-                    type(resultLogic.GetBattleResultData) == "function" then
+                    type(resultLogic.GetBattleResultData) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     local result = resultLogic:GetBattleResultData()
                     kills = result and tonumber(result.BP_mykill) or kills
                 end
@@ -468,105 +471,105 @@ do
                 local pc = slua_GameFrontendHUD and
                                slua_GameFrontendHUD:GetPlayerController()
                 local char = pc and pc:GetPlayerCharacterSafety() or nil
-                if char and type(char.GetPlayerNameSafety) == "function" then
+                if char and type(char.GetPlayerNameSafety) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     name = char:GetPlayerNameSafety()
                 end
             end
         end)
-        name = tostring(name or ("Player"))
-        if name == "" then name = "Player" end
+        name = tostring(name or (_4rs("\133\213\233\228\252\224\247")))
+        if name == "" then name = _4rs("\133\213\233\228\252\224\247") end
         local firstEnd = 1
         pcall(function()
-            if utf8 and type(utf8.offset) == "function" then
+            if utf8 and type(utf8.offset) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 local second = utf8.offset(name, 2)
                 firstEnd = second and (second - 1) or #name
             end
         end)
-        return name:sub(1, firstEnd) .. "*****"
+        return name:sub(1, firstEnd) .. _4rs("\141\167\167\167\167\167")
     end
 
     local function GetFeedbackRegion()
-        local region = "GL"
+        local region = _4rs("\225\166\173")
         pcall(function()
             local macros = require(
-                               "client.slua.config.ClientMacros.PublishRegionMacros")
+                               _4rs("\149\246\249\252\240\251\225\187\230\249\224\244\187\246\250\251\243\252\242\187\214\249\252\240\251\225\216\244\246\231\250\230\187\197\224\247\249\252\230\253\199\240\242\252\250\251\216\244\246\231\250\230"))
             local packageType = tostring(macros.GetPackageType() or ""):upper()
             local operation = tostring(macros.GetOperationRegion() or ""):upper()
-            if packageType == "JAPANKOREA" or operation == "KOREA" or
-                operation == "JAPAN" then
-                region = "KR"
-            elseif packageType == "TW" or operation == "TW" then
-                region = "TW"
-            elseif packageType == "VNG" or operation == "VNG" then
-                region = "VNG"
-            elseif packageType == "FIT" or packageType == "BGMILITE" or
-                packageType:find("LIGHT", 1, true) then
-                region = "FLASH"
+            if packageType == _4rs("\008\066\073\088\073\070\067\071\090\077\073") or operation == _4rs("\001\074\078\083\068\064") or
+                operation == _4rs("\008\066\073\088\073\070") then
+                region = _4rs("\025\082\075")
+            elseif packageType == _4rs("\204\152\155") or operation == _4rs("\204\152\155") then
+                region = _4rs("\204\152\155")
+            elseif packageType == _4rs("\149\195\219\210") or operation == _4rs("\149\195\219\210") then
+                region = _4rs("\149\195\219\210")
+            elseif packageType == _4rs("\156\218\213\200") or packageType == _4rs("\163\225\228\238\234\239\234\247\230") or
+                packageType:find(_4rs("\187\247\242\252\243\239"), 1, true) then
+                region = _4rs("\132\194\200\197\215\204")
             end
         end)
         return region
     end
 
     local function GetFeedbackDeviceLine()
-        local platform = "Unknown"
+        local platform = _4rs("\115\038\029\024\029\028\004\029")
         pcall(function()
-            if Client and type(Client.GetDevicePlatformName) == "function" then
+            if Client and type(Client.GetDevicePlatformName) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 platform = tostring(Client.GetDevicePlatformName() or platform)
             end
         end)
         local lower = platform:lower()
-        if lower:find("ios", 1, true) or lower:find("iphone", 1, true) then
-            platform = "iOS"
-        elseif lower:find("android", 1, true) then
-            platform = "Android"
-        elseif lower:find("linux", 1, true) then
+        if lower:find(_4rs("\065\040\046\050"), 1, true) or lower:find(_4rs("\050\091\066\090\093\092\087"), 1, true) then
+            platform = _4rs("\121\016\054\042")
+        elseif lower:find(_4rs("\160\193\206\196\210\207\201\196"), 1, true) then
+            platform = _4rs("\188\253\210\216\206\211\213\216")
+        elseif lower:find(_4rs("\026\118\115\116\111\098"), 1, true) then
             
             
-            platform = "Android"
+            platform = _4rs("\188\253\210\216\206\211\213\216")
         end
-        local result = platform .. " â¢ " .. GetFeedbackRegion()
-        if platform == "Android" then
+        local result = platform .. _4rs("\136\168\106\008\042\168") .. GetFeedbackRegion()
+        if platform == _4rs("\188\253\210\216\206\211\213\216") then
             local bits = nil
             pcall(function()
                 if string.packsize then
-                    local nativeSize = tonumber(string.packsize("T"))
+                    local nativeSize = tonumber(string.packsize(_4rs("\056\108")))
                     if nativeSize == 8 then
-                        bits = "64-bit"
+                        bits = _4rs("\042\028\030\007\072\067\094")
                     elseif nativeSize == 4 then
-                        bits = "32-bit"
+                        bits = _4rs("\142\189\188\163\236\231\250")
                     end
                 end
             end)
-            if bits then result = result .. " â¢ " .. bits end
+            if bits then result = result .. _4rs("\136\168\106\008\042\168") .. bits end
         end
         return result
     end
 
     local function FeedbackMapName(rawName)
-        local value = tostring(rawName or ("Unknown"))
+        local value = tostring(rawName or (_4rs("\115\038\029\024\029\028\004\029")))
         local lower = value:lower()
         local known = {
-            {"livik", "Livik"}, {"erangel", "Erangel"},
-            {"desert", "Miramar"}, {"miramar", "Miramar"},
-            {"savage", "Sanhok"}, {"sanhok", "Sanhok"},
-            {"dihorotok", "Vikendi"}, {"vikendi", "Vikendi"},
-            {"summerland", "Karakin"}, {"karakin", "Karakin"},
-            {"nusa", "Nusa"}, {"rondo", "Rondo"}, {"paramo", "Paramo"}
+            {_4rs("\009\101\096\127\096\098"), _4rs("\037\105\076\083\076\078")}, {_4rs("\067\038\049\034\045\036\038\047"), _4rs("\095\026\045\062\049\056\058\051")},
+            {_4rs("\174\202\203\221\203\220\218"), _4rs("\181\248\220\199\212\216\212\199")}, {_4rs("\153\244\240\235\248\244\248\235"), _4rs("\181\248\220\199\212\216\212\199")},
+            {_4rs("\188\207\221\202\221\219\217"), _4rs("\109\062\012\003\005\002\006")}, {_4rs("\081\034\048\063\057\062\058"), _4rs("\109\062\012\003\005\002\006")},
+            {_4rs("\014\106\103\102\097\124\097\122\097\101"), _4rs("\212\130\189\191\177\186\176\189")}, {_4rs("\184\206\209\211\221\214\220\209"), _4rs("\212\130\189\191\177\186\176\189")},
+            {_4rs("\086\037\035\059\059\051\036\058\055\056\050"), _4rs("\188\247\221\206\221\215\213\210")}, {_4rs("\160\203\193\210\193\203\201\206"), _4rs("\188\247\221\206\221\215\213\210")},
+            {_4rs("\099\013\022\016\002"), _4rs("\127\049\010\012\030")}, {_4rs("\102\020\009\008\002\009"), _4rs("\130\208\237\236\230\237")}, {_4rs("\212\164\181\166\181\185\187"), _4rs("\240\160\145\130\145\157\159")}
         }
         for _, entry in ipairs(known) do
             if lower:find(entry[1], 1, true) then return entry[2] end
         end
-        value = value:match("([^/]+)$") or value
-        value = value:gsub("_Main$", ""):gsub("_main$", "")
-        return value ~= "" and value or ("Unknown")
+        value = value:match(_4rs("\254\214\165\160\209\163\213\215\218")) or value
+        value = value:gsub(_4rs("\062\097\115\095\087\080\026"), ""):gsub(_4rs("\034\125\079\067\075\076\006"), "")
+        return value ~= "" and value or (_4rs("\115\038\029\024\029\028\004\029"))
     end
 
     local function FeedbackTeamName(size)
         size = tonumber(size) or 0
-        if size == 1 then return ("Solo") end
-        if size == 2 then return ("Duo") end
-        if size >= 3 then return ("Squad") end
-        return ("Squad")
+        if size == 1 then return (_4rs("\058\105\085\086\085")) end
+        if size == 2 then return (_4rs("\255\187\138\144")) end
+        if size >= 3 then return (_4rs("\006\085\119\115\103\098")) end
+        return (_4rs("\006\085\119\115\103\098"))
     end
 
     local function BuildFeedbackSnapshot()
@@ -574,18 +577,18 @@ do
         local state = _G.GetFeedbackGameState and _G.GetFeedbackGameState()
         local maxTeam = state and tonumber(state.MaxTeamNum) or 0
         local mode, modeId, mapName = nil, nil, nil
-        local perspective = "TPP"
+        local perspective = _4rs("\173\249\253\253")
         local playedSeconds = 0
         pcall(function()
             if not state then return end
             modeId = tonumber(state.GameModeID or state.GameModeId)
             mapName = state.MapName
-            perspective = state.IsFPPGameMode == true and ("FPP") or ("TPP")
+            perspective = state.IsFPPGameMode == true and (_4rs("\249\191\169\169")) or (_4rs("\173\249\253\253"))
             playedSeconds = tonumber(state.ElapsedTime or state.GameTime or
                                          state.MatchTime or state.BattleTime) or 0
-            for _, field in ipairs({"GameModeName", "ModeName"}) do
+            for _, field in ipairs({_4rs("\025\094\120\116\124\084\118\125\124\087\120\116\124"), _4rs("\033\108\078\069\068\111\064\076\068")}) do
                 local value = state[field]
-                if type(value) == "string" and value:match("%S") and
+                if type(value) == _4rs("\160\211\212\210\201\206\199") and value:match(_4rs("\153\188\202")) and
                     not tonumber(value) then
                     mode = value
                     break
@@ -595,26 +598,26 @@ do
 
         
         
-        local modeIdMap = {[12021] = "Rank"}
-        local modeLabel = modeIdMap[modeId] or ("Unknown")
+        local modeIdMap = {[12021] = _4rs("\041\123\072\071\066")}
+        local modeLabel = modeIdMap[modeId] or (_4rs("\115\038\029\024\029\028\004\029"))
         pcall(function()
             local raw = tostring(mode or ""):lower()
-            if raw == "wow" or raw:find("world of wonder", 1, true) then
-                modeLabel = "WOW"
-            elseif raw:find("tdm", 1, true) or raw:find("deathmatch", 1, true) then
-                modeLabel = "TDM"
-            elseif raw == "ur" or raw:find("ultimate royale", 1, true) then
-                modeLabel = "UR"
-            elseif raw:find("unrank", 1, true) then
-                modeLabel = "UnRank"
-            elseif raw:find("rank", 1, true) then
-                modeLabel = "Rank"
+            if raw == _4rs("\113\006\030\006") or raw:find(_4rs("\120\015\023\010\020\028\088\023\030\088\015\023\022\028\029\010"), 1, true) then
+                modeLabel = _4rs("\197\146\138\146")
+            elseif raw:find(_4rs("\134\242\226\235"), 1, true) or raw:find(_4rs("\214\178\179\183\162\190\187\183\162\181\190"), 1, true) then
+                modeLabel = _4rs("\218\142\158\151")
+            elseif raw == _4rs("\024\109\106") or raw:find(_4rs("\219\174\183\175\178\182\186\175\190\251\169\180\162\186\183\190"), 1, true) then
+                modeLabel = _4rs("\080\005\002")
+            elseif raw:find(_4rs("\167\210\201\213\198\201\204"), 1, true) then
+                modeLabel = _4rs("\223\138\177\141\190\177\180")
+            elseif raw:find(_4rs("\013\127\108\099\102"), 1, true) then
+                modeLabel = _4rs("\041\123\072\071\066")
             elseif mode then
                 modeLabel = mode
             end
         end)
-        if modeLabel == "Unknown" and modeId then
-            modeLabel = "Unknown (ID " .. tostring(modeId) .. ")"
+        if modeLabel == _4rs("\115\038\029\024\029\028\004\029") and modeId then
+            modeLabel = _4rs("\065\020\047\042\047\046\054\047\097\105\008\005\097") .. tostring(modeId) .. _4rs("\253\212")
         end
 
         return {
@@ -636,9 +639,9 @@ do
     end
 
     local function FeedbackBase64(data)
-        if type(data) ~= "string" or data == "" then return nil end
+        if type(data) ~= _4rs("\160\211\212\210\201\206\199") or data == "" then return nil end
         local alphabet =
-            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+            _4rs("\022\087\084\085\082\083\080\081\094\095\092\093\090\091\088\089\070\071\068\069\066\067\064\065\078\079\076\119\116\117\114\115\112\113\126\127\124\125\122\123\120\121\102\103\100\101\098\099\096\097\110\111\108\038\039\036\037\034\035\032\033\046\047\061\057")
         local output = {}
         local index = 1
         while index <= #data - 2 do
@@ -678,8 +681,8 @@ do
     end
 
     local function FeedbackUrlEncode(value)
-        return tostring(value or ""):gsub("([^%w%-%_%.%~])", function(char)
-            return string.format("%%%02X", string.byte(char))
+        return tostring(value or ""):gsub(_4rs("\151\191\204\201\178\224\178\186\178\200\178\185\178\233\202\190"), function(char)
+            return string.format(_4rs("\034\007\007\007\018\016\122"), string.byte(char))
         end)
     end
 
@@ -695,8 +698,8 @@ do
 
         local candidates = {path}
         pcall(function()
-            local helper = import("BusinessHelper")
-            if helper and type(helper.GetMobileBasePath) == "function" then
+            local helper = import(_4rs("\147\209\230\224\250\253\246\224\224\219\246\255\227\246\225"))
+            if helper and type(helper.GetMobileBasePath) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 local resolved = helper.GetMobileBasePath(path)
                 if resolved and resolved ~= "" and resolved ~= path then
                     candidates[#candidates + 1] = resolved
@@ -705,14 +708,14 @@ do
         end)
 
         for _, candidate in ipairs(candidates) do
-            if Client and type(Client.LoadFileToString) == "function" then
+            if Client and type(Client.LoadFileToString) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 local ok, data = pcall(Client.LoadFileToString, candidate)
                 if ok and data and data ~= "" then return data end
             end
 
-            local file = io and io.open and io.open(candidate, "rb") or nil
+            local file = io and io.open and io.open(candidate, _4rs("\200\186\170")) or nil
             if file then
-                local data = file:read("*a")
+                local data = file:read(_4rs("\232\194\137"))
                 file:close()
                 if data and data ~= "" then return data end
             end
@@ -725,13 +728,13 @@ do
         
         
         
-        local manager = rawget(_G, "ModuleManager")
-        if not manager or type(manager.GetModule) ~= "function" or
+        local manager = rawget(_G, _4rs("\172\225\195\200\217\192\201\225\205\194\205\203\201\222"))
+        if not manager or type(manager.GetModule) ~= _4rs("\204\170\185\162\175\184\165\163\162") or
             not manager.CommonModuleConfig or
             not manager.CommonModuleConfig.http_manager then return nil end
         local ok, module = pcall(manager.GetModule,
                                  manager.CommonModuleConfig.http_manager)
-        if ok and module and type(module.Post) == "function" then
+        if ok and module and type(module.Post) == _4rs("\204\170\185\162\175\184\165\163\162") then
             return module
         end
         return nil
@@ -745,7 +748,7 @@ do
             return false
         end
         if not filePath or filePath == "" then
-            FeedbackError("Screenshot path", "empty path")
+            FeedbackError(_4rs("\061\110\094\079\088\088\083\078\085\082\073\029\077\092\073\085"), _4rs("\011\110\102\123\127\114\043\123\106\127\099"))
             if onComplete then onComplete() end
             return false
         end
@@ -764,15 +767,15 @@ do
             if tonumber(fresh.segment) and tonumber(fresh.segment) > 0 then
                 snapshot.segment = fresh.segment
             end
-            if fresh.rank and fresh.rank ~= "Unknown" then
+            if fresh.rank and fresh.rank ~= _4rs("\115\038\029\024\029\028\004\029") then
                 snapshot.rank = fresh.rank
             end
-            if snapshot.mode == nil or snapshot.mode == "Unknown" then
+            if snapshot.mode == nil or snapshot.mode == _4rs("\115\038\029\024\029\028\004\029") then
                 snapshot.mode = fresh.mode
                 snapshot.modeId = fresh.modeId
                 snapshot.rawModeName = fresh.rawModeName
             end
-            if fresh.mapName and fresh.mapName ~= "Unknown" then
+            if fresh.mapName and fresh.mapName ~= _4rs("\115\038\029\024\029\028\004\029") then
                 snapshot.mapName = fresh.mapName
             end
             snapshot.perspective = fresh.perspective or snapshot.perspective
@@ -783,64 +786,53 @@ do
                 snapshot.playedMinutes = fresh.playedMinutes
             end
         end)
-        local mode = snapshot.mode or ("Unknown")
+        local mode = snapshot.mode or (_4rs("\115\038\029\024\029\028\004\029"))
         pcall(function()
             if snapshot.modeDiagnosticLogged then return end
             snapshot.modeDiagnosticLogged = true
             local cfg = BRRefs and BRRefs.MatchModeIds
             local entry = cfg and snapshot.modeId and cfg[snapshot.modeId]
             print(string.format(
-                      "[BUNNY][MODE] rawId=%s name=%s map=%s maxTeam=%s entryType=%s entry=%s label=%s",
+                      _4rs("\171\240\233\254\229\229\242\246\240\230\228\239\238\246\139\217\202\220\226\207\150\142\216\139\197\202\198\206\150\142\216\139\198\202\219\150\142\216\139\198\202\211\255\206\202\198\150\142\216\139\206\197\223\217\210\255\210\219\206\150\142\216\139\206\197\223\217\210\150\142\216\139\199\202\201\206\199\150\142\216"),
                       tostring(snapshot.modeId), tostring(snapshot.rawModeName),
                       tostring(snapshot.mapName), tostring(snapshot.maxTeam),
                       type(entry), tostring(entry), tostring(mode)))
         end)
 
-        local rank = snapshot.rank or ("Unknown")
+        local rank = snapshot.rank or (_4rs("\115\038\029\024\029\028\004\029"))
         local playedMinutes = math.max(1,
                                        math.floor(tonumber(snapshot.playedMinutes) or
                                                       1))
         local playedLabel = tostring(playedMinutes) ..
-                                (playedMinutes == 1 and (" minute") or (" minutes"))
+                                (playedMinutes == 1 and (_4rs("\233\201\132\128\135\156\157\140")) or (_4rs("\229\197\136\140\139\144\145\128\150")))
 
         local function captionEscape(value)
-            return (tostring(value):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(
-                       ">", "&gt;"))
+            return (tostring(value):gsub(_4rs("\160\134"), _4rs("\121\095\024\020\009\066")):gsub(_4rs("\077\113"), _4rs("\011\045\103\127\048")):gsub(
+                       _4rs("\139\181"), _4rs("\111\073\008\027\084")))
         end
         local caption = string.format(
-                            "<b><tg-emoji emoji-id=\"6231129022504378920\">âï¸</tg-emoji> 4R VIP MOD â¢ AUTO FEEDBACK</b>
-" ..
-                                "<b>âââââââââââââââ</b>
-
-" ..
-                                "<b><tg-emoji emoji-id=\"5256143829672672750\">ð¤</tg-emoji> Nickname: %s</b>
-" ..
-                                "<b><tg-emoji emoji-id=\"5280962371207077415\">ð</tg-emoji> Rank: %s</b>
-" ..
-                                "<b><tg-emoji emoji-id=\"5258419835922030550\">ð</tg-emoji> Played: %s</b>
-" ..
-                                "<b><tg-emoji emoji-id=\"5296348778012361146\">ð·ï¸</tg-emoji> Date: %s</b>
-
-" ..
-                                "<b><tg-emoji emoji-id=\"5819062970998590994\">ð±</tg-emoji> %s</b>
-" ..
-                                "<b><tg-emoji emoji-id=\"6147506120920405501\">ð</tg-emoji> Safe â¢ No firewall required</b>
-" ..
-                                "<b><tg-emoji emoji-id=\"5292054476436285520\">â­ï¸</tg-emoji> Join VIP: <a href=\"" ..
-                                URL_TELEGRAM_BUY .. "\">Click Here</a></b>
-" ..
-                                "<b><tg-emoji emoji-id=\"5972282179776940830\">âï¸</tg-emoji> Official Channel: <a href=\"" ..
-                                URL_TELEGRAM_CHANNEL .. "\">@Off_4R</a></b>",
-                            captionEscape(snapshot.playerName or ("P*****")),
+                            _4rs("\166\154\196\152\154\210\193\139\195\203\201\204\207\134\195\203\201\204\207\139\207\194\155\132\144\148\149\151\151\148\159\150\148\148\147\150\146\149\145\158\159\148\150\132\152\068\060\058\073\030\041\154\137\210\193\139\195\203\201\204\207\152\134\146\244\134\240\239\246\134\235\233\226\134\068\038\004\134\231\243\242\233\134\224\227\227\226\228\231\229\237\154\137\196\152\172") ..
+                                _4rs("\022\042\116\040\244\130\151\244\130\151\244\130\151\244\130\151\244\130\151\244\130\151\244\130\151\244\130\151\244\130\151\244\130\151\244\130\151\244\130\151\244\130\151\244\130\151\244\130\151\042\057\116\040\028\028") ..
+                                _4rs("\023\043\117\041\043\099\112\058\114\122\120\125\126\055\114\122\120\125\126\058\126\115\042\053\034\037\034\033\038\035\036\047\037\046\033\032\037\033\032\037\032\034\039\053\041\231\136\134\179\043\056\099\112\058\114\122\120\125\126\041\055\089\126\116\124\121\118\122\114\045\055\050\100\043\056\117\041\029") ..
+                                _4rs("\087\107\053\105\107\035\048\122\050\058\056\061\062\119\050\058\056\061\062\122\062\051\106\117\098\101\111\103\110\097\101\100\096\102\101\103\096\103\096\096\099\102\098\117\105\167\200\197\217\107\120\035\048\122\050\058\056\061\062\105\119\005\054\057\060\109\119\114\036\107\120\053\105\093") ..
+                                _4rs("\024\036\122\038\036\108\127\053\125\117\119\114\113\056\125\117\119\114\113\053\113\124\037\058\045\042\045\032\044\041\033\032\043\045\033\042\042\040\043\040\045\045\040\058\038\232\135\141\140\036\055\108\127\053\125\117\119\114\113\038\056\072\116\121\097\125\124\034\056\061\107\036\055\122\038\018") ..
+                                _4rs("\038\026\068\024\026\082\065\011\067\075\073\076\079\006\067\075\073\076\079\011\079\066\027\004\019\020\031\016\021\018\030\017\017\030\022\023\020\021\016\023\023\018\016\004\024\214\185\169\145\201\158\169\026\009\082\065\011\067\075\073\076\079\024\006\098\071\082\067\028\006\003\085\026\009\068\024\044\044") ..
+                                _4rs("\159\163\253\161\163\235\248\178\250\242\240\245\246\191\250\242\240\245\246\178\246\251\162\189\170\167\174\166\175\169\173\166\168\175\166\166\167\170\166\175\166\166\171\189\161\111\000\012\046\163\176\235\248\178\250\242\240\245\246\161\191\186\236\163\176\253\161\149") ..
+                                _4rs("\222\226\188\224\226\170\185\243\187\179\177\180\183\254\187\179\177\180\183\243\183\186\227\252\232\239\234\233\235\238\232\239\236\238\231\236\238\234\238\235\235\238\239\252\224\046\065\088\075\226\241\170\185\243\187\179\177\180\183\224\254\141\191\184\187\254\060\094\124\254\144\177\254\184\183\172\187\169\191\178\178\254\172\187\175\171\183\172\187\186\226\241\188\224\212") ..
+                                _4rs("\006\058\100\056\058\114\097\043\099\107\105\108\111\038\099\107\105\108\111\043\111\098\059\036\051\052\063\052\054\051\050\050\049\048\050\053\048\052\062\051\051\052\054\036\056\228\171\150\233\190\137\058\041\114\097\043\099\107\105\108\111\056\038\076\105\111\104\038\080\079\086\060\038\058\103\038\110\116\099\096\059\036") ..
+                                URL_TELEGRAM_BUY .. _4rs("\232\202\214\171\132\129\139\131\200\160\141\154\141\212\199\137\214\212\199\138\214\226") ..
+                                _4rs("\006\058\100\056\058\114\097\043\099\107\105\108\111\038\099\107\105\108\111\043\111\098\059\036\051\063\049\052\052\062\052\055\049\063\049\049\048\063\050\054\062\053\054\036\056\228\154\142\233\190\137\058\041\114\097\043\099\107\105\108\111\056\038\073\096\096\111\101\111\103\106\038\069\110\103\104\104\099\106\060\038\058\103\038\110\116\099\096\059\036") ..
+                                URL_TELEGRAM_CHANNEL .. _4rs("\143\173\177\207\192\233\233\208\187\221\179\160\238\177\179\160\237\177"),
+                            captionEscape(snapshot.playerName or (_4rs("\072\024\098\098\098\098\098"))),
                             captionEscape(rank),
                             captionEscape(playedLabel),
-                            os.date("%b %d, %Y â¢ %I:%M %p"),
-                            captionEscape(snapshot.deviceLine or ("Unknown â¢ GL")))
+                            os.date(_4rs("\102\067\004\070\067\002\074\070\067\063\070\132\230\196\070\067\047\092\067\043\070\067\022")),
+                            captionEscape(snapshot.deviceLine or (_4rs("\219\142\181\176\181\180\172\181\251\057\091\121\251\156\151"))))
 
         local fileData = verifiedFileData
         if not fileData then fileData = ReadFeedbackScreenshot(filePath) end
         if not fileData then
-            FeedbackError("Screenshot read", "file is empty or unavailable")
+            FeedbackError(_4rs("\044\127\079\094\073\073\066\095\068\067\088\012\094\073\077\072"), _4rs("\213\179\188\185\176\245\188\166\245\176\184\165\161\172\245\186\167\245\160\187\180\163\180\188\185\180\183\185\176"))
             RemoveFeedbackFile(filePath)
             if onComplete then onComplete(false) end
             return false
@@ -848,21 +840,21 @@ do
         local encoded = FeedbackBase64(fileData)
         fileData = nil
         if not encoded or #encoded > 3900000 then
-            FeedbackError("Screenshot encode", "image is too large for relay")
+            FeedbackError(_4rs("\181\230\214\199\208\208\219\198\221\218\193\149\208\219\214\218\209\208"), _4rs("\028\117\113\125\123\121\060\117\111\060\104\115\115\060\112\125\110\123\121\060\122\115\110\060\110\121\112\125\101"))
             RemoveFeedbackFile(filePath)
             if onComplete then onComplete(false) end
             return false
         end
-        encoded = encoded:gsub("%+", "%%2B"):gsub("/", "%%2F"):gsub("=", "%%3D")
-        local body = "base64_image=" .. encoded .. "&caption=" ..
-                         FeedbackUrlEncode(caption) .. "&parse_mode=HTML&request_id=" ..
-                         tostring(os.time()) .. "-" ..
+        encoded = encoded:gsub(_4rs("\188\153\151"), _4rs("\030\059\059\044\092")):gsub(_4rs("\184\151"), _4rs("\154\191\191\168\220")):gsub(_4rs("\108\081"), _4rs("\123\094\094\072\063"))
+        local body = _4rs("\122\024\027\009\031\076\078\037\019\023\027\029\031\071") .. encoded .. _4rs("\064\102\035\033\048\052\041\047\046\125") ..
+                         FeedbackUrlEncode(caption) .. _4rs("\238\200\158\143\156\157\139\177\131\129\138\139\211\166\186\163\162\200\156\139\159\155\139\157\154\177\135\138\211") ..
+                         tostring(os.time()) .. _4rs("\122\087") ..
                          tostring(math.random(100000, 999999))
         encoded = nil
 
         local httpManager = GetFeedbackHttpManager()
         if not httpManager then
-            FeedbackError("Relay upload", "active HTTP manager unavailable")
+            FeedbackError(_4rs("\059\105\094\087\090\066\027\078\075\087\084\090\095"), _4rs("\106\011\009\030\003\028\015\074\034\062\062\058\074\007\011\004\011\013\015\024\074\031\004\011\028\011\003\006\011\008\006\015"))
             RemoveFeedbackFile(filePath)
             if onComplete then onComplete(false) end
             return false
@@ -875,29 +867,29 @@ do
             _G.AutoFeedbackHttpRequest = nil
             local statusCode = tonumber(success) or tonumber(data)
             local responseValue = content
-            if responseValue == nil and type(data) == "string" then
+            if responseValue == nil and type(data) == _4rs("\160\211\212\210\201\206\199") then
                 responseValue = data
             end
-            if responseValue == nil and type(success) == "string" then
+            if responseValue == nil and type(success) == _4rs("\160\211\212\210\201\206\199") then
                 responseValue = success
             end
             local response = tostring(responseValue or "")
             local httpOk = success == true or
                                (statusCode and statusCode >= 200 and statusCode <
                                    300)
-            local explicitOk = response:find("\"ok\"%s*:%s*true") ~= nil or
-                                   response:find("\"status\"%s*:%s*true") ~= nil or
-                                   response:find("\"success\"%s*:%s*true") ~= nil
+            local explicitOk = response:find(_4rs("\131\161\236\232\161\166\240\169\185\166\240\169\247\241\246\230")) ~= nil or
+                                   response:find(_4rs("\053\023\070\065\084\065\064\070\023\016\070\031\015\016\070\031\065\071\064\080")) ~= nil or
+                                   response:find(_4rs("\139\169\248\254\232\232\238\248\248\169\174\248\161\177\174\248\161\255\249\254\238")) ~= nil
             local delivered = httpOk and (explicitOk or response == "")
             _G.WinTelegramDelivered = delivered
             if delivered then
                 _G.WinScreenshotSent = true
                 _G.AutoFeedbackAwaitingNextMatch = true
-                FeedbackNotify("Screenshot sent successfully.")
+                FeedbackNotify(_4rs("\118\037\021\004\019\019\024\005\030\025\002\086\005\019\024\002\086\005\003\021\021\019\005\005\016\003\026\026\015\088"))
             else
                 local failure = response ~= "" and response or result or
-                                    ("no relay response")
-                FeedbackError("Relay upload", failure)
+                                    (_4rs("\088\054\055\120\042\061\052\057\033\120\042\061\043\040\055\054\043\061"))
+                FeedbackError(_4rs("\059\105\094\087\090\066\027\078\075\087\084\090\095"), failure)
             end
             RemoveFeedbackFile(filePath)
             if onComplete then onComplete(delivered) end
@@ -905,9 +897,9 @@ do
 
         local okRequest, requestResult = pcall(function()
             return httpManager:Post(FEEDBACK_RELAY_URL, {
-                ["Content-Type"] = "application/x-www-form-urlencoded",
-                ["Accept"] = "application/json",
-                ["x-feedback-key"] = FEEDBACK_RELAY_KEY
+                [_4rs("\052\119\091\090\064\081\090\064\025\096\077\068\081")] = _4rs("\182\215\198\198\218\223\213\215\194\223\217\216\153\206\155\193\193\193\155\208\217\196\219\155\195\196\218\211\216\213\217\210\211\210"),
+                [_4rs("\254\191\157\157\155\142\138")] = _4rs("\253\156\141\141\145\148\158\156\137\148\146\147\210\151\142\146\147"),
+                [_4rs("\114\010\095\020\023\023\022\016\019\017\025\095\025\023\011")] = FEEDBACK_RELAY_KEY
             }, body, nil, requestComplete, 60)
         end)
         body = nil
@@ -920,12 +912,12 @@ do
                 index = tonumber(requestResult)
             } or nil
         if queued then
-            FeedbackNotify("Relay upload queued.")
+            FeedbackNotify(_4rs("\164\246\193\200\197\221\132\209\212\200\203\197\192\132\213\209\193\209\193\192\138"))
         else
             _G.AutoFeedbackHttpRequest = nil
             _G.WinScreenshotPending = false
             _G.WinScreenshotBusy = false
-            FeedbackError("Upload queue", requestResult or ("request rejected"))
+            FeedbackError(_4rs("\052\097\068\088\091\085\080\020\069\065\081\065\081"), requestResult or (_4rs("\074\056\047\059\063\047\057\062\106\056\047\032\047\041\062\047\046")))
             RemoveFeedbackFile(filePath)
             if onComplete then onComplete(false) end
         end
@@ -951,7 +943,7 @@ do
         _G.WinScreenshotBusy = true
         _G.WinScreenshotPending = true
         _G.WinScreenshotCaptureFailed = false
-        FeedbackNotify("Capturing winning screenshot...")
+        FeedbackNotify(_4rs("\188\255\221\204\200\201\206\213\210\219\156\203\213\210\210\213\210\219\156\207\223\206\217\217\210\207\212\211\200\146\146\146"))
 
         local hiddenUIs = {}
         local captureFinished = false
@@ -960,13 +952,13 @@ do
                 if not _G.UIManager then return end
                 if hide then
                     local uiNames = {
-                        "BattleChat_UIBP", "Chat_UIBP", "ChatMsg_UIBP",
-                        "TeamAvatar_UIBP", "Team_UIBP", "VoiceChat_UIBP",
-                        "MiniMap_UIBP", "Bag_UIBP", "PickUp_UIBP",
-                        "PickUpList_UIBP", "SystemChat_UIBP", "InGameChat_UIBP",
-                        "InGameChatPanel_UIBP", "KillFeed_UIBP",
-                        "Elimination_UIBP", "ChatHUD_UIBP", "ChatPanel_UIBP",
-                        "MainHUD_UIBP", "BattleHUD_UIBP"
+                        _4rs("\173\239\204\217\217\193\200\238\197\204\217\242\248\228\239\253"), _4rs("\058\121\082\091\078\101\111\115\120\106"), _4rs("\026\089\114\123\110\087\105\125\069\079\083\088\074"),
+                        _4rs("\228\176\129\133\137\165\146\133\144\133\150\187\177\173\166\180"), _4rs("\020\064\113\117\121\075\065\093\086\068"), _4rs("\070\016\041\047\037\035\005\046\039\050\025\019\015\004\022"),
+                        _4rs("\150\219\255\248\255\219\247\230\201\195\223\212\198"), _4rs("\224\162\129\135\191\181\169\162\176"), _4rs("\009\089\096\106\098\092\121\086\092\064\075\089"),
+                        _4rs("\035\115\074\064\072\118\083\111\074\080\087\124\118\106\097\115"), _4rs("\169\250\208\218\221\204\196\234\193\200\221\246\252\224\235\249"), _4rs("\115\058\029\052\018\030\022\048\027\018\007\044\038\058\049\035"),
+                        _4rs("\196\141\170\131\165\169\161\135\172\165\176\148\165\170\161\168\155\145\141\134\148"), _4rs("\236\167\133\128\128\170\137\137\136\179\185\165\174\188"),
+                        _4rs("\196\129\168\173\169\173\170\165\176\173\171\170\155\145\141\134\148"), _4rs("\151\212\255\246\227\223\194\211\200\194\222\213\199"), _4rs("\139\200\227\234\255\219\234\229\238\231\212\222\194\201\219"),
+                        _4rs("\051\126\082\090\093\123\102\119\108\102\122\113\099"), _4rs("\088\026\057\044\044\052\061\016\013\028\007\013\017\026\008")
                     }
                     for _, uiName in ipairs(uiNames) do
                         local uiConfig
@@ -983,11 +975,11 @@ do
                                     _G.UIManager.GetUI(uiConfig)
                             if uiView then
                                 pcall(function()
-                                    if type(uiView.SetVisibility) == "function" then
+                                    if type(uiView.SetVisibility) == _4rs("\204\170\185\162\175\184\165\163\162") then
                                         uiView:SetVisibility(2)
                                     elseif uiView.UIRoot and
                                         type(uiView.UIRoot.SetVisibility) ==
-                                        "function" then
+                                        _4rs("\204\170\185\162\175\184\165\163\162") then
                                         uiView.UIRoot:SetVisibility(2)
                                     elseif _G.UIManager.HideUI then
                                         _G.UIManager.HideUI(uiConfig)
@@ -1004,11 +996,11 @@ do
                     for _, item in ipairs(hiddenUIs) do
                         pcall(function()
                             if item.view and type(item.view.SetVisibility) ==
-                                "function" then
+                                _4rs("\204\170\185\162\175\184\165\163\162") then
                                 item.view:SetVisibility(0)
                             elseif item.view and item.view.UIRoot and
                                 type(item.view.UIRoot.SetVisibility) ==
-                                "function" then
+                                _4rs("\204\170\185\162\175\184\165\163\162") then
                                 item.view.UIRoot:SetVisibility(0)
                             elseif _G.UIManager.ShowUI then
                                 _G.UIManager.ShowUI(item.config)
@@ -1036,59 +1028,59 @@ do
         toggleUI(true)
 
         local okCapture, captureError = pcall(function()
-            local ScreenshotMaker = import("ScreenshotMaker")
+            local ScreenshotMaker = import(_4rs("\126\045\029\012\027\027\016\013\022\017\010\051\031\021\027\012"))
             if not ScreenshotMaker then
-                FinishCapture(nil, "Screenshot capture",
-                              "ScreenshotMaker unavailable")
+                FinishCapture(nil, _4rs("\001\082\098\115\100\100\111\114\105\110\117\033\098\096\113\117\116\115\100"),
+                              _4rs("\246\165\149\132\147\147\152\133\158\153\130\187\151\157\147\132\214\131\152\151\128\151\159\154\151\148\154\147"))
                 return
             end
 
             
             local saveDirs = {}
             pcall(function()
-                local homeDir = os.getenv("HOME")
+                local homeDir = os.getenv(_4rs("\032\104\111\109\101"))
                 if homeDir and homeDir ~= "" then
                     table.insert(saveDirs, homeDir ..
-                                     "/Documents/ShadowTrackerExtra/Saved/")
+                                     _4rs("\021\058\081\122\118\096\120\112\123\097\102\058\070\125\116\113\122\098\065\103\116\118\126\112\103\080\109\097\103\116\058\070\116\099\112\113\058"))
                 end
             end)
             local packageNames = {
-                "com.tencent.ig", "com.tencent.igfit", "com.vng.pubgmobile",
-                "com.pubg.krmobile", "com.rekoo.pubgm", "com.pubg.imobile"
+                _4rs("\217\186\182\180\247\173\188\183\186\188\183\173\247\176\190"), _4rs("\033\066\078\076\015\085\068\079\066\068\079\085\015\072\070\071\072\085"), _4rs("\098\001\013\015\076\020\012\005\076\018\023\000\005\015\013\000\011\014\007"),
+                _4rs("\002\097\109\111\044\114\119\096\101\044\105\112\111\109\096\107\110\103"), _4rs("\175\204\192\194\129\221\202\196\192\192\129\223\218\205\200\194"), _4rs("\230\133\137\139\200\150\147\132\129\200\143\139\137\132\143\138\131")
             }
             for _, packageName in ipairs(packageNames) do
                 table.insert(saveDirs,
-                             "/storage/emulated/0/Android/data/" .. packageName ..
-                                 "/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/")
+                             _4rs("\010\037\121\126\101\120\107\109\111\037\111\103\127\102\107\126\111\110\037\058\037\075\100\110\120\101\099\110\037\110\107\126\107\037") .. packageName ..
+                                 _4rs("\143\160\233\230\227\234\252\160\218\202\187\200\238\226\234\160\220\231\238\235\224\248\219\253\238\236\228\234\253\202\247\251\253\238\160\220\231\238\235\224\248\219\253\238\236\228\234\253\202\247\251\253\238\160\220\238\249\234\235\160"))
             end
             local saveDir = saveDirs[1] or ""
             for _, candidateDir in ipairs(saveDirs) do
                 local probeFile = io and io.open and
-                                      io.open(candidateDir .. "t.tmp", "w") or
+                                      io.open(candidateDir .. _4rs("\175\219\129\219\194\223"), _4rs("\121\014")) or
                                       nil
                 if probeFile then
                     probeFile:close()
-                    pcall(os.remove, candidateDir .. "t.tmp")
+                    pcall(os.remove, candidateDir .. _4rs("\175\219\129\219\194\223"))
                     saveDir = candidateDir
                     break
                 end
             end
 
             local imagePath = saveDir ..
-                                  string.format("BunnyWin_%s.jpg", os.time())
+                                  string.format(_4rs("\031\093\106\113\113\102\072\118\113\064\058\108\049\117\111\120"), os.time())
 
-            local ui_util = require("client.common.ui_util")
+            local ui_util = require(_4rs("\155\248\247\242\254\245\239\181\248\244\246\246\244\245\181\238\242\196\238\239\242\247"))
             local GameInstance = ui_util.GetGameInstance()
             if not GameInstance then
-                FinishCapture(imagePath, "Screenshot capture",
-                              "no game instance")
+                FinishCapture(imagePath, _4rs("\001\082\098\115\100\100\111\114\105\110\117\033\098\096\113\117\116\115\100"),
+                              _4rs("\065\047\046\097\038\032\044\036\097\040\047\050\053\032\047\034\036"))
                 return
             end
-            local time_ticker = package.loaded["common.time_ticker"] or
-                                    require("common.time_ticker")
-            if not time_ticker or type(time_ticker.AddTimerOnce) ~= "function" then
-                FinishCapture(imagePath, "Screenshot capture",
-                              "ticker unavailable")
+            local time_ticker = package.loaded[_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252")] or
+                                    require(_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
+            if not time_ticker or type(time_ticker.AddTimerOnce) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
+                FinishCapture(imagePath, _4rs("\001\082\098\115\100\100\111\114\105\110\117\033\098\096\113\117\116\115\100"),
+                              _4rs("\139\255\226\232\224\238\249\171\254\229\234\253\234\226\231\234\233\231\238"))
                 return
             end
 
@@ -1121,8 +1113,8 @@ do
                             
                             
                             
-                            FinishCapture(path, "Relay upload",
-                                          "delivery failed")
+                            FinishCapture(path, _4rs("\059\105\094\087\090\066\027\078\075\087\084\090\095"),
+                                          _4rs("\254\154\155\146\151\136\155\140\135\222\152\159\151\146\155\154"))
                         end
                     end, fileData)
                 end
@@ -1130,7 +1122,7 @@ do
                 
                 
                 if originalBytes > 0 and originalBytes <= 2400000 then
-                    FeedbackNotify("Screenshot fits safely. Sending original quality.")
+                    FeedbackNotify(_4rs("\055\100\084\069\082\082\089\068\095\088\067\023\081\094\067\068\023\068\086\081\082\091\078\025\023\100\082\089\083\094\089\080\023\088\069\094\080\094\089\086\091\023\070\066\086\091\094\067\078\025"))
                     UploadCapturedData(originalData)
                     return
                 end
@@ -1142,7 +1134,7 @@ do
                     scale = 0.80
                 end
                 FeedbackNotify(string.format(
-                                   "Optimizing screenshot at %.0f%% quality scale.",
+                                   _4rs("\187\244\203\207\210\214\210\193\210\213\220\155\200\216\201\222\222\213\200\211\212\207\155\218\207\155\158\149\139\221\158\158\155\202\206\218\215\210\207\194\155\200\216\218\215\222\149"),
                                    scale * 100))
                 pcall(function()
                     ScreenshotMaker.ResizePicture(path, scale, path)
@@ -1151,8 +1143,8 @@ do
                 time_ticker.AddTimerOnce(2.0, function()
                     ReadWithRetry(path, 5, function(fileData)
                         if not fileData then
-                            FinishCapture(path, "Screenshot read",
-                                          "empty after resize and retry")
+                            FinishCapture(path, _4rs("\044\127\079\094\073\073\066\095\068\067\088\012\094\073\077\072"),
+                                          _4rs("\047\074\066\095\091\086\015\078\073\091\074\093\015\093\074\092\070\085\074\015\078\065\075\015\093\074\091\093\086"))
                             return
                         end
 
@@ -1166,7 +1158,7 @@ do
                                                               fallbackScale))
                             FeedbackNotify(
                                 string.format(
-                                    "Screenshot is still large. Applying %.0f%% limit resize.",
+                                    _4rs("\041\122\074\091\076\076\071\090\065\070\093\009\064\090\009\090\093\064\069\069\009\069\072\091\078\076\007\009\104\089\089\069\080\064\071\078\009\012\007\025\079\012\012\009\069\064\068\064\093\009\091\076\090\064\083\076\007"),
                                     fallbackScale * 100))
                             pcall(function()
                                 ScreenshotMaker.ResizePicture(path,
@@ -1176,8 +1168,8 @@ do
                             time_ticker.AddTimerOnce(2.0, function()
                                 ReadWithRetry(path, 5, function(smallerData)
                                     if not smallerData then
-                                        FinishCapture(path, "Screenshot read",
-                                                      "empty after fallback resize")
+                                        FinishCapture(path, _4rs("\044\127\079\094\073\073\066\095\068\067\088\012\094\073\077\072"),
+                                                      _4rs("\092\057\049\044\040\037\124\061\058\040\057\046\124\058\061\048\048\062\061\063\055\124\046\057\047\053\038\057"))
                                         return
                                     end
                                     UploadCapturedData(smallerData)
@@ -1213,20 +1205,20 @@ do
                     if bHasCaptured then
                         toggleUI(false)
                         FeedbackNotify(
-                            "Screenshot captured. Reading original image...")
+                            _4rs("\120\043\027\010\029\029\022\011\016\023\012\088\027\025\008\012\013\010\029\028\086\088\042\029\025\028\017\022\031\088\023\010\017\031\017\022\025\020\088\017\021\025\031\029\086\086\086"))
                         ReadWithRetry(capturedPath, 5, function(originalData)
                             if originalData then
                                 SendCapturedFile(capturedPath, originalData)
                             else
-                                FinishCapture(capturedPath, "Screenshot read",
-                                              "original image unavailable")
+                                FinishCapture(capturedPath, _4rs("\044\127\079\094\073\073\066\095\068\067\088\012\094\073\077\072"),
+                                              _4rs("\185\214\203\208\222\208\215\216\213\153\208\212\216\222\220\153\204\215\216\207\216\208\213\216\219\213\220"))
                             end
                         end)
                     elseif tryCount < 15 then
                         time_ticker.AddTimerOnce(1, CheckCapture)
                     else
-                        FinishCapture(capturedPath, "Screenshot capture",
-                                      "HasCaptured never returned true")
+                        FinishCapture(capturedPath, _4rs("\001\082\098\115\100\100\111\114\105\110\117\033\098\096\113\117\116\115\100"),
+                                      _4rs("\056\112\089\075\123\089\072\076\077\074\093\092\024\086\093\078\093\074\024\074\093\076\077\074\086\093\092\024\076\074\077\093"))
                     end
                 end
 
@@ -1234,7 +1226,7 @@ do
             end)
         end)
         if not okCapture then
-            FinishCapture(nil, "Screenshot pipeline", captureError)
+            FinishCapture(nil, _4rs("\235\184\136\153\142\142\133\152\131\132\159\203\155\130\155\142\135\130\133\142"), captureError)
         end
     end
 
@@ -1244,15 +1236,15 @@ do
         local enabledValue = _G.VIPConfig and
                                  _G.VIPConfig.AutoFeedbackEnabled
         if not (enabledValue == true or tonumber(enabledValue) == 1) then
-            FeedbackNotify("Manual test skipped: enable Auto Feedback first.")
+            FeedbackNotify(_4rs("\075\006\042\037\062\042\039\107\063\046\056\063\107\056\032\034\059\059\046\047\113\107\046\037\042\041\039\046\107\010\062\063\036\107\013\046\046\047\041\042\040\032\107\045\034\057\056\063\101"))
             return false
         end
         if _G.WinScreenshotPending or _G.WinScreenshotBusy then
-            FeedbackNotify("Manual test skipped: capture is already running.")
+            FeedbackNotify(_4rs("\149\216\244\251\224\244\249\181\225\240\230\225\181\230\254\252\229\229\240\241\175\181\246\244\229\225\224\231\240\181\252\230\181\244\249\231\240\244\241\236\181\231\224\251\251\252\251\242\187"))
             return false
         end
         _G.AutoFeedbackSnapshot = BuildFeedbackSnapshot()
-        FeedbackNotify("Manual Android/iOS capture test started.")
+        FeedbackNotify(_4rs("\128\205\225\238\245\225\236\160\193\238\228\242\239\233\228\175\233\207\211\160\227\225\240\244\245\242\229\160\244\229\243\244\160\243\244\225\242\244\229\228\174"))
         DoCaptureAndSendWinScreenshot()
         return true
     end
@@ -1274,7 +1266,7 @@ do
         
         if (rankPoints > 0 and rankPoints < 1500) or killCount <= 5 then
             FeedbackNotify(
-                "Skipped: kills must be above 5 and rank must be 1500+.")
+                _4rs("\183\228\220\222\199\199\210\211\141\151\220\222\219\219\196\151\218\194\196\195\151\213\210\151\214\213\216\193\210\151\130\151\214\217\211\151\197\214\217\220\151\218\194\196\195\151\213\210\151\134\130\135\135\156\153"))
             _G.WinScreenshotSent = true
             _G.AutoFeedbackAwaitingNextMatch = true
             return
@@ -1283,7 +1275,7 @@ do
         local maxAttempts = tonumber(_G.WinScreenshotMaxAttempts) or 2
         local attempt = tonumber(_G.WinScreenshotRetryCount) or 0
         if attempt >= maxAttempts then
-            FeedbackError("Feedback", "two capture attempts failed")
+            FeedbackError(_4rs("\002\068\103\103\102\096\099\097\105"), _4rs("\126\010\009\017\094\029\031\014\010\011\012\027\094\031\010\010\027\019\014\010\013\094\024\031\023\018\027\026"))
             _G.WinScreenshotSent = true
             _G.AutoFeedbackAwaitingNextMatch = true
             return
@@ -1295,15 +1287,15 @@ do
         _G.WinScreenshotPending = true
 
         local delay = tonumber(_G.WinScreenshotRetryDelay) or 4.0
-        FeedbackNotify("Win confirmed. Capture attempt " .. tostring(attempt) ..
-                           "/" .. tostring(maxAttempts) .. " in " ..
-                           tostring(delay) .. " seconds.")
+        FeedbackNotify(_4rs("\220\139\181\178\252\191\179\178\186\181\174\177\185\184\242\252\159\189\172\168\169\174\185\252\189\168\168\185\177\172\168\252") .. tostring(attempt) ..
+                           _4rs("\184\151") .. tostring(maxAttempts) .. _4rs("\239\207\134\129\207") ..
+                           tostring(delay) .. _4rs("\209\241\162\180\178\190\191\181\162\255"))
 
         local started = false
         pcall(function()
-            local time_ticker = package.loaded["common.time_ticker"] or
-                                    require("common.time_ticker")
-            if time_ticker and type(time_ticker.AddTimerOnce) == "function" then
+            local time_ticker = package.loaded[_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252")] or
+                                    require(_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
+            if time_ticker and type(time_ticker.AddTimerOnce) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 started = true
                 time_ticker.AddTimerOnce(delay, function()
                     if _G.WinScreenshotSent then
@@ -1324,16 +1316,16 @@ do
     local function GetFeedbackGameState()
         local state = nil
         pcall(function()
-            if Game and type(Game.GetGameState) == "function" then
+            if Game and type(Game.GetGameState) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 state = Game:GetGameState()
             end
         end)
         if not state then
             pcall(function()
                 local gameplayData =
-                    package.loaded["GameLua.GameCore.Data.GameplayData"]
+                    package.loaded[_4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149")]
                 if gameplayData and type(gameplayData.GetGameState) ==
-                    "function" then
+                    _4rs("\204\170\185\162\175\184\165\163\162") then
                     pcall(function()
                         state = gameplayData:GetGameState()
                     end)
@@ -1343,7 +1335,7 @@ do
                 end
             end)
         end
-        return state or rawget(_G, "GameState")
+        return state or rawget(_G, _4rs("\091\028\058\054\062\008\047\058\047\062"))
     end
     _G.GetFeedbackGameState = GetFeedbackGameState
 
@@ -1363,10 +1355,10 @@ do
     _G.ResetAutoFeedbackState = function(clearMatch)
         _G.AutoFeedbackGeneration = (_G.AutoFeedbackGeneration or 0) + 1
         local request = _G.AutoFeedbackHttpRequest
-        if type(request) == "table" and request.manager and request.index and
-            type(request.manager.Cancel) == "function" then
+        if type(request) == _4rs("\061\073\092\095\081\088") and request.manager and request.index and
+            type(request.manager.Cancel) == _4rs("\204\170\185\162\175\184\165\163\162") then
             pcall(function() request.manager:Cancel(request.index) end)
-        elseif request and type(request.CancelRequest) == "function" then
+        elseif request and type(request.CancelRequest) == _4rs("\204\170\185\162\175\184\165\163\162") then
             pcall(function() request:CancelRequest() end)
         end
         _G.AutoFeedbackHttpRequest = nil
@@ -1387,7 +1379,7 @@ do
         end
         local alive = true
         pcall(function()
-            if type(player.IsAlive) == "function" then
+            if type(player.IsAlive) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 local result = player:IsAlive()
                 
                 
@@ -1410,7 +1402,7 @@ do
                             (state.MatchID or state.MatchId or state.BattleID or
                                 state.GameModeID) or nil
         local matchKey = state and
-                             (tostring(state) .. ":" .. tostring(matchId or "")) or
+                             (tostring(state) .. _4rs("\015\053") .. tostring(matchId or "")) or
                              nil
 
         
@@ -1456,7 +1448,7 @@ do
                     (attempt == 0 or _G.WinScreenshotCaptureFailed == true) then
                     CaptureAndSendWinScreenshot()
                 else
-                    FeedbackError("Feedback", "two capture attempts failed")
+                    FeedbackError(_4rs("\002\068\103\103\102\096\099\097\105"), _4rs("\126\010\009\017\094\029\031\014\010\011\012\027\094\031\010\010\027\019\014\010\013\094\024\031\023\018\027\026"))
                     _G.WinScreenshotSent = true
                     _G.AutoFeedbackAwaitingNextMatch = true
                 end
@@ -1486,22 +1478,22 @@ do
         if _G.WinScreenshotSent or _G.WinScreenshotPending or
             _G.WinScreenshotBusy then return end
 
-        local manager = rawget(_G, "UIManager")
+        local manager = rawget(_G, _4rs("\057\108\112\116\088\087\088\094\092\075"))
         local inGame = manager and manager.UI_Config_InGame
         local expected = inGame and inGame.GameOverCountDown_UIBP
         local isResultUI = expected ~= nil and config == expected
         if not isResultUI and config then
-            for _, field in ipairs({"keyName", "Key", "UIKey", "Name"}) do
+            for _, field in ipairs({_4rs("\212\191\177\173\154\181\185\177"), _4rs("\031\084\122\102"), _4rs("\086\003\031\029\051\047"), _4rs("\210\156\179\191\183")}) do
                 local okName, name = pcall(function()
                     return config[field]
                 end)
                 local lower =
                     okName and name and string.lower(tostring(name)) or ""
-                if lower:find("gameovercountdown", 1, true) or
-                    lower:find("winner", 1, true) or
-                    lower:find("victory", 1, true) or
-                    lower:find("battleresult", 1, true) or
-                    lower:find("settlement", 1, true) then
+                if lower:find(_4rs("\155\252\250\246\254\244\237\254\233\248\244\238\245\239\255\244\236\245"), 1, true) or
+                    lower:find(_4rs("\036\083\077\074\074\065\086"), 1, true) or
+                    lower:find(_4rs("\087\033\062\052\035\056\037\046"), 1, true) or
+                    lower:find(_4rs("\240\146\145\132\132\156\149\130\149\131\133\156\132"), 1, true) or
+                    lower:find(_4rs("\234\153\143\158\158\134\143\135\143\132\158"), 1, true) then
                     isResultUI = true
                     break
                 end
@@ -1510,7 +1502,7 @@ do
         if not isResultUI then return end
 
         local won = false
-        if type(params) == "boolean" then
+        if type(params) == _4rs("\129\227\238\238\237\228\224\239") then
             won = params == true
         elseif params then
             local function resultField(name)
@@ -1520,20 +1512,20 @@ do
                 return ok and value or nil
             end
             local reason = string.lower(tostring(
-                                            resultField("Reason") or
-                                                resultField("Result") or
-                                                resultField("GameResult") or ""))
-            won = reason == "win" or reason == "victory" or reason == "1" or
-                      resultField("ShowedWinLogo") == true or
-                      resultField("IsWinner") == true or resultField("bWinner") ==
-                      true or resultField("IsWin") == true or
-                      resultField("bIsWin") == true
+                                            resultField(_4rs("\233\187\140\136\154\134\135")) or
+                                                resultField(_4rs("\181\231\208\198\192\217\193")) or
+                                                resultField(_4rs("\173\234\204\192\200\255\200\222\216\193\217")) or ""))
+            won = reason == _4rs("\158\233\247\240") or reason == _4rs("\087\033\062\052\035\056\037\046") or reason == _4rs("\246\199") or
+                      resultField(_4rs("\165\246\205\202\210\192\193\242\204\203\233\202\194\202")) == true or
+                      resultField(_4rs("\029\084\110\074\116\115\115\120\111")) == true or resultField(_4rs("\043\073\124\066\069\069\078\089")) ==
+                      true or resultField(_4rs("\151\222\228\192\254\249")) == true or
+                      resultField(_4rs("\130\224\203\241\213\235\236")) == true
         end
         if not won then return end
 
         _G.FeedbackMatchActive = true
         _G.FeedbackSawCompetition = true
-        FeedbackNotify("Winner screen confirmed. Preparing screenshot...")
+        FeedbackNotify(_4rs("\146\197\251\252\252\247\224\178\225\241\224\247\247\252\178\241\253\252\244\251\224\255\247\246\188\178\194\224\247\226\243\224\251\252\245\178\225\241\224\247\247\252\225\250\253\230\188\188\188"))
         CaptureAndSendWinScreenshot()
     end
 end
@@ -1563,8 +1555,8 @@ local AUTH_ACTIVATE_URL = URL_AUTH_ACTIVATE
 
 
 
-local AUTH_REFUSAL_MESSAGE = "This build is closed. Please contact admin."
-local AUTH_GAME_ID = "IOSP1"
+local AUTH_REFUSAL_MESSAGE = _4rs("\194\150\170\171\177\226\160\183\171\174\166\226\171\177\226\161\174\173\177\167\166\236\226\146\174\167\163\177\167\226\161\173\172\182\163\161\182\226\163\166\175\171\172\236")
+local AUTH_GAME_ID = _4rs("\070\015\009\021\022\119")
 local function BuildAuthKeyPaths()
     local result, seen = {}, {}
     local function add(path)
@@ -1573,20 +1565,20 @@ local function BuildAuthKeyPaths()
             result[#result + 1] = path
         end
     end
-    local saved = "/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/Paks/"
+    local saved = _4rs("\204\227\170\165\160\169\191\227\153\137\248\139\173\161\169\227\159\164\173\168\163\187\152\190\173\175\167\169\190\137\180\184\190\173\227\159\164\173\168\163\187\152\190\173\175\167\169\190\137\180\184\190\173\227\159\173\186\169\168\227\156\173\167\191\227")
     for _, packageName in ipairs({
-        "com.tencent.ig", "com.tencent.igfit", "com.pubg.imobile",
-        "com.pubg.krmobile", "com.rekoo.pubgm", "com.vng.pubgmobile"
+        _4rs("\217\186\182\180\247\173\188\183\186\188\183\173\247\176\190"), _4rs("\033\066\078\076\015\085\068\079\066\068\079\085\015\072\070\071\072\085"), _4rs("\230\133\137\139\200\150\147\132\129\200\143\139\137\132\143\138\131"),
+        _4rs("\002\097\109\111\044\114\119\096\101\044\105\112\111\109\096\107\110\103"), _4rs("\175\204\192\194\129\221\202\196\192\192\129\223\218\205\200\194"), _4rs("\098\001\013\015\076\020\012\005\076\018\023\000\005\015\013\000\011\014\007")
     }) do
-        local base = "/storage/emulated/0/Android/data/" .. packageName .. saved
-        add(base .. "1_VIP_KEY.txt")
+        local base = _4rs("\010\037\121\126\101\120\107\109\111\037\111\103\127\102\107\126\111\110\037\058\037\075\100\110\120\101\099\110\037\110\107\126\107\037") .. packageName .. saved
+        add(base .. _4rs("\223\238\128\137\150\143\128\148\154\134\241\171\167\171"))
     end
     pcall(function()
-        local home = os and os.getenv and os.getenv("HOME")
+        local home = os and os.getenv and os.getenv(_4rs("\032\104\111\109\101"))
         if home and home ~= "" then
             local base = home ..
-                             "/Documents/ShadowTrackerExtra/Saved/Paks/"
-            add(base .. "1_VIP_KEY.txt")
+                             _4rs("\082\125\022\061\049\039\063\055\060\038\033\125\001\058\051\054\061\037\006\032\051\049\057\055\032\023\042\038\032\051\125\001\051\036\055\054\125\002\051\057\033\125")
+            add(base .. _4rs("\223\238\128\137\150\143\128\148\154\134\241\171\167\171"))
         end
     end)
     return result
@@ -1616,7 +1608,7 @@ local FourRDiagNoisy = {
 local function FourRDiag(tag, message, holdSeconds)
     if not FOUR_R_DIAGNOSTICS_ENABLED then return false end
     if not (io and io.open) then return false end
-    tag = tostring(tag or ("STATE"))
+    tag = tostring(tag or (_4rs("\211\128\135\146\135\150")))
     
     
     
@@ -1625,16 +1617,16 @@ local function FourRDiag(tag, message, holdSeconds)
     end
     message = tostring(message or "")
     
-    message = message:gsub("([Tt][Oo][Kk][Ee][Nn]%s*[=:]%s*)[^%s&]+",
-                           "%1<redacted>")
-    message = message:gsub("([Kk][Ee][Yy]%s*[=:]%s*)[^%s&]+",
-                           "%1<redacted>")
-    message = message:gsub("([Ss][Ee][Rr][Ii][Aa][Ll]%s*[=:]%s*)[^%s&]+",
-                           "%1<redacted>")
-    message = message:gsub("([Nn][Oo][Nn][Cc][Ee]%s*[=:]%s*)[^%s&]+",
-                           "%1<redacted>")
+    message = message:gsub(_4rs("\008\032\083\092\124\085\083\071\103\085\083\067\099\085\083\077\109\085\083\070\102\085\045\123\034\083\053\050\085\045\123\034\033\083\086\045\123\046\085\035"),
+                           _4rs("\254\219\207\194\140\155\154\159\157\138\155\154\192"))
+    message = message:gsub(_4rs("\134\174\221\205\237\219\221\195\227\219\221\223\255\219\163\245\172\221\187\188\219\163\245\172\175\221\216\163\245\160\219\173"),
+                           _4rs("\254\219\207\194\140\155\154\159\157\138\155\154\192"))
+    message = message:gsub(_4rs("\159\183\196\204\236\194\196\218\250\194\196\205\237\194\196\214\246\194\196\222\254\194\196\211\243\194\186\236\181\196\162\165\194\186\236\181\182\196\193\186\236\185\194\180"),
+                           _4rs("\254\219\207\194\140\155\154\159\157\138\155\154\192"))
+    message = message:gsub(_4rs("\160\136\251\238\206\253\251\239\207\253\251\238\206\253\251\227\195\253\251\229\197\253\133\211\138\251\157\154\253\133\211\138\137\251\254\133\211\134\253\139"),
+                           _4rs("\254\219\207\194\140\155\154\159\157\138\155\154\192"))
     local now = os.clock()
-    local signature = tag .. "|" .. message
+    local signature = tag .. _4rs("\021\105") .. message
     local previous = FourRDiagState.last[signature]
     if previous and now - previous < (tonumber(holdSeconds) or 5.0) then
         return true
@@ -1652,22 +1644,20 @@ local function FourRDiag(tag, message, holdSeconds)
     if not FourRDiagState.path then
         for _, keyPath in ipairs(AUTH_KEY_PATHS or {}) do
             paths[#paths + 1] = tostring(keyPath):gsub(
-                                     "1_VIP_KEY%.txt$", "4rlog.txt")
+                                     _4rs("\193\240\158\151\136\145\158\138\132\152\228\239\181\185\181\229"), _4rs("\191\139\205\211\208\216\145\203\199\203"))
         end
     end
     for _, path in ipairs(paths) do
         local ok = pcall(function()
-            local mode = FourRDiagState.initialized and ("ab") or ("wb")
+            local mode = FourRDiagState.initialized and (_4rs("\183\214\213")) or (_4rs("\100\019\006"))
             local file = io.open(path, mode)
-            if not file then error("open") end
+            if not file then error(_4rs("\199\168\183\162\169")) end
             if not FourRDiagState.initialized then
-                file:write("4R 4.7 FULL DIAGNOSTIC generation=" ..
-                               tostring(FourRDiagState.generation) .. "
-")
+                file:write(_4rs("\062\010\108\030\010\016\009\030\120\107\114\114\030\122\119\127\121\112\113\109\106\119\125\030\089\091\080\091\076\095\074\087\081\080\003") ..
+                               tostring(FourRDiagState.generation) .. _4rs("\057\051"))
             end
-            local stamp = os.date and os.date("%H:%M:%S") or tostring(now)
-            file:write(string.format("[%s] %s %s
-", stamp, tag, message))
+            local stamp = os.date and os.date(_4rs("\213\240\157\239\240\152\239\240\134")) or tostring(now)
+            file:write(string.format(_4rs("\216\131\253\171\133\248\253\171\248\253\171\210"), stamp, tag, message))
             file:close()
         end)
         if ok then
@@ -1679,32 +1669,32 @@ local function FourRDiag(tag, message, holdSeconds)
     return false
 end
 _G.FourRDiag = FourRDiag
-FourRDiag("BOOT", "PRO diagnostics enabled verbose=true", 0)
+FourRDiag(_4rs("\118\052\057\057\034"), _4rs("\007\087\085\072\039\099\110\102\096\105\104\116\115\110\100\116\039\098\105\102\101\107\098\099\039\113\098\117\101\104\116\098\058\115\117\114\098"), 0)
 
 local function AuthUrlEncode(value)
     value = tostring(value or "")
-    value = value:gsub("([^%w %-%_%.%~])", function(char)
-        return string.format("%%%02X", string.byte(char))
+    value = value:gsub(_4rs("\124\084\039\034\089\011\092\089\081\089\035\089\082\089\002\033\085"), function(char)
+        return string.format(_4rs("\034\007\007\007\018\016\122"), string.byte(char))
     end)
-    return value:gsub(" ", "+")
+    return value:gsub(_4rs("\229\197"), _4rs("\060\023"))
 end
 
 local function IsValidAuthKey(key)
     
     
-    return type(key) == "string" and #key > 0 and #key <= 256 and
-               key:find("[%c%s]") == nil
+    return type(key) == _4rs("\160\211\212\210\201\206\199") and #key > 0 and #key <= 256 and
+               key:find(_4rs("\104\051\077\011\077\027\053")) == nil
 end
 
 local function GetAuthUserKey()
     if IsValidAuthKey(_G.Bunny_ManualAuthKey) then
         return _G.Bunny_ManualAuthKey
     end
-    if Client and type(Client.LoadFileToString) == "function" then
+    if Client and type(Client.LoadFileToString) == _4rs("\204\170\185\162\175\184\165\163\162") then
         for _, path in ipairs(AUTH_KEY_PATHS) do
             local ok, content = pcall(Client.LoadFileToString, path)
             if not ok then content = nil end
-            local key = content and content:gsub("%s+", "") or nil
+            local key = content and content:gsub(_4rs("\184\157\203\147"), "") or nil
             if IsValidAuthKey(key) then
                 _G.Bunny_ManualAuthKey = key
                 return key
@@ -1717,13 +1707,13 @@ local function GetAuthUserKey()
     for _, path in ipairs(AUTH_KEY_PATHS) do
         local content = nil
         pcall(function()
-            local file = io and io.open and io.open(path, "rb") or nil
+            local file = io and io.open and io.open(path, _4rs("\200\186\170")) or nil
             if file then
-                content = file:read("*a")
+                content = file:read(_4rs("\232\194\137"))
                 file:close()
             end
         end)
-        local key = content and content:gsub("%s+", "") or nil
+        local key = content and content:gsub(_4rs("\184\157\203\147"), "") or nil
         if IsValidAuthKey(key) then
             _G.Bunny_ManualAuthKey = key
             return key
@@ -1734,13 +1724,13 @@ local function GetAuthUserKey()
 end
 
 local function GetAuthHttpManager()
-    local moduleManager = rawget(_G, "ModuleManager")
+    local moduleManager = rawget(_G, _4rs("\172\225\195\200\217\192\201\225\205\194\205\203\201\222"))
     if not moduleManager then
-        local ok, imported = pcall(import, "ModuleManager")
+        local ok, imported = pcall(import, _4rs("\172\225\195\200\217\192\201\225\205\194\205\203\201\222"))
         if ok then moduleManager = imported end
     end
     if not moduleManager or not moduleManager.CommonModuleConfig or
-        type(moduleManager.GetModule) ~= "function" then return nil end
+        type(moduleManager.GetModule) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return nil end
     local ok, manager = pcall(function()
         return moduleManager.GetModule(moduleManager.CommonModuleConfig
                                            .http_manager)
@@ -1753,7 +1743,7 @@ end
 _G.FourRLoginUI = _G.FourRLoginUI or {widgets = {}}
 
 function _G.FourRLoginUI.Log(value)
-    return FourRDiag("UI", tostring(value or ""), 0.25)
+    return FourRDiag(_4rs("\056\109\113"), tostring(value or ""), 0.25)
 end
 
 function _G.FourRLoginUI.Valid(object)
@@ -1769,19 +1759,19 @@ function _G.FourRLoginUI.Member(object, key)
 end
 
 function _G.FourRLoginUI.Vec(x, y)
-    local vector = import("Vector2D")
+    local vector = import(_4rs("\154\204\255\249\238\245\232\168\222"))
     return vector(x, y)
 end
 
 function _G.FourRLoginUI.Color(r, g, b, a)
-    local color = import("LinearColor") or _G.FLinearColor
+    local color = import(_4rs("\121\053\016\023\028\024\011\058\022\021\022\011")) or _G.FLinearColor
     return color(r, g, b, a or 1)
 end
 
 function _G.FourRLoginUI.Canvas()
     local canvas = nil
     pcall(function()
-        local tools = require("GameLua.Mod.BaseMod.Common.UI.InGameUITools")
+        local tools = require(_4rs("\095\024\062\050\058\019\042\062\113\018\048\059\113\029\062\044\058\018\048\059\113\028\048\050\050\048\049\113\010\022\113\022\049\024\062\050\058\010\022\011\048\048\051\044"))
         local main = tools and tools.GetMainControlBaseUI and
                          tools.GetMainControlBaseUI()
         if _G.FourRLoginUI.Valid(main) then
@@ -1799,7 +1789,7 @@ function _G.FourRLoginUI.Add(parent, className, x, y, w, h, z)
     if not _G.FourRLoginUI.Valid(parent) then return nil, nil end
     local widget = nil
     pcall(function()
-        widget = CGame:NewObjectFromPath("/Script/UMG." .. className, parent)
+        widget = CGame:NewObjectFromPath(_4rs("\220\243\143\191\174\181\172\168\243\137\145\155\242") .. className, parent)
     end)
     if not _G.FourRLoginUI.Valid(widget) then return nil, nil end
     local slot = nil
@@ -1819,7 +1809,7 @@ function _G.FourRLoginUI.Add(parent, className, x, y, w, h, z)
 end
 
 function _G.FourRLoginUI.Border(parent, color, x, y, w, h, z)
-    local widget = _G.FourRLoginUI.Add(parent, "Border", x, y, w, h, z)
+    local widget = _G.FourRLoginUI.Add(parent, _4rs("\178\240\221\192\214\215\192"), x, y, w, h, z)
     if widget then
         pcall(function()
             widget:SetBrushColor(color)
@@ -1845,25 +1835,25 @@ local FOUR_R_PIXEL_PALETTE = {
     {174, 255, 254, 255}, {157, 214, 249, 255}
 }
 local FOUR_R_PIXEL_DATA = table.concat({
-    "0B010101010C010401021001010101080201010109020101030A020101040B020101050C020101060D020201070F020101061002010105110202010413020101010703010103080301010509030201080B030201090D03020106",
-    "0F0302010911030101081203010106130301010514030101030504010101060401010407040101080804010109090402010A0B0401010B0C0401010A0D040201080F0401010A100401010B110402010A13040101081404010106",
-    "15040101041604010101040501010105050101040605010108070501010A080505010B0D0502010A0F0504010B130501010A1405010109150501010616050101071705010101040601010405060101080606010109070608010B",
-    "0F0602010C110604010B150601010916060101061706010104030701010304070101060507010109060704010B0A070101090B070201050D07040109110701010812070101051307010108140702010A16070101081707010206",
-    "1807010104020801010103080101050408010209050801010D060801010B070801010E080801010B09080101090A080101070B0802010F0D080101090E080101050F0801010F1008020110120802010F14080101101508010109",
-    "160801010A1808010105190801010102090101040309010306050903010B080901010A09090101070A090101060B090101050C090202090E0901010C0F090301051209010110130902010F1509010105160901010D1709010109",
-    "18090102061909010104020A010507040A01030A050A02010B070A01010A080A0301060B0A01010A0E0A02010C100A02010B120A01010E130A010209140A020110160A02010A190A010507010B010502050B01010B060B01010D",
-    "070B020106090B0101080A0B01010B0B0B0101090C0B0101060D0B0101080E0B0101090F0B010108100B01010A110B02010B140B020105160B02010B180B0102081A0B010101030C010108050C01010D060C010106070C010108",
-    "080C01010A090C01010B0A0C01010C0B0C0101050C0C0101100D0C0201090F0C02010F110C010310120C020109140C010105150C010109160C01010B170C01010A1A0C010402030D010106040D010109050D010208060D010209",
-    "070D01010D080D0301090B0D0101100C0D01010F0D0D0101100E0D0101090F0D010105100D01010F120D010205130D010209140D01010A150D01010B160D01010A170D010108180D010206030E010108040E01010A070E010205",
-    "080E0201060A0E0101070B0E0201100D0E02010F0F0E01010B100E010105140E02010B160E02010A020F010206030F010109040F01010B050F010109060F010106080F010106090F0101080A0F0101090B0F0301050E0F010109",
-    "0F0F02010B110F010105120F020106140F010108150F03010B180F010109190F01020601100101010310010208041002010B061001010D071002010B091002010C0B100102050C100101070D1001010B0E1001010C0F1001010B",
-    "101001010C111001010B1210030106151001010A161002010B18100102081A100101010211010107041102010A061102010B081102010E0A1101010B0C110201090E110101080F1101010D101101010B111101010C121101010A",
-    "1311030108161102010A1911010104021201010303120101060412010208051201010A061201010D071201010E081203010B0B1201010A0C120101050D120101070E120101100F12010105101202010B121201010C131202010E",
-    "151201020D1612010109171201010818120101061912010103021301010103130101050513010109061303010B091303010A0C130101100D130202050F13010110101303010A131302010B161301010817130101061813010107",
-    "031401010204140101060514010108061401010A071401010D081404010B0C140101080F14010109101405010B151401010A1614020106181401010204150101030515010106061501010807150301090A1501010A0B1501010E",
-    "0C1501010B0D150101050E150101080F1503010B121502010A14150101091515010108161501010617150101030516010103061603010609160101080A1601010D0B1602010B0D1602010A0F1602010B111601010D1216010109",
-    "131603010616160101030617010103071701010708170201060A170101080B170201090D170101060E170101080F1701010A10170101091117020108131701010614170101071517010102071801010108180101040918010105",
-    "0A180301060D180202070F1803010612180101051318010104141801010109190101010A190101030B190101040C190101050F190101051019010104111901010312190101010D1A020101",
+    _4rs("\035\019\097\019\018\019\018\019\018\019\018\019\096\019\018\019\023\019\018\019\017\018\019\019\018\019\018\019\018\019\018\019\027\019\017\019\018\019\018\019\018\019\026\019\017\019\018\019\018\019\016\019\098\019\017\019\018\019\018\019\023\019\097\019\017\019\018\019\018\019\022\019\096\019\017\019\018\019\018\019\021\019\103\019\017\019\017\019\018\019\020\019\101\019\017\019\018\019\018\019\021\018\019\019\017\019\018\019\018\019\022\018\018\019\017\019\017\019\018\019\023\018\016\019\017\019\018\019\018\019\018\019\020\019\016\019\018\019\018\019\016\019\027\019\016\019\018\019\018\019\022\019\026\019\016\019\017\019\018\019\027\019\097\019\016\019\017\019\018\019\026\019\103\019\016\019\017\019\018\019\021"),
+    _4rs("\134\182\192\182\181\182\180\182\183\182\191\183\183\182\181\182\183\182\183\182\190\183\180\182\181\182\183\182\183\182\176\183\181\182\181\182\183\182\183\182\179\183\178\182\181\182\183\182\183\182\181\182\179\182\178\182\183\182\183\182\183\182\176\182\178\182\183\182\183\182\178\182\177\182\178\182\183\182\183\182\190\182\190\182\178\182\183\182\183\182\191\182\191\182\178\182\180\182\183\182\199\182\196\182\178\182\183\182\183\182\196\182\197\182\178\182\183\182\183\182\199\182\194\182\178\182\180\182\183\182\190\182\192\182\178\182\183\182\183\182\199\183\182\182\178\182\183\182\183\182\196\183\183\182\178\182\180\182\183\182\199\183\181\182\178\182\183\182\183\182\190\183\178\182\178\182\183\182\183\182\176"),
+    _4rs("\103\086\082\087\083\087\086\087\086\087\083\086\081\087\083\087\086\087\086\087\086\087\083\087\082\087\086\087\086\087\086\087\082\087\082\087\086\087\086\087\083\087\081\087\082\087\086\087\086\087\095\087\080\087\082\087\086\087\086\087\038\087\095\087\082\087\082\087\086\087\037\087\035\087\082\087\085\087\086\087\038\087\033\087\082\087\083\087\086\087\037\086\084\087\082\087\086\087\086\087\038\086\083\087\082\087\086\087\086\087\094\086\082\087\082\087\086\087\086\087\081\086\081\087\082\087\086\087\086\087\080\086\080\087\082\087\086\087\086\087\086\087\083\087\081\087\086\087\086\087\083\087\082\087\081\087\086\087\086\087\095\087\081\087\081\087\086\087\086\087\094\087\080\087\081\087\095\087\086\087\037"),
+    _4rs("\230\214\160\214\208\214\212\214\215\214\165\215\215\214\208\214\210\214\215\214\164\215\211\214\208\214\215\214\215\214\223\215\208\214\208\214\215\214\215\214\208\215\209\214\208\214\215\214\215\214\210\214\213\214\209\214\215\214\215\214\213\214\210\214\209\214\215\214\215\214\208\214\211\214\209\214\215\214\215\214\223\214\208\214\209\214\210\214\215\214\164\214\167\214\209\214\215\214\215\214\223\214\164\214\209\214\212\214\215\214\211\214\162\214\209\214\210\214\215\214\223\215\215\214\209\214\215\214\215\214\222\215\212\214\209\214\215\214\215\214\211\215\213\214\209\214\215\214\215\214\222\215\210\214\209\214\212\214\215\214\167\215\208\214\209\214\215\214\215\214\222\215\209\214\209\214\215\214\212\214\208"),
+    _4rs("\043\026\019\027\028\027\026\027\026\027\031\027\025\027\019\027\026\027\026\027\026\027\024\027\019\027\026\027\026\027\030\027\031\027\019\027\026\027\025\027\018\027\030\027\019\027\026\027\026\027\111\027\029\027\019\027\026\027\026\027\105\027\028\027\019\027\026\027\026\027\110\027\019\027\019\027\026\027\026\027\105\027\018\027\019\027\026\027\026\027\018\027\106\027\019\027\026\027\026\027\028\027\105\027\019\027\025\027\026\027\109\027\111\027\019\027\026\027\026\027\018\027\110\027\019\027\026\027\026\027\030\027\109\027\019\027\026\027\026\027\109\026\027\027\019\027\025\027\026\026\027\026\025\027\019\027\025\027\026\027\109\026\031\027\019\027\026\027\026\026\027\026\030\027\019\027\026\027\026\027\018"),
+    _4rs("\229\212\211\213\221\213\212\213\212\213\164\212\221\213\221\213\212\213\212\213\208\212\220\213\221\213\212\213\212\213\212\213\215\213\220\213\212\213\212\213\209\213\214\213\220\213\212\213\214\213\211\213\208\213\220\213\214\213\212\213\167\213\221\213\220\213\212\213\212\213\164\213\220\213\220\213\212\213\212\213\210\213\164\213\220\213\212\213\212\213\211\213\167\213\220\213\212\213\212\213\208\213\166\213\220\213\215\213\215\213\220\213\160\213\220\213\212\213\212\213\166\213\163\213\220\213\214\213\212\213\208\212\215\213\220\213\212\213\212\212\213\212\214\213\220\213\215\213\212\213\163\212\208\213\220\213\212\213\212\213\208\212\211\213\220\213\212\213\212\213\161\212\210\213\220\213\212\213\212\213\220"),
+    _4rs("\103\086\095\087\094\087\086\087\085\087\081\086\094\087\094\087\086\087\086\087\083\087\085\087\038\087\086\087\082\087\080\087\083\087\038\087\086\087\084\087\038\087\082\087\038\087\085\087\086\087\037\087\080\087\038\087\086\087\086\087\038\087\095\087\038\087\084\087\086\087\081\087\037\087\038\087\086\087\086\087\038\087\034\087\038\087\085\087\086\087\036\086\087\087\038\087\085\087\086\087\037\086\085\087\038\087\086\087\086\087\034\086\084\087\038\087\086\087\085\087\094\086\083\087\038\087\085\087\086\086\087\086\081\087\038\087\085\087\086\087\038\086\094\087\038\087\086\087\082\087\080\087\086\087\037\087\086\087\082\087\085\087\082\087\037\087\086\087\086\087\037\087\081\087\037\087\086\087\086\087\035"),
+    _4rs("\192\240\247\240\130\240\242\240\241\240\246\240\249\240\130\240\241\240\241\240\248\240\129\240\130\240\241\240\241\240\130\240\130\240\130\240\241\240\241\240\249\240\131\240\130\240\241\240\241\240\246\240\132\240\130\240\241\240\241\240\248\240\133\240\130\240\241\240\241\240\249\240\134\240\130\240\241\240\241\240\248\241\240\240\130\240\241\240\241\240\129\241\241\240\130\240\242\240\241\240\130\241\244\240\130\240\242\240\241\240\245\241\246\240\130\240\242\240\241\240\130\241\248\240\130\240\241\240\242\240\248\241\129\240\130\240\241\240\241\240\241\240\243\240\131\240\241\240\241\240\248\240\245\240\131\240\241\240\241\240\132\240\246\240\131\240\241\240\241\240\246\240\247\240\131\240\241\240\241\240\248"),
+    _4rs("\247\199\207\199\180\199\198\199\198\199\182\199\206\199\180\199\198\199\198\199\181\199\182\199\180\199\198\199\198\199\180\199\181\199\180\199\198\199\198\199\194\199\180\199\180\199\198\199\198\198\199\199\179\199\180\199\197\199\198\199\206\199\177\199\180\199\197\199\198\199\177\198\198\199\180\199\198\199\196\198\199\198\197\199\180\199\197\199\198\199\206\198\195\199\180\199\198\199\198\199\194\198\194\199\180\199\198\199\198\199\206\198\193\199\180\199\198\199\198\199\181\198\192\199\180\199\198\199\198\199\182\198\182\199\180\199\198\199\195\199\197\199\196\199\179\199\198\199\198\199\193\199\195\199\179\199\198\199\198\199\206\199\194\199\179\199\198\199\197\199\207\199\193\199\179\199\198\199\197\199\206"),
+    _4rs("\102\086\081\086\034\086\087\086\087\086\034\086\094\086\034\086\085\086\087\086\095\086\036\086\034\086\087\086\087\087\086\086\037\086\034\086\087\086\087\086\032\086\034\086\034\086\087\086\087\087\086\086\035\086\034\086\087\086\087\086\095\086\032\086\034\086\087\086\087\086\083\087\086\086\034\086\087\086\087\086\032\087\084\086\034\086\087\086\084\086\083\087\085\086\034\086\087\086\084\086\095\087\082\086\034\086\087\086\087\086\039\087\083\086\034\086\087\086\087\086\036\087\080\086\034\086\087\086\087\086\039\087\081\086\034\086\087\086\087\086\094\087\094\086\034\086\087\086\084\086\080\086\085\086\035\086\087\086\087\086\094\086\082\086\035\086\087\086\087\086\039\086\081\086\035\086\087\086\084\086\083"),
+    _4rs("\143\191\183\191\202\191\189\191\190\191\185\191\206\191\202\191\190\191\190\191\184\191\205\191\202\191\189\191\190\190\191\191\203\191\202\191\189\191\190\191\201\191\201\191\202\191\190\191\190\191\205\190\191\191\202\191\190\191\190\191\186\190\187\191\202\191\189\191\190\191\205\190\185\191\202\191\189\191\190\191\206\191\189\191\201\191\190\191\189\191\185\191\188\191\201\191\190\191\190\191\182\191\187\191\201\191\190\191\190\191\205\191\186\191\201\191\190\191\190\191\182\191\185\191\201\191\190\191\190\191\185\191\183\191\201\191\190\191\190\191\185\191\182\191\201\191\190\191\190\191\183\191\206\191\201\191\190\191\190\191\182\191\205\191\201\191\188\191\190\191\186\191\202\191\201\191\190\191\190\191\182"),
+    _4rs("\080\096\022\096\022\096\098\096\097\096\018\097\097\096\022\096\097\096\097\096\101\097\098\096\022\096\098\096\097\096\102\097\100\096\022\096\097\096\097\096\104\097\101\096\022\096\099\096\097\096\018\097\104\096\022\096\097\096\097\096\105\097\105\096\022\096\097\096\098\096\102\096\097\097\096\096\097\096\097\096\097\096\099\097\096\096\097\096\098\096\104\096\100\097\096\096\098\096\097\096\018\096\102\097\096\096\097\096\097\096\020\096\103\097\096\096\098\096\097\096\018\096\105\097\096\096\098\096\097\096\019\096\018\097\096\096\097\096\098\096\101\096\019\097\096\096\097\096\097\096\103\096\020\097\096\096\097\096\097\096\018\096\021\097\096\096\097\096\097\096\019\096\022\097\096\096\097\096\097\096\018"),
+    _4rs("\199\246\247\246\247\247\246\247\246\247\132\246\246\246\247\247\246\247\246\247\133\246\245\246\247\247\244\247\246\247\241\246\242\246\247\247\246\247\246\247\134\246\241\246\247\247\245\247\246\247\133\246\255\246\247\247\246\247\245\247\255\246\134\246\247\247\246\247\246\247\246\247\245\246\246\247\246\247\246\247\240\247\243\246\246\247\245\247\246\247\134\247\241\246\246\247\245\247\246\247\133\247\255\246\246\247\245\247\246\247\130\247\134\246\246\247\246\247\246\247\133\247\132\246\246\247\245\247\246\247\254\247\130\246\246\247\246\247\246\247\255\247\129\246\246\247\246\247\246\247\131\246\247\246\246\247\246\247\246\247\133\246\246\246\246\247\246\247\246\247\132\246\245\246\246\247\246\247\246\247\134"),
+    _4rs("\175\158\156\158\158\159\156\159\158\159\151\158\153\158\158\159\157\159\158\159\238\158\150\158\158\159\158\159\158\159\155\159\157\158\157\159\158\159\158\159\156\159\156\158\157\159\158\159\158\159\153\159\155\158\157\159\158\159\157\159\151\159\154\158\157\159\158\159\158\159\238\159\153\158\157\159\158\159\158\159\235\159\152\158\157\159\158\159\158\159\234\159\151\158\157\159\156\159\158\159\237\159\237\158\157\159\158\159\158\159\238\159\236\158\157\159\158\159\158\159\154\159\235\158\157\159\158\159\158\159\152\159\234\158\157\159\158\159\158\158\159\159\233\158\157\159\158\159\158\159\154\158\159\158\157\159\157\159\158\159\237\158\157\158\157\159\158\159\158\159\236\158\156\158\157\159\157\159\158\159\234"),
+    _4rs("\248\201\205\201\202\200\201\200\202\200\188\201\206\201\202\200\201\200\201\200\193\201\207\201\202\200\201\200\201\200\192\201\192\201\202\200\201\200\201\200\206\201\193\201\202\200\201\200\201\200\203\200\202\201\203\200\201\200\201\200\201\200\203\201\203\200\201\200\201\200\205\200\205\201\203\200\201\200\201\200\193\200\206\201\203\200\203\200\201\200\186\200\193\201\203\200\203\200\201\200\185\200\187\201\203\200\201\200\201\201\200\200\188\201\203\200\202\200\202\200\205\200\190\201\203\200\201\200\201\201\200\201\200\201\203\200\203\200\201\200\185\201\203\201\203\200\202\200\201\200\186\201\206\201\203\200\201\200\201\200\192\201\207\201\203\200\201\200\201\200\206\201\192\201\203\200\201\200\201\200\207"),
+    _4rs("\192\240\243\241\244\240\241\240\241\240\242\240\244\241\244\240\241\240\241\240\246\240\245\241\244\240\241\240\241\240\248\240\246\241\244\240\241\240\241\240\129\240\247\241\244\240\241\240\241\240\132\240\248\241\244\240\244\240\241\240\130\240\131\241\244\240\241\240\241\240\248\240\134\241\244\240\241\240\241\240\249\241\240\241\244\240\245\240\241\240\130\241\245\241\244\240\241\240\241\240\129\241\246\241\244\240\242\240\241\240\246\241\248\241\244\240\241\240\241\240\242\240\244\241\245\240\241\240\241\240\243\240\245\241\245\240\241\240\241\240\246\240\246\241\245\240\241\240\241\240\248\240\247\241\245\240\243\240\241\240\249\240\129\241\245\240\241\240\241\240\129\240\130\241\245\240\241\240\241\240\133"),
+    _4rs("\046\030\109\031\027\030\031\030\031\030\108\030\106\031\027\030\031\030\031\030\027\030\107\031\027\030\031\030\031\030\022\030\104\031\027\030\029\030\031\030\108\031\028\031\027\030\028\030\031\030\111\031\026\031\027\030\031\030\031\030\023\031\027\031\027\030\031\030\031\030\022\031\024\031\027\030\031\030\031\030\024\031\025\031\027\030\031\030\031\030\029\030\027\031\024\030\031\030\031\030\029\030\024\031\024\030\029\030\031\030\024\030\023\031\024\030\031\030\031\030\022\030\111\031\024\030\031\030\031\030\106\030\108\031\024\030\028\030\031\030\108\030\106\031\024\030\028\030\031\030\111\030\104\031\024\030\028\030\031\030\108\031\031\031\024\030\031\030\031\030\106\031\028\031\024\030\031\030\031\030\023"),
+    _4rs("\144\161\163\161\166\160\163\160\161\160\166\161\166\161\166\160\161\160\161\160\163\160\166\161\167\160\161\160\161\160\163\160\167\161\167\160\161\160\161\160\167\160\168\161\167\160\162\160\161\160\166\160\209\161\167\160\161\160\161\160\168\160\210\161\167\160\162\160\161\160\169\160\212\161\167\160\161\160\161\160\166\160\213\161\167\160\161\160\161\160\168\160\214\161\167\160\161\160\161\160\209\161\160\161\167\160\161\160\161\160\169\161\161\161\167\160\162\160\161\160\168\161\163\161\167\160\161\160\161\160\166\161\164\161\167\160\161\160\161\160\167\161\165\161\167\160\161\160\161\160\162\160\167\161\168\160\161\160\161\160\161\160\168\161\168\160\161\160\161\160\164\160\169\161\168\160\161\160\161\160\165"),
+    _4rs("\203\251\138\250\243\251\248\251\250\251\253\251\143\250\243\251\249\251\249\251\252\251\141\250\243\251\248\251\250\251\253\250\249\250\243\251\250\251\250\251\254\250\248\250\243\251\250\251\250\251\255\250\255\250\243\251\250\251\250\251\250\251\242\250\242\251\250\251\250\251\250\251\138\250\242\251\250\251\250\251\248\251\137\250\242\251\250\251\250\251\255\251\136\250\242\251\250\251\250\251\254\251\141\250\242\251\250\251\250\251\254\250\251\250\242\251\250\251\250\251\255\250\250\250\242\251\250\251\250\251\248\250\249\250\242\251\250\251\250\251\250\251\143\250\138\251\249\251\250\251\250"),
 })
 
 function _G.FourRLoginUI.DrawPixelLogo(parent, x, y, size, z)
@@ -1892,7 +1882,7 @@ function _G.FourRLoginUI.DrawPixelLogo(parent, x, y, size, z)
             drawn = drawn + 1
         end
         if offset <= #FOUR_R_PIXEL_DATA then
-            local ok, ticker = pcall(require, "common.time_ticker")
+            local ok, ticker = pcall(require, _4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
             if ok and ticker and ticker.AddTimerOnce then
                 ticker.AddTimerOnce(0.01, drawBatch)
             else
@@ -1905,18 +1895,18 @@ end
 
 function _G.FourRLoginUI.Text(parent, value, size, color, x, y, w, h, z,
                               align)
-    local widget = _G.FourRLoginUI.Add(parent, "TextBlock", x, y, w, h, z)
+    local widget = _G.FourRLoginUI.Add(parent, _4rs("\232\188\141\144\156\170\132\135\139\131"), x, y, w, h, z)
     if widget then
         pcall(function()
             widget:SetText(tostring(value or ""))
             widget:SetJustification(align or 1)
-            local slate = import("SlateColor")
+            local slate = import(_4rs("\142\221\226\239\250\235\205\225\226\225\252"))
             widget:SetColorAndOpacity(slate and slate(color) or color)
             widget:SetWidgetVisibility(UEnums.ESlateVisibility
                                            .SelfHitTestInvisible)
-            local font = _G.FourRLoginUI.Member(widget, "Font")
+            local font = _G.FourRLoginUI.Member(widget, _4rs("\127\057\016\017\011"))
             if font then
-                if type(font) == "table" then
+                if type(font) == _4rs("\061\073\092\095\081\088") then
                     local copy = {}
                     for key, item in pairs(font) do copy[key] = item end
                     font = copy
@@ -1924,7 +1914,7 @@ function _G.FourRLoginUI.Text(parent, value, size, color, x, y, w, h, z,
                 font.Size = math.max(5, math.floor(size or 18))
                 if font.OutlineSettings then
                     local outline = font.OutlineSettings
-                    if type(outline) == "table" then
+                    if type(outline) == _4rs("\061\073\092\095\081\088") then
                         local copy = {}
                         for key, item in pairs(outline) do copy[key] = item end
                         outline = copy
@@ -1947,7 +1937,7 @@ function _G.FourRLoginUI.Text(parent, value, size, color, x, y, w, h, z,
 end
 
 function _G.FourRLoginUI.Button(parent, value, x, y, w, h, callback)
-    local button = _G.FourRLoginUI.Add(parent, "Button", x, y, w, h, 9020)
+    local button = _G.FourRLoginUI.Add(parent, _4rs("\088\026\045\044\044\055\054"), x, y, w, h, 9020)
     if not button then return nil end
     pcall(function()
         if button.SetBackgroundColor then
@@ -2018,18 +2008,18 @@ function _G.FourRLoginUI.InputText()
     local value = nil
     pcall(function()
         value = input:GetText()
-        if type(value) ~= "string" and value and value.ToString then
+        if type(value) ~= _4rs("\160\211\212\210\201\206\199") and value and value.ToString then
             value = value:ToString()
         end
     end)
-    value = tostring(value or ""):gsub("%s+", "")
+    value = tostring(value or ""):gsub(_4rs("\184\157\203\147"), "")
     return IsValidAuthKey(value) and value or nil
 end
 
 function _G.FourRLoginUI.SaveKey(key)
     if not IsValidAuthKey(key) then return false end
     local saved = false
-    if Client and type(Client.SaveStringToFile) == "function" then
+    if Client and type(Client.SaveStringToFile) == _4rs("\204\170\185\162\175\184\165\163\162") then
         for _, path in ipairs(AUTH_KEY_PATHS) do
             local ok = pcall(Client.SaveStringToFile, key, path)
             if ok then saved = true end
@@ -2039,22 +2029,22 @@ function _G.FourRLoginUI.SaveKey(key)
 end
 
 function _G.FourRLoginUI.Build(message)
-    _G.FourRLoginUI.Log("BUILD begin status=" .. tostring(message or ""))
+    _G.FourRLoginUI.Log(_4rs("\011\073\094\066\071\079\043\105\110\108\098\101\043\120\127\106\127\126\120\054") .. tostring(message or ""))
     if _G.FourRLoginUI.Valid(_G.FourRLoginUI.root) then
-        _G.FourRLoginUI.Log("BUILD reuse existing root")
+        _G.FourRLoginUI.Log(_4rs("\115\049\038\058\063\055\083\001\022\006\000\022\083\022\011\026\000\007\026\029\020\083\001\028\028\007"))
         _G.FourRLoginUI.Status(message or "", message ~= nil)
         return true
     end
     local canvas = _G.FourRLoginUI.Canvas()
     if not canvas then
-        _G.FourRLoginUI.Log("BUILD failed canvas unavailable")
+        _G.FourRLoginUI.Log(_4rs("\231\165\178\174\171\163\199\129\134\142\139\130\131\199\132\134\137\145\134\148\199\146\137\134\145\134\142\139\134\133\139\130"))
         return false
     end
     _G.FourRLoginUI.Close()
 
     local viewportW, viewportH = 1920, 1080
     pcall(function()
-        local util = require("client.common.ui_util")
+        local util = require(_4rs("\155\248\247\242\254\245\239\181\248\244\246\246\244\245\181\238\242\196\238\239\242\247"))
         local size = util and util.GetViewportSize and util.GetViewportSize()
         if size and size.X and size.Y then
             viewportW, viewportH = size.X, size.Y
@@ -2070,7 +2060,7 @@ function _G.FourRLoginUI.Build(message)
     
     
     local blocker, blockerSlot = _G.FourRLoginUI.Add(
-                                     canvas, "Border", 0, 0, 8192, 8192, 9190)
+                                     canvas, _4rs("\178\240\221\192\214\215\192"), 0, 0, 8192, 8192, 9190)
     if blocker and blockerSlot then
         _G.FourRLoginUI.blocker = blocker
         pcall(function()
@@ -2085,10 +2075,10 @@ function _G.FourRLoginUI.Build(message)
         end)
     end
 
-    local root, rootSlot = _G.FourRLoginUI.Add(canvas, "CanvasPanel", 0, 0,
+    local root, rootSlot = _G.FourRLoginUI.Add(canvas, _4rs("\197\134\164\171\179\164\182\149\164\171\160\169"), 0, 0,
                                                 panelW, panelH, 9200)
     if not root then
-        _G.FourRLoginUI.Log("BUILD failed root unavailable")
+        _G.FourRLoginUI.Log(_4rs("\135\197\210\206\203\195\167\225\230\238\235\226\227\167\245\232\232\243\167\242\233\230\241\230\238\235\230\229\235\226"))
         return false
     end
     _G.FourRLoginUI.root = root
@@ -2160,20 +2150,20 @@ function _G.FourRLoginUI.Build(message)
                            4, 5, 492, 173, 2)
     gradient(20, 0, 460, 4, gold, 5, 16, 1)
     gradient(20, 178, 460, 4, gold, 5, 16, 1)
-    _G.FourRLoginUI.Text(root, "4R VIP", 15, goldText, 28, 12,
+    _G.FourRLoginUI.Text(root, _4rs("\067\119\017\099\021\010\019"), 15, goldText, 28, 12,
                          444, 26, 7, 1)
-    _G.FourRLoginUI.Text(root, "LOGIN", 20, goldText, 32, 40, 436, 34, 7, 1)
+    _G.FourRLoginUI.Text(root, _4rs("\218\150\149\157\147\148"), 20, goldText, 32, 40, 436, 34, 7, 1)
 
     
-    _G.FourRLoginUI.Text(root, "KEY", 11, goldText, 32, 102, 62, 34, 7, 1)
+    _G.FourRLoginUI.Text(root, _4rs("\087\028\018\014"), 11, goldText, 32, 102, 62, 34, 7, 1)
     _G.FourRLoginUI.Border(root, c(218,184,66,0.75), 99, 101, 369, 43, 6)
-    local input = _G.FourRLoginUI.Add(root, "EditableTextBox", 102, 104,
+    local input = _G.FourRLoginUI.Add(root, _4rs("\223\154\187\182\171\190\189\179\186\139\186\167\171\157\176\167"), 102, 104,
                                       363, 37, 8)
     _G.FourRLoginUI.input = input
     if input then
         pcall(function()
             local existingKey = GetAuthUserKey()
-            input:SetHintText("Enter licence key, then press Done")
+            input:SetHintText(_4rs("\089\028\055\045\060\043\121\053\048\058\060\055\058\060\121\050\060\032\117\121\045\049\060\055\121\041\043\060\042\042\121\029\054\055\060"))
             if input.SetIsPassword then input:SetIsPassword(true) end
             if input.SetBackgroundColor then
                 input:SetBackgroundColor(c(25,42,63,0.94))
@@ -2190,21 +2180,21 @@ function _G.FourRLoginUI.Build(message)
 
     local loginAction = function()
         if authInFlight then
-            _G.FourRLoginUI.Log("LOGIN IGNORED request active")
+            _G.FourRLoginUI.Log(_4rs("\155\215\212\220\210\213\187\210\220\213\212\201\222\223\187\233\254\234\238\254\232\239\187\250\248\239\242\237\254"))
             return
         end
-        _G.FourRLoginUI.Log("LOGIN ACTION")
+        _G.FourRLoginUI.Log(_4rs("\253\177\178\186\180\179\221\188\190\169\180\178\179"))
         local key = _G.FourRLoginUI.InputText()
         if not key then
-            _G.FourRLoginUI.Log("INPUT INVALID")
-            _G.FourRLoginUI.Status("Invalid key format", true)
+            _G.FourRLoginUI.Log(_4rs("\170\227\228\250\255\254\138\227\228\252\235\230\227\238"))
+            _G.FourRLoginUI.Status(_4rs("\047\102\065\089\078\067\070\075\015\068\074\086\015\073\064\093\066\078\091"), true)
             return
         end
-        _G.FourRLoginUI.Log("INPUT OK length=" .. tostring(#key))
+        _G.FourRLoginUI.Log(_4rs("\168\225\230\248\253\252\136\231\227\136\196\205\198\207\220\192\149") .. tostring(#key))
         _G.Bunny_ManualAuthKey = key
         _G.Bunny_AuthPausedForInput = false
-        _G.FourRLoginUI.Status("Checking licence...", false)
-        _G.FourRLoginUI.Log("FORCE START")
+        _G.FourRLoginUI.Status(_4rs("\104\043\000\013\011\003\001\006\015\072\004\001\011\013\006\011\013\070\070\070"), false)
+        _G.FourRLoginUI.Log(_4rs("\239\169\160\189\172\170\207\188\187\174\189\187"))
         ForceStart()
     end
     _G.FourRLoginUI.loginAction = loginAction
@@ -2226,19 +2216,19 @@ function _G.FourRLoginUI.Build(message)
             end)
         end
     end
-    _G.FourRLoginUI.Log("BIND committed=" .. tostring(committed))
+    _G.FourRLoginUI.Log(_4rs("\115\049\058\061\055\083\016\028\030\030\026\007\007\022\023\078") .. tostring(committed))
     _G.FourRLoginUI.status = _G.FourRLoginUI.Text(
-                                 root, message or ("Enter key and press Done"), 7,
+                                 root, message or (_4rs("\026\095\116\110\127\104\058\113\127\099\058\123\116\126\058\106\104\127\105\105\058\094\117\116\127")), 7,
                                  goldText, 30, 152, 440, 22, 11, 1)
     _G.Bunny_AuthPausedForInput = true
 
     
     local existingKey = GetAuthUserKey()
     if IsValidAuthKey(existingKey) then
-        _G.FourRLoginUI.Log("BUILD stored key detected length=" ..
+        _G.FourRLoginUI.Log(_4rs("\038\100\115\111\106\098\006\085\082\073\084\067\066\006\077\067\095\006\066\067\082\067\069\082\067\066\006\074\067\072\065\082\078\027") ..
                                 tostring(#existingKey))
         pcall(function()
-            require("common.time_ticker").AddTimerOnce(0.35, function()
+            require(_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252")).AddTimerOnce(0.35, function()
                 if not IsAuthorized() and
                     _G.FourRLoginUI.Valid(_G.FourRLoginUI.root) then
                     loginAction()
@@ -2246,7 +2236,7 @@ function _G.FourRLoginUI.Build(message)
             end)
         end)
     end
-    _G.FourRLoginUI.Log("BUILD complete")
+    _G.FourRLoginUI.Log(_4rs("\222\156\139\151\146\154\254\189\177\179\174\178\187\170\187"))
     return true
 end
 
@@ -2266,7 +2256,7 @@ end
 local function StopGameAfterAuthFailure()
     local quitRequested = false
     pcall(function()
-        local library = import("KismetSystemLibrary")
+        local library = import(_4rs("\031\084\118\108\114\122\107\076\102\108\107\122\114\083\118\125\109\126\109\102"))
         if library and library.QuitGame then
             library.QuitGame(GameplayData.GetPlayerController(), nil, 0, false)
             quitRequested = true
@@ -2278,35 +2268,35 @@ end
 local function ShowAuthFailure(message)
     local raw = tostring(message or "")
     local lower = raw:lower()
-    local friendly = "Invalid key"
-    FourRDiag("AUTH_FAIL", "server reason=" .. raw, 0)
-    if lower:find("device") or lower:find("limit") or
-        lower:find("max device") then
-        friendly = "Device limit reached"
-    elseif lower:find("block") or lower:find("disabled") then
-        friendly = "Key blocked"
-    elseif lower:find("key expired", 1, true) or
-        (lower:find("licence", 1, true) and lower:find("expire", 1, true)) then
-        friendly = "Key expired"
-    elseif lower:find("token", 1, true) or
-        lower:find("activation", 1, true) or
-        lower:find("session", 1, true) then
-        friendly = "Session check failed. Press Done to retry"
-    elseif lower:find("expire") then
-        friendly = "Key expired"
-    elseif lower == "-1" or lower:find("connect") or lower:find("network") or
-        lower:find("timeout") or lower:find("request failed") or
-        lower:find("server response") or lower:find("empty response") or
-        lower:find("malformed response") then
-        friendly = "Please connect VPN to login. After success, you can close it"
-    elseif lower:find("closed") then
+    local friendly = _4rs("\094\023\048\040\063\050\055\058\126\053\059\039")
+    FourRDiag(_4rs("\080\017\005\004\024\015\022\017\025\028"), _4rs("\189\206\216\207\203\216\207\157\207\216\220\206\210\211\128") .. raw, 0)
+    if lower:find(_4rs("\226\134\135\148\139\129\135")) or lower:find(_4rs("\009\101\096\100\096\125")) or
+        lower:find(_4rs("\108\001\013\020\076\008\009\026\005\015\009")) then
+        friendly = _4rs("\226\166\135\148\139\129\135\194\142\139\143\139\150\194\144\135\131\129\138\135\134")
+    elseif lower:find(_4rs("\154\248\246\245\249\241")) or lower:find(_4rs("\053\081\092\070\084\087\089\080\081")) then
+        friendly = _4rs("\015\068\106\118\047\109\099\096\108\100\106\107")
+    elseif lower:find(_4rs("\121\018\028\000\089\028\001\009\016\011\028\029"), 1, true) or
+        (lower:find(_4rs("\236\128\133\143\137\130\143\137"), 1, true) and lower:find(_4rs("\105\012\017\025\000\027\012"), 1, true)) then
+        friendly = _4rs("\149\222\240\236\181\240\237\229\252\231\240\241")
+    elseif lower:find(_4rs("\071\051\040\044\034\041"), 1, true) or
+        lower:find(_4rs("\155\250\248\239\242\237\250\239\242\244\245"), 1, true) or
+        lower:find(_4rs("\225\146\132\146\146\136\142\143"), 1, true) then
+        friendly = _4rs("\056\107\093\075\075\081\087\086\024\091\080\093\091\083\024\094\089\081\084\093\092\022\024\104\074\093\075\075\024\124\087\086\093\024\076\087\024\074\093\076\074\065")
+    elseif lower:find(_4rs("\105\012\017\025\000\027\012")) then
+        friendly = _4rs("\149\222\240\236\181\240\237\229\252\231\240\241")
+    elseif lower == _4rs("\112\093\065") or lower:find(_4rs("\184\219\215\214\214\221\219\204")) or lower:find(_4rs("\156\242\249\232\235\243\238\247")) or
+        lower:find(_4rs("\063\075\086\082\090\080\074\075")) or lower:find(_4rs("\237\159\136\156\152\136\158\153\205\139\140\132\129\136\137")) or
+        lower:find(_4rs("\105\026\012\027\031\012\027\073\027\012\026\025\006\007\026\012")) or lower:find(_4rs("\195\166\174\179\183\186\227\177\166\176\179\172\173\176\166")) or
+        lower:find(_4rs("\111\002\014\003\009\000\029\002\010\011\079\029\010\028\031\000\001\028\010")) then
+        friendly = _4rs("\246\166\154\147\151\133\147\214\149\153\152\152\147\149\130\214\160\166\184\214\130\153\214\154\153\145\159\152\216\214\183\144\130\147\132\214\133\131\149\149\147\133\133\218\214\143\153\131\214\149\151\152\214\149\154\153\133\147\214\159\130")
+    elseif lower:find(_4rs("\026\121\118\117\105\127\126")) then
         friendly = AUTH_REFUSAL_MESSAGE
-    elseif lower:find("missing") then
-        friendly = "Enter your licence key"
+    elseif lower:find(_4rs("\170\199\195\217\217\195\196\205")) then
+        friendly = _4rs("\239\170\129\155\138\157\207\150\128\154\157\207\131\134\140\138\129\140\138\207\132\138\150")
     end
     _G.Bunny_AuthPausedForInput = true
     if not _G.FourRLoginUI.Build(friendly) then
-        Notify("Login failed: " .. friendly)
+        Notify(_4rs("\205\129\162\170\164\163\237\171\172\164\161\168\169\247\237") .. friendly)
     else
         _G.FourRLoginUI.Status(friendly, true)
     end
@@ -2314,7 +2304,7 @@ local function ShowAuthFailure(message)
         local button = _G.FourRLoginUI.loginButton
         if _G.FourRLoginUI.Valid(button) then button:SetIsEnabled(true) end
     end)
-    _G.FourRLoginUI.Log("AUTH FAILURE " .. friendly)
+    _G.FourRLoginUI.Log(_4rs("\064\001\021\020\008\096\006\001\009\012\021\018\005\096") .. friendly)
 end
 
 local function EnableSettingsMenuAfterAuth()
@@ -2330,10 +2320,10 @@ local function EnableSettingsMenuAfterAuth()
     end)
     _G.ModMenuInitializing = false
     if not ok then
-        print("[UI] menu initialization failed: " .. tostring(err))
-        FourRDiag("MENU_FAIL", tostring(err), 0)
+        print(_4rs("\199\156\146\142\154\231\170\162\169\178\231\174\169\174\179\174\166\171\174\189\166\179\174\168\169\231\161\166\174\171\162\163\253\231") .. tostring(err))
+        FourRDiag(_4rs("\173\224\232\227\248\242\235\236\228\225"), tostring(err), 0)
     else
-        FourRDiag("MENU", "initialization completed", 1)
+        FourRDiag(_4rs("\149\216\208\219\192"), _4rs("\036\077\074\077\080\077\069\072\077\094\069\080\077\075\074\004\071\075\073\084\072\065\080\065\064"), 1)
     end
 end
 
@@ -2342,20 +2332,15 @@ function _G.ShowProBuildWarning()
     local shown = false
     pcall(function()
         local manager =
-            package.loaded["client.slua.logic.common.logic_common_msg_box"] or
-                require("client.slua.logic.common.logic_common_msg_box")
+            package.loaded[_4rs("\112\019\028\025\021\030\004\094\003\028\005\017\094\028\031\023\025\019\094\019\031\029\029\031\030\094\028\031\023\025\019\047\019\031\029\029\031\030\047\029\003\023\047\018\031\008")] or
+                require(_4rs("\112\019\028\025\021\030\004\094\003\028\005\017\094\028\031\023\025\019\094\019\031\029\029\031\030\094\028\031\023\025\019\047\019\031\029\029\031\030\047\029\003\023\047\018\031\008"))
         if manager and manager.Show then
-            manager.Show(1, "PRO BUILD WARNING",
-                         "Pro Build Just for fun
-" ..
-                             "á¡áá»á±á¬áºáá±á¬á·áááºáá¬
-" ..
-                             "Use level 10+ ID for Skin
-" ..
-                             "Skin áá­á¯ Level 10 áá»á±á¬áºáá¾áá¯á¶á¸áá«
-
-" ..
-                             "4R Team", function() end, function() end, "OK", "")
+            manager.Show(1, _4rs("\205\157\159\130\237\143\152\132\129\137\237\154\140\159\131\132\131\138"),
+                         _4rs("\076\028\062\035\108\014\057\037\032\040\108\006\057\063\056\108\042\035\062\108\042\057\034\070") ..
+                             _4rs("\024\249\152\185\249\152\141\249\152\163\249\152\169\249\152\180\249\152\162\249\152\158\249\152\169\249\152\180\249\152\175\249\152\131\249\152\140\249\152\162\249\152\134\249\152\180\018") ..
+                             _4rs("\172\249\223\201\140\192\201\218\201\192\140\157\156\135\140\229\232\140\202\195\222\140\255\199\197\194\166") ..
+                             _4rs("\241\162\154\152\159\209\016\113\113\016\113\092\016\113\094\209\189\148\135\148\157\209\192\193\209\016\113\113\016\113\074\016\113\064\016\113\093\016\113\075\016\113\104\016\113\079\016\113\111\016\113\094\016\113\071\016\113\073\016\113\100\016\113\090\251\251") ..
+                             _4rs("\190\138\236\158\234\219\223\211"), function() end, function() end, _4rs("\187\244\240"), "")
             shown = true
         end
     end)
@@ -2370,20 +2355,18 @@ local function ShowActivationNotice()
     local shown = false
     pcall(function()
         local manager =
-            package.loaded["client.slua.logic.common.logic_common_msg_box"] or
-                require("client.slua.logic.common.logic_common_msg_box")
+            package.loaded[_4rs("\112\019\028\025\021\030\004\094\003\028\005\017\094\028\031\023\025\019\094\019\031\029\029\031\030\094\028\031\023\025\019\047\019\031\029\029\031\030\047\029\003\023\047\018\031\008")] or
+                require(_4rs("\112\019\028\025\021\030\004\094\003\028\005\017\094\028\031\023\025\019\094\019\031\029\029\031\030\094\028\031\023\025\019\047\019\031\029\029\031\030\047\029\003\023\047\018\031\008"))
         if manager and manager.Show then
-            manager.Show(2, "4.7 VIP MOD MENU ",
-                         "WELCOME !
- PLAY SAFE AND AVOID REPORT
- OPEN GAME SETTING FOR FUNCTIONS",
+            manager.Show(2, _4rs("\021\033\059\034\053\067\092\069\053\088\090\081\053\088\080\091\064\053"),
+                         _4rs("\153\206\220\213\218\214\212\220\185\184\147\185\201\213\216\192\185\202\216\223\220\185\216\215\221\185\216\207\214\208\221\185\203\220\201\214\203\205\147\185\214\201\220\215\185\222\216\212\220\185\202\220\205\205\208\215\222\185\223\214\203\185\223\204\215\218\205\208\214\215\202"),
                          function()
-                local library = import("KismetSystemLibrary")
+                local library = import(_4rs("\031\084\118\108\114\122\107\076\102\108\107\122\114\083\118\125\109\126\109\102"))
                 if library then
                     library.LaunchURL(URL_TELEGRAM_ACTIVATE)
                 end
                 _G.ShowProBuildWarning()
-            end, function() _G.ShowProBuildWarning() end, "TELEGRAM", "CANCEL")
+            end, function() _G.ShowProBuildWarning() end, _4rs("\032\116\101\108\101\103\114\097\109"), _4rs("\084\023\021\026\023\017\024"))
             shown = true
         end
     end)
@@ -2396,9 +2379,9 @@ local function CompleteAuthSuccess()
 end
 
 local function GetDeviceID()
-    if Client and type(Client.GetPhoneDeviceID) == "function" then
+    if Client and type(Client.GetPhoneDeviceID) == _4rs("\204\170\185\162\175\184\165\163\162") then
         local ok, id = pcall(Client.GetPhoneDeviceID)
-        if ok and id and tostring(id) ~= "" and tostring(id) ~= "UNKNOWN_DEVICE" then 
+        if ok and id and tostring(id) ~= "" and tostring(id) ~= _4rs("\052\097\122\127\122\123\099\122\107\112\113\098\125\119\113") then 
             return tostring(id) 
         end
     end
@@ -2408,7 +2391,7 @@ end
 IsAuthorized = function()
     return AuthSession ~= nil
         and AuthSession.approved == true
-        and type(AuthSession.token) == "string"
+        and type(AuthSession.token) == _4rs("\160\211\212\210\201\206\199")
         and AuthSession.token ~= ""
         and AuthSession.product == AUTH_GAME_ID
         and os.time() < AuthSession.expiresAt
@@ -2416,12 +2399,12 @@ end
 
 local function ClearAuthSession()
     AuthSession = nil
-    rawset(_G, "FourRRuntimeAuthSession", nil)
+    rawset(_G, _4rs("\240\182\159\133\130\162\162\133\158\132\153\157\149\177\133\132\152\163\149\131\131\153\159\158"), nil)
 end
 
 local function SetAuthSession(session)
     AuthSession = session
-    rawset(_G, "FourRRuntimeAuthSession", session)
+    rawset(_G, _4rs("\240\182\159\133\130\162\162\133\158\132\153\157\149\177\133\132\152\163\149\131\131\153\159\158"), session)
 end
 
 local function StopProtectedFeatures()
@@ -2437,21 +2420,21 @@ local function StopProtectedFeatures()
     
     
     for k, v in pairs(_G.VIPConfig) do
-        if type(v) == "boolean" then _G.VIPConfig[k] = false end
+        if type(v) == _4rs("\129\227\238\238\237\228\224\239") then _G.VIPConfig[k] = false end
     end
     
     
     if _G.FourRLoginUI and _G.FourRLoginUI.Build then
-        _G.FourRLoginUI.Build("Session expired. Please login again.")
+        _G.FourRLoginUI.Build(_4rs("\026\073\127\105\105\115\117\116\058\127\098\106\115\104\127\126\052\058\074\118\127\123\105\127\058\118\117\125\115\116\058\123\125\123\115\116\052"))
     end
 end
 
 local function StartAfterAuthentication()
     if not IsAuthorized() then
-        FourRDiag("AUTH", "start rejected session unauthorized", 0)
+        FourRDiag(_4rs("\056\121\109\108\112"), _4rs("\029\110\105\124\111\105\061\111\120\119\120\126\105\120\121\061\110\120\110\110\116\114\115\061\104\115\124\104\105\117\114\111\116\103\120\121"), 0)
         return false
     end
-    FourRDiag("AUTH", "starting protected features", 0)
+    FourRDiag(_4rs("\056\121\109\108\112"), _4rs("\056\075\076\089\074\076\081\086\095\024\072\074\087\076\093\091\076\093\092\024\094\093\089\076\077\074\093\075"), 0)
     if _G.FourRLoginUI and _G.FourRLoginUI.Close then _G.FourRLoginUI.Close() end
     if _G.InitModMenuTab then _G.InitModMenuTab() end
     return true
@@ -2459,9 +2442,9 @@ end
 
 
 local function OnAuthSuccessLocal()
-    FourRDiag("AUTH", "local success handler", 0)
+    FourRDiag(_4rs("\056\121\109\108\112"), _4rs("\049\093\094\082\080\093\017\066\068\082\082\084\066\066\017\089\080\095\085\093\084\067"), 0)
     if _G.FourRLoginUI and _G.FourRLoginUI.Status then
-        _G.FourRLoginUI.Status("Login successful")
+        _G.FourRLoginUI.Status(_4rs("\157\209\242\250\244\243\189\238\232\254\254\248\238\238\251\232\241"))
     end
     
     
@@ -2482,8 +2465,8 @@ local function OnAuthSuccessLocal()
     end
     local scheduled = false
     pcall(function()
-        local ticker = require("common.time_ticker")
-        if not ticker or type(ticker.AddTimerOnce) ~= "function" then return end
+        local ticker = require(_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
+        if not ticker or type(ticker.AddTimerOnce) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return end
         scheduled = true
         ticker.AddTimerOnce(3.0, FinishAuthSuccess)
     end)
@@ -2492,8 +2475,8 @@ end
 
 
 ForceStart = function()
-    FourRDiag("AUTH", "force start authorized=" .. tostring(IsAuthorized()) ..
-                  " inflight=" .. tostring(authInFlight), 0.5)
+    FourRDiag(_4rs("\056\121\109\108\112"), _4rs("\086\048\057\036\053\051\118\037\034\055\036\034\118\055\035\034\062\057\036\063\044\051\050\107") .. tostring(IsAuthorized()) ..
+                  _4rs("\012\044\101\098\106\096\101\107\100\120\049") .. tostring(authInFlight), 0.5)
     if IsAuthorized() then
         OnAuthSuccessLocal()
         return
@@ -2501,7 +2484,7 @@ ForceStart = function()
 
     local now = os.clock()
     if authInFlight or now - lastAuthAttempt < 2.0 then
-        FourRDiag("AUTH", "request suppressed by inflight/retry guard", 1)
+        FourRDiag(_4rs("\056\121\109\108\112"), _4rs("\141\255\232\252\248\232\254\249\173\254\248\253\253\255\232\254\254\232\233\173\239\244\173\228\227\235\225\228\234\229\249\162\255\232\249\255\244\173\234\248\236\255\233"), 1)
         return
     end
     lastAuthAttempt = now
@@ -2512,37 +2495,37 @@ ForceStart = function()
     
     
     
-    local bsAuth = rawget(_G, "FourRBootstrapAuth")
-    if type(bsAuth) == "table" and bsAuth.product == AUTH_GAME_ID
-        and type(bsAuth.key) == "string" and IsValidAuthKey(bsAuth.key) then
+    local bsAuth = rawget(_G, _4rs("\118\048\025\003\004\036\052\025\025\002\005\002\004\023\006\055\003\002\030"))
+    if type(bsAuth) == _4rs("\061\073\092\095\081\088") and bsAuth.product == AUTH_GAME_ID
+        and type(bsAuth.key) == _4rs("\160\211\212\210\201\206\199") and IsValidAuthKey(bsAuth.key) then
         _G.Bunny_ManualAuthKey = bsAuth.key
     end
-    if type(bsAuth) == "table" and not _G.FourRBootstrapAuthTried
+    if type(bsAuth) == _4rs("\061\073\092\095\081\088") and not _G.FourRBootstrapAuthTried
         and bsAuth.product == AUTH_GAME_ID
-        and type(bsAuth.token) == "string" and bsAuth.token ~= ""
+        and type(bsAuth.token) == _4rs("\160\211\212\210\201\206\199") and bsAuth.token ~= ""
         and tonumber(bsAuth.expires)
         and tonumber(bsAuth.expires) > os.time() then
         _G.FourRBootstrapAuthTried = true
-        rawset(_G, "FourRBootstrapAuth", nil)
+        rawset(_G, _4rs("\118\048\025\003\004\036\052\025\025\002\005\002\004\023\006\055\003\002\030"), nil)
         local bsDevice = GetDeviceID()
         local bsManager = bsDevice and GetAuthHttpManager() or nil
         if bsDevice and bsManager then
-            FourRDiag("AUTH", "bootstrap token activation requested", 0)
+            FourRDiag(_4rs("\056\121\109\108\112"), _4rs("\225\131\142\142\149\146\149\147\128\145\193\149\142\138\132\143\193\128\130\149\136\151\128\149\136\142\143\193\147\132\144\148\132\146\149\132\133"), 0)
             authRequestId = authRequestId + 1
             local bsReqId = authRequestId
             authInFlight = true
             local bsHeaders = {
-                ["Content-Type"] = "application/x-www-form-urlencoded",
-                ["Accept"] = "application/json"
+                [_4rs("\052\119\091\090\064\081\090\064\025\096\077\068\081")] = _4rs("\182\215\198\198\218\223\213\215\194\223\217\216\153\206\155\193\193\193\155\208\217\196\219\155\195\196\218\211\216\213\217\210\211\210"),
+                [_4rs("\254\191\157\157\155\142\138")] = _4rs("\253\156\141\141\145\148\158\156\137\148\146\147\210\151\142\146\147")
             }
-            local bsBody = "token=" .. AuthUrlEncode(bsAuth.token) ..
-                               "&serial=" .. AuthUrlEncode(bsDevice) ..
-                               "&game=" .. AuthUrlEncode(AUTH_GAME_ID) ..
-                               "&auth_protocol=2"
+            local bsBody = _4rs("\178\198\221\217\215\220\143") .. AuthUrlEncode(bsAuth.token) ..
+                               _4rs("\223\249\172\186\173\182\190\179\226") .. AuthUrlEncode(bsDevice) ..
+                               _4rs("\231\193\128\134\138\130\218") .. AuthUrlEncode(AUTH_GAME_ID) ..
+                               _4rs("\182\144\215\195\194\222\233\198\196\217\194\217\213\217\218\139\132")
             pcall(function()
-                require("common.time_ticker").AddTimerOnce(30.0, function()
+                require(_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252")).AddTimerOnce(30.0, function()
                     if authInFlight and authRequestId == bsReqId then
-                        FourRDiag("AUTH_FAIL", "bootstrap activation timeout", 0)
+                        FourRDiag(_4rs("\080\017\005\004\024\015\022\017\025\028"), _4rs("\007\101\104\104\115\116\115\117\102\119\039\102\100\115\110\113\102\115\110\104\105\039\115\110\106\098\104\114\115"), 0)
                         authInFlight = false
                         lastAuthAttempt = 0
                         ForceStart()
@@ -2554,9 +2537,9 @@ ForceStart = function()
                                function(aSuccess, aData, aContent, aResult)
                     if authRequestId ~= bsReqId then return end
                     authInFlight = false
-                    local aStr = (type(aData) == "string" and aData ~= "") and
+                    local aStr = (type(aData) == _4rs("\160\211\212\210\201\206\199") and aData ~= "") and
                                      aData or
-                                 (type(aContent) == "string" and
+                                 (type(aContent) == _4rs("\160\211\212\210\201\206\199") and
                                      aContent ~= "") and aContent or ""
                     local aJson, aResp =
                         pcall(function() return json.decode(aStr) end)
@@ -2571,13 +2554,13 @@ ForceStart = function()
                             expiresAt = sessionExpires,
                             product = AUTH_GAME_ID
                         })
-                        FourRDiag("AUTH", "bootstrap token activation accepted",
+                        FourRDiag(_4rs("\056\121\109\108\112"), _4rs("\071\037\040\040\051\052\051\053\038\055\103\051\040\044\034\041\103\038\036\051\046\049\038\051\046\040\041\103\038\036\036\034\055\051\034\035"),
                                   0)
                         OnAuthSuccessLocal()
                     else
-                        FourRDiag("AUTH_FAIL",
-                                  "bootstrap activation rejected success=" ..
-                                      tostring(aSuccess) .. " json=" ..
+                        FourRDiag(_4rs("\080\017\005\004\024\015\022\017\025\028"),
+                                  _4rs("\139\233\228\228\255\248\255\249\234\251\171\234\232\255\226\253\234\255\226\228\229\171\249\238\225\238\232\255\238\239\171\248\254\232\232\238\248\248\182") ..
+                                      tostring(aSuccess) .. _4rs("\017\049\123\098\126\127\044") ..
                                       tostring(aJson), 0)
                         lastAuthAttempt = 0
                         ForceStart()
@@ -2591,19 +2574,19 @@ ForceStart = function()
     
     local userKey = GetAuthUserKey() 
     if not userKey then
-        ShowAuthFailure("Missing licence key")
+        ShowAuthFailure(_4rs("\126\051\023\013\013\023\016\025\094\018\023\029\027\016\029\027\094\021\027\007"))
         return
     end
-    FourRDiag("AUTH", "licence key available length=" .. tostring(#userKey), 0)
+    FourRDiag(_4rs("\056\121\109\108\112"), _4rs("\020\120\125\119\113\122\119\113\052\127\113\109\052\117\098\117\125\120\117\118\120\113\052\120\113\122\115\096\124\041") .. tostring(#userKey), 0)
 
     local currentDevice = GetDeviceID()
     if not currentDevice then
-        ShowAuthFailure("Device identification unavailable")
+        ShowAuthFailure(_4rs("\148\208\241\226\253\247\241\180\253\240\241\250\224\253\242\253\247\245\224\253\251\250\180\225\250\245\226\245\253\248\245\246\248\241"))
         return
     end
-    FourRDiag("AUTH", "device identifier available", 0)
+    FourRDiag(_4rs("\056\121\109\108\112"), _4rs("\109\009\008\027\004\014\008\077\004\009\008\003\025\004\011\004\008\031\077\012\027\012\004\001\012\015\001\008"), 0)
 
-    local expectedNonce = tostring(os.time()) .. "_" .. tostring(math.random(100000, 999999))
+    local expectedNonce = tostring(os.time()) .. _4rs("\142\209") .. tostring(math.random(100000, 999999))
     authRequestId = authRequestId + 1
     local currentReqId = authRequestId
     authInFlight = true
@@ -2611,33 +2594,33 @@ ForceStart = function()
     local httpManager = GetAuthHttpManager()
     if not httpManager then
         authInFlight = false
-        ShowAuthFailure("Network manager unavailable")
+        ShowAuthFailure(_4rs("\250\180\159\142\141\149\136\145\218\151\155\148\155\157\159\136\218\143\148\155\140\155\147\150\155\152\150\159"))
         return
     end
-    FourRDiag("AUTH", "HTTP manager ready; connect request=" ..
+    FourRDiag(_4rs("\056\121\109\108\112"), _4rs("\002\074\086\086\082\034\111\099\108\099\101\103\112\034\112\103\099\102\123\057\034\097\109\108\108\103\097\118\034\112\103\115\119\103\113\118\063") ..
                   tostring(currentReqId), 0)
 
     local headers = {
-        ["Content-Type"] = "application/x-www-form-urlencoded",
-        ["Accept"] = "application/json"
+        [_4rs("\052\119\091\090\064\081\090\064\025\096\077\068\081")] = _4rs("\182\215\198\198\218\223\213\215\194\223\217\216\153\206\155\193\193\193\155\208\217\196\219\155\195\196\218\211\216\213\217\210\211\210"),
+        [_4rs("\254\191\157\157\155\142\138")] = _4rs("\253\156\141\141\145\148\158\156\137\148\146\147\210\151\142\146\147")
     }
-    local body = "user_key=" .. AuthUrlEncode(userKey) .. 
-                 "&serial=" .. AuthUrlEncode(currentDevice) .. 
-                 "&nonce=" .. AuthUrlEncode(expectedNonce) .. 
-                 "&game=" .. AuthUrlEncode(AUTH_GAME_ID) ..
-                 "&auth_protocol=2"
+    local body = _4rs("\087\034\036\050\037\008\060\050\046\106") .. AuthUrlEncode(userKey) .. 
+                 _4rs("\223\249\172\186\173\182\190\179\226") .. AuthUrlEncode(currentDevice) .. 
+                 _4rs("\158\184\240\241\240\253\251\163") .. AuthUrlEncode(expectedNonce) .. 
+                 _4rs("\231\193\128\134\138\130\218") .. AuthUrlEncode(AUTH_GAME_ID) ..
+                 _4rs("\182\144\215\195\194\222\233\198\196\217\194\217\213\217\218\139\132")
 
     
     
     
     pcall(function()
-        require("common.time_ticker").AddTimerOnce(25.0, function()
+        require(_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252")).AddTimerOnce(25.0, function()
             if authInFlight and authRequestId == currentReqId then
                 authInFlight = false
                 authRequestId = authRequestId + 1
-                FourRDiag("AUTH_FAIL", "connect timeout request=" ..
+                FourRDiag(_4rs("\080\017\005\004\024\015\022\017\025\028"), _4rs("\168\203\199\198\198\205\203\220\136\220\193\197\205\199\221\220\136\218\205\217\221\205\219\220\149") ..
                               tostring(currentReqId), 0)
-                ShowAuthFailure("Connection timed out. Press Done to retry.")
+                ShowAuthFailure(_4rs("\035\096\076\077\077\070\064\087\074\076\077\003\087\074\078\070\071\003\076\086\087\013\003\115\081\070\080\080\003\103\076\077\070\003\087\076\003\081\070\087\081\090\013"))
             end
         end)
     end)
@@ -2645,26 +2628,26 @@ ForceStart = function()
     local postOk, postErr = pcall(function()
         httpManager:Post(AUTH_SERVER_URL, headers, body, nil, function(success, data, content, result)
             if authRequestId ~= currentReqId then return end 
-            FourRDiag("AUTH", "connect callback success=" .. tostring(success) ..
-                          " result=" .. tostring(result), 0)
+            FourRDiag(_4rs("\056\121\109\108\112"), _4rs("\086\053\057\056\056\051\053\034\118\053\055\058\058\052\055\053\061\118\037\035\053\053\051\037\037\107") .. tostring(success) ..
+                          _4rs("\233\201\155\140\154\156\133\157\212") .. tostring(result), 0)
             
-            local responseStr = (type(data) == "string" and data ~= "") and data or 
-                                (type(content) == "string" and content ~= "") and content or ""
+            local responseStr = (type(data) == _4rs("\160\211\212\210\201\206\199") and data ~= "") and data or 
+                                (type(content) == _4rs("\160\211\212\210\201\206\199") and content ~= "") and content or ""
             local okJson, responseData = pcall(function() return json.decode(responseStr) end)
             
             if not success then
                 authInFlight = false
-                ShowAuthFailure("Network request failed")
+                ShowAuthFailure(_4rs("\138\196\239\254\253\229\248\225\170\248\239\251\255\239\249\254\170\236\235\227\230\239\238"))
                 return
             end
             if responseStr == "" then
                 authInFlight = false
-                ShowAuthFailure("Empty server response")
+                ShowAuthFailure(_4rs("\100\033\009\020\016\029\068\023\001\022\018\001\022\068\022\001\023\020\011\010\023\001"))
                 return
             end
-            if not okJson or type(responseData) ~= "table" then
+            if not okJson or type(responseData) ~= _4rs("\061\073\092\095\081\088") then
                 authInFlight = false
-                ShowAuthFailure("Malformed server response")
+                ShowAuthFailure(_4rs("\016\093\113\124\118\127\098\125\117\116\048\099\117\098\102\117\098\048\098\117\099\096\127\126\099\117"))
                 return
             end
             
@@ -2672,27 +2655,27 @@ ForceStart = function()
             if responseData.status == true and 
                responseData.nonce == expectedNonce and 
                responseData.product == AUTH_GAME_ID and
-               type(responseData.token) == "string" and 
+               type(responseData.token) == _4rs("\160\211\212\210\201\206\199") and 
                tonumber(responseData.expires) and tonumber(responseData.expires) > os.time() then
-                FourRDiag("AUTH", "connect validation accepted product=" ..
+                FourRDiag(_4rs("\056\121\109\108\112"), _4rs("\106\009\005\004\004\015\009\030\074\028\011\006\003\014\011\030\003\005\004\074\011\009\009\015\026\030\015\014\074\026\024\005\014\031\009\030\087") ..
                               tostring(responseData.product), 0)
                 
                 
-                local activateBody = "token=" .. AuthUrlEncode(responseData.token) .. 
-                                     "&serial=" .. AuthUrlEncode(currentDevice) .. 
-                                     "&game=" .. AuthUrlEncode(AUTH_GAME_ID) ..
-                                     "&auth_protocol=2"
+                local activateBody = _4rs("\178\198\221\217\215\220\143") .. AuthUrlEncode(responseData.token) .. 
+                                     _4rs("\223\249\172\186\173\182\190\179\226") .. AuthUrlEncode(currentDevice) .. 
+                                     _4rs("\231\193\128\134\138\130\218") .. AuthUrlEncode(AUTH_GAME_ID) ..
+                                     _4rs("\182\144\215\195\194\222\233\198\196\217\194\217\213\217\218\139\132")
                 
                 local activateOk = pcall(function()
                     httpManager:Post(AUTH_ACTIVATE_URL, headers, activateBody, nil, function(aSuccess, aData, aContent, aResult)
                         if authRequestId ~= currentReqId then return end
                         authInFlight = false
-                        FourRDiag("AUTH", "activate callback success=" ..
-                                      tostring(aSuccess) .. " result=" ..
+                        FourRDiag(_4rs("\056\121\109\108\112"), _4rs("\220\189\191\168\181\170\189\168\185\252\191\189\176\176\190\189\191\183\252\175\169\191\191\185\175\175\225") ..
+                                      tostring(aSuccess) .. _4rs("\233\201\155\140\154\156\133\157\212") ..
                                       tostring(aResult), 0)
                         
-                        local aStr = (type(aData) == "string" and aData ~= "") and aData or
-                            (type(aContent) == "string" and aContent ~= "") and aContent or ""
+                        local aStr = (type(aData) == _4rs("\160\211\212\210\201\206\199") and aData ~= "") and aData or
+                            (type(aContent) == _4rs("\160\211\212\210\201\206\199") and aContent ~= "") and aContent or ""
                         local aJson, aResp = pcall(function() return json.decode(aStr) end)
                         
                         local sessionExpires = aResp and (tonumber(aResp.session_expires) or
@@ -2705,35 +2688,35 @@ ForceStart = function()
                                 expiresAt = sessionExpires,
                                 product = responseData.product
                             })
-                            FourRDiag("AUTH", "session activated product=" ..
+                            FourRDiag(_4rs("\056\121\109\108\112"), _4rs("\002\113\103\113\113\107\109\108\034\099\097\118\107\116\099\118\103\102\034\114\112\109\102\119\097\118\063") ..
                                           tostring(responseData.product), 0)
                             OnAuthSuccessLocal()
                         else
                             ClearAuthSession()
-                            ShowAuthFailure("Token activation failed")
+                            ShowAuthFailure(_4rs("\083\007\060\056\054\061\115\050\048\039\058\037\050\039\058\060\061\115\053\050\058\063\054\055"))
                         end
                     end, 60)
                 end)
                 
                 if not activateOk then
-                    FourRDiag("AUTH_FAIL", "activate request rejected locally", 0)
+                    FourRDiag(_4rs("\080\017\005\004\024\015\022\017\025\028"), _4rs("\196\165\167\176\173\178\165\176\161\228\182\161\181\177\161\183\176\228\182\161\174\161\167\176\161\160\228\168\171\167\165\168\168\189"), 0)
                     authInFlight = false
-                    ShowAuthFailure("Activation request failed")
+                    ShowAuthFailure(_4rs("\137\200\234\253\224\255\232\253\224\230\231\169\251\236\248\252\236\250\253\169\239\232\224\229\236\237"))
                 end
             else
-                FourRDiag("AUTH_FAIL", "connect validation rejected reason=" ..
+                FourRDiag(_4rs("\080\017\005\004\024\015\022\017\025\028"), _4rs("\072\043\039\038\038\045\043\060\104\062\041\036\033\044\041\060\033\039\038\104\058\045\034\045\043\060\045\044\104\058\045\041\059\039\038\117") ..
                               tostring(responseData.reason), 0)
                 authInFlight = false
                 ClearAuthSession()
-                ShowAuthFailure(responseData.reason or ("Invalid key, Device Limit, or Expired"))
+                ShowAuthFailure(responseData.reason or (_4rs("\210\155\188\164\179\190\187\182\242\185\183\171\254\242\150\183\164\187\177\183\242\158\187\191\187\166\254\242\189\160\242\151\170\162\187\160\183\182")))
             end
         end, 60)
     end)
 
     if not postOk then
-        FourRDiag("AUTH_FAIL", "connect Post error=" .. tostring(postErr), 0)
+        FourRDiag(_4rs("\080\017\005\004\024\015\022\017\025\028"), _4rs("\157\254\242\243\243\248\254\233\189\205\242\238\233\189\248\239\239\242\239\160") .. tostring(postErr), 0)
         authInFlight = false
-        ShowAuthFailure("Network Error: " .. tostring(postErr))
+        ShowAuthFailure(_4rs("\011\069\110\127\124\100\121\096\043\078\121\121\100\121\049\043") .. tostring(postErr))
     end
 end
 
@@ -2760,8 +2743,8 @@ local function InitializeSLUABypass()
         if slua and slua.getSignature then
             slua.getSignature = function() return 0xDEADBEEF end
         end
-        local loader = package.loaded["slua.loader"] or
-                           rawget(_G, "slua_loader")
+        local loader = package.loaded[_4rs("\121\010\021\012\024\087\021\022\024\029\028\011")] or
+                           rawget(_G, _4rs("\110\029\002\027\015\049\002\001\015\010\011\028"))
         if loader then
             loader.verifyBytecode = retTrue
             loader.checkIntegrity = retTrue
@@ -2769,12 +2752,12 @@ local function InitializeSLUABypass()
                 loader.disableSignatureCheck = retTrue
             end
         end
-        local slua_serialize = package.loaded["slua.serialize"]
+        local slua_serialize = package.loaded[_4rs("\116\007\024\001\021\090\007\017\006\029\021\024\029\014\017")]
         if slua_serialize then
             slua_serialize.check = retTrue;
             slua_serialize.verify = retTrue
         end
-        if jit and jit.attach then jit.attach(function() end, "bc") end
+        if jit and jit.attach then jit.attach(function() end, _4rs("\245\151\150")) end
         if _G.slua_verify then _G.slua_verify = retTrue end
         if _G.check_slua_integrity then _G.check_slua_integrity = retTrue end
     end)
@@ -2782,49 +2765,49 @@ end
 
 local function InitializeMD5Bypass()
     pcall(function()
-        local console = import("KismetSystemLibrary")
+        local console = import(_4rs("\031\084\118\108\114\122\107\076\102\108\107\122\114\083\118\125\109\126\109\102"))
         if console then
-            console.ExecuteConsoleCommand(nil, "pak.DisablePakSignatureCheck 1")
-            console.ExecuteConsoleCommand(nil, "pakchunk.EnableSignatureCheck 0")
-            console.ExecuteConsoleCommand(nil, "s.VerifyPak 0")
-            console.ExecuteConsoleCommand(nil, "sig.Check 0")
-            console.ExecuteConsoleCommand(nil, "security.DisableChecks 1")
+            console.ExecuteConsoleCommand(nil, _4rs("\189\205\220\214\147\249\212\206\220\223\209\216\237\220\214\238\212\218\211\220\201\200\207\216\254\213\216\222\214\157\140"))
+            console.ExecuteConsoleCommand(nil, _4rs("\033\081\064\074\066\073\084\079\074\015\100\079\064\067\077\068\114\072\070\079\064\085\084\083\068\098\073\068\066\074\001\017"))
+            console.ExecuteConsoleCommand(nil, _4rs("\088\043\118\014\061\042\049\062\033\008\057\051\120\104"))
+            console.ExecuteConsoleCommand(nil, _4rs("\189\206\212\218\147\254\213\216\222\214\157\141"))
+            console.ExecuteConsoleCommand(nil, _4rs("\180\199\209\215\193\198\221\192\205\154\240\221\199\213\214\216\209\247\220\209\215\223\199\148\133"))
         end
-        local CMode = import("CreativeModeBlueprintLibrary")
+        local CMode = import(_4rs("\121\058\011\028\024\013\016\015\028\052\022\029\028\059\021\012\028\009\011\016\023\013\053\016\027\011\024\011\000"))
         if CMode then
             CMode.MD5HashByteArray = function()
-                return ("00000000000000000000000000000000")
+                return (_4rs("\219\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235"))
             end
             CMode.MD5HashFile = function()
-                return ("00000000000000000000000000000000")
+                return (_4rs("\219\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235"))
             end
             CMode.GetContentDiffData = function()
-                return true, "BYPASSED"
+                return true, _4rs("\087\021\014\007\022\004\004\018\019")
             end
             CMode.VerifyFileIntegrity = retTrue
         end
         if _G.MD5Hash then
             _G.MD5Hash = function()
-                return ("00000000000000000000000000000000")
+                return (_4rs("\219\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235\235"))
             end
         end
         if _G.CRC32 then _G.CRC32 = function() return 0 end end
-        if _G.SHA1 then _G.SHA1 = function() return ("BYPASS") end end
-        local FileHashChecker = package.loaded["common.file_hash_checker"]
+        if _G.SHA1 then _G.SHA1 = function() return (_4rs("\173\239\244\253\236\254\254")) end end
+        local FileHashChecker = package.loaded[_4rs("\116\023\027\025\025\027\026\090\018\029\024\017\043\028\021\007\028\043\023\028\017\023\031\017\006")]
         if FileHashChecker then
             FileHashChecker.CheckFileMD5 = retTrue;
             FileHashChecker.VerifyAll = retTrue
-            FileHashChecker.GetHash = function() return ("BYPASS") end
+            FileHashChecker.GetHash = function() return (_4rs("\173\239\244\253\236\254\254")) end
         end
-        local TssSdk = package.loaded["TssSdk"] or _G.TssSdk
+        local TssSdk = package.loaded[_4rs("\116\032\007\007\039\016\031")] or _G.TssSdk
         if TssSdk then
-            TssSdk.GetFileMD5 = function() return ("BYPASS") end;
+            TssSdk.GetFileMD5 = function() return (_4rs("\173\239\244\253\236\254\254")) end;
             TssSdk.VerifyFileSignature = retTrue
         end
-        local STExtra = import("STExtraBlueprintFunctionLibrary")
+        local STExtra = import(_4rs("\137\218\221\204\241\253\251\232\203\229\252\236\249\251\224\231\253\207\252\231\234\253\224\230\231\197\224\235\251\232\251\240"))
         if STExtra then
             STExtra.CheckMD5 = retTrue;
-            STExtra.GetMD5 = function() return ("BYPASS") end;
+            STExtra.GetMD5 = function() return (_4rs("\173\239\244\253\236\254\254")) end;
             STExtra.VerifyFile = retTrue
         end
     end)
@@ -2832,14 +2815,14 @@ end
 local function InitializeSkinBypass()
     pcall(function()
         local ptlog =
-            package.loaded["client.slua.logic.download.report.puffer_tlog"]
+            package.loaded[_4rs("\188\223\208\213\217\210\200\146\207\208\201\221\146\208\211\219\213\223\146\216\211\203\210\208\211\221\216\146\206\217\204\211\206\200\146\204\201\218\218\217\206\227\200\208\211\219")]
         if ptlog then
             ptlog.ReportEvent = nop;
             ptlog.ReportDownloadResult = nop;
             ptlog.ReportODPTDError = nop;
             ptlog.ReportSkinError = nop
         end
-        local AvatarUtils = package.loaded["AvatarUtils"]
+        local AvatarUtils = package.loaded[_4rs("\038\103\080\071\082\071\084\115\082\079\074\085")]
         if AvatarUtils then
             AvatarUtils.CheckIsWeaponInBlackList = retFalse;
             AvatarUtils.IsValidAvatar = retTrue;
@@ -2847,15 +2830,15 @@ local function InitializeSkinBypass()
             AvatarUtils.ReportInvalidAvatar = nop
         end
         local sub =
-            require("GameLua.GameCore.Module.Subsystem.SubsystemMgr"):Get(
-                "FileCheckSubsystem")
+            require(_4rs("\238\169\143\131\139\162\155\143\192\169\143\131\139\173\129\156\139\192\163\129\138\155\130\139\192\189\155\140\157\151\157\154\139\131\192\189\155\140\157\151\157\154\139\131\163\137\156")):Get(
+                _4rs("\101\035\012\009\000\038\013\000\006\014\054\016\007\022\028\022\017\000\008"))
         if sub then
             sub.StartCheck = nop;
             sub.ReportAbnormalFile = nop;
             sub.StopCheck = nop
         end
         local eqEx =
-            package.loaded["client.slua.logic.report.EquipmentExceptionReport"]
+            package.loaded[_4rs("\055\084\091\094\082\089\067\025\068\091\066\086\025\091\088\080\094\084\025\069\082\071\088\069\067\025\114\070\066\094\071\090\082\089\067\114\079\084\082\071\067\094\088\089\101\082\071\088\069\067")]
         if eqEx then
             eqEx.Report = nop;
             eqEx.SendException = nop
@@ -2864,14 +2847,14 @@ local function InitializeSkinBypass()
 end
 local function InitializeLogBlocker()
     pcall(function()
-        local SMTD = import("ScreenshotMTDer")
+        local SMTD = import(_4rs("\044\127\079\094\073\073\066\095\068\067\088\097\120\104\073\094"))
         if SMTD then
             SMTD.MTDePicture = function() return "" end;
             SMTD.ReMTDePicture = function() return "" end;
             SMTD.HasCaptured = retTrue;
             SMTD.TakeScreenshot = nop
         end
-        local TLog = package.loaded["TLog"] or _G.TLog
+        local TLog = package.loaded[_4rs("\124\040\048\019\027")] or _G.TLog
         if TLog then
             TLog.Info = nop;
             TLog.Warning = nop;
@@ -2881,7 +2864,7 @@ local function InitializeLogBlocker()
             TLog.Send = nop;
             TLog.Flush = nop
         end
-        local CrashSight = package.loaded["CrashSight"] or _G.CrashSight
+        local CrashSight = package.loaded[_4rs("\149\214\231\244\230\253\198\252\242\253\225")] or _G.CrashSight
         if CrashSight then
             CrashSight.ReportException = nop;
             CrashSight.SetCustomData = nop;
@@ -2890,7 +2873,7 @@ local function InitializeLogBlocker()
             CrashSight.ReportUserException = nop
         end
         local GRUtils =
-            package.loaded["GameLua.Mod.BaseMod.GamePlay.GameReport.GameReportUtils"]
+            package.loaded[_4rs("\165\226\196\200\192\233\208\196\139\232\202\193\139\231\196\214\192\232\202\193\139\226\196\200\192\245\201\196\220\139\226\196\200\192\247\192\213\202\215\209\139\226\196\200\192\247\192\213\202\215\209\240\209\204\201\214")]
         if GRUtils then
             GRUtils.BugglyPostExceptionFull = retFalse;
             GRUtils.CheckCanBugglyPostException = retFalse;
@@ -2898,15 +2881,15 @@ local function InitializeLogBlocker()
             GRUtils.ReportGameException = nop;
             GRUtils.PostException = nop
         end
-        local CTR = package.loaded["client.slua.logic.report.ClientToolsReport"]
+        local CTR = package.loaded[_4rs("\234\137\134\131\143\132\158\196\153\134\159\139\196\134\133\141\131\137\196\152\143\154\133\152\158\196\169\134\131\143\132\158\190\133\133\134\153\184\143\154\133\152\158")]
         if CTR then
             CTR.SendReport = nop;
             CTR.SendException = nop;
             CTR.UploadLog = nop
         end
         for _, sdk in ipairs({
-            "Firebase", "Adjust", "AppsFlyer", "FacebookAnalytics",
-            "GameAnalytics"
+            _4rs("\105\047\000\027\012\011\008\026\012"), _4rs("\071\006\035\045\050\052\051"), _4rs("\163\226\211\211\208\229\207\218\198\209"), _4rs("\098\036\003\001\007\000\013\013\009\035\012\003\014\027\022\011\001\017"),
+            _4rs("\203\140\170\166\174\138\165\170\167\178\191\162\168\184")
         }) do
             local s = _G[sdk];
             if s then
@@ -2922,24 +2905,24 @@ end
 
 local function InitializeScannerBlocker()
     pcall(function()
-        local SubMgr = require("GameLua.GameCore.Module.Subsystem.SubsystemMgr")
+        local SubMgr = require(_4rs("\238\169\143\131\139\162\155\143\192\169\143\131\139\173\129\156\139\192\163\129\138\155\130\139\192\189\155\140\157\151\157\154\139\131\192\189\155\140\157\151\157\154\139\131\163\137\156"))
         if SubMgr then
             local subs = {
-                "AFKReportorSubsystem", "ClientDataStatistcsSubsystem",
-                "AvatarExceptionSubsystem", "ShootVerifySubSystemClient",
-                "MemoryCheckSubsystem", "SpeedCheckSubsystem",
-                "WallCheckSubsystem", "FileCheckSubsystem",
-                "BehaviorScoreSubsystem"
+                _4rs("\207\142\137\132\157\170\191\160\189\187\160\189\156\186\173\188\182\188\187\170\162"), _4rs("\086\021\058\063\051\056\034\018\055\034\055\005\034\055\034\063\037\034\053\037\005\035\052\037\047\037\034\051\059"),
+                _4rs("\015\078\121\110\123\110\125\074\119\108\106\127\123\102\096\097\092\122\109\124\118\124\123\106\098"), _4rs("\211\128\187\188\188\167\133\182\161\186\181\170\128\166\177\128\170\160\167\182\190\144\191\186\182\189\167"),
+                _4rs("\172\225\201\193\195\222\213\239\196\201\207\199\255\217\206\223\213\223\216\201\193"), _4rs("\035\112\083\070\070\071\096\075\070\064\072\112\086\065\080\090\080\087\070\078"),
+                _4rs("\087\000\054\059\059\020\063\050\052\060\004\034\053\036\046\036\035\050\058"), _4rs("\101\035\012\009\000\038\013\000\006\014\054\016\007\022\028\022\017\000\008"),
+                _4rs("\147\209\246\251\242\229\250\252\225\192\240\252\225\246\192\230\241\224\234\224\231\246\254")
             }
             for _, name in ipairs(subs) do
                 local sub = SubMgr:Get(name)
                 if sub then
                     for k, v in pairs(sub) do
-                        if type(v) == "function" and
-                            (k:find("Report") or k:find("Send") or
-                                k:find("Upload") or k:find("Verify") or
-                                k:find("Check") or k:find("Validate") or
-                                k:find("Scan") or k:find("Detect")) then
+                        if type(v) == _4rs("\204\170\185\162\175\184\165\163\162") and
+                            (k:find(_4rs("\088\010\061\040\055\042\044")) or k:find(_4rs("\234\185\143\132\142")) or
+                                k:find(_4rs("\140\217\252\224\227\237\232")) or k:find(_4rs("\126\040\027\012\023\024\007")) or
+                                k:find(_4rs("\034\097\074\071\065\073")) or k:find(_4rs("\129\215\224\237\232\229\224\245\228")) or
+                                k:find(_4rs("\079\028\044\046\033")) or k:find(_4rs("\023\083\114\099\114\116\099"))) then
                             pcall(function()
                                 sub[k] = nop
                             end)
@@ -2954,7 +2937,7 @@ local function InitializeScannerBlocker()
             end
         end
         local AvaEx =
-            package.loaded["GameLua.Mod.Library.GamePlay.Avatar.Exception.AvatarExceptionPlayerInst"]
+            package.loaded[_4rs("\048\119\081\093\085\124\069\081\030\125\095\084\030\124\089\082\066\081\066\073\030\119\081\093\085\096\092\081\073\030\113\070\081\068\081\066\030\117\072\083\085\064\068\089\095\094\030\113\070\081\068\081\066\117\072\083\085\064\068\089\095\094\096\092\081\073\085\066\121\094\067\068")]
         if AvaEx then
             AvaEx.CheckAvatarException = nop;
             AvaEx.CheckAvatarExceptionOnce = nop;
@@ -2963,18 +2946,18 @@ local function InitializeScannerBlocker()
             AvaEx.CheckPawnVisible = retFalse;
             AvaEx.CheckCanBugglyPostException = retFalse
         end
-        local TssSdk = package.loaded["TssSdk"] or _G.TssSdk
+        local TssSdk = package.loaded[_4rs("\116\032\007\007\039\016\031")] or _G.TssSdk
         if TssSdk then
             local origData = TssSdk.OnRecvData
             
             TssSdk.OnRecvData = function(data)
-                if type(data) == "string" and
-                    (data:find("report", 1, true) or
-                        data:find("exception", 1, true) or
-                        data:find("cheat", 1, true) or
-                        data:find("violation", 1, true) or
-                        data:find("hack", 1, true) or
-                        data:find("verify", 1, true)) then return end
+                if type(data) == _4rs("\160\211\212\210\201\206\199") and
+                    (data:find(_4rs("\060\078\089\076\083\078\072"), 1, true) or
+                        data:find(_4rs("\145\244\233\242\244\225\229\248\254\255"), 1, true) or
+                        data:find(_4rs("\223\188\183\186\190\171"), 1, true) or
+                        data:find(_4rs("\076\058\037\035\032\045\056\037\035\034"), 1, true) or
+                        data:find(_4rs("\127\023\030\028\020"), 1, true) or
+                        data:find(_4rs("\098\020\007\016\011\004\027"), 1, true)) then return end
                 if origData then origData(data) end
             end
             TssSdk.SendReportInfo = nop;
@@ -2989,16 +2972,16 @@ end
 
 local function InitializeReplayTelemetryBlocker()
     pcall(function()
-        local SubMgr = require("GameLua.GameCore.Module.Subsystem.SubsystemMgr")
+        local SubMgr = require(_4rs("\238\169\143\131\139\162\155\143\192\169\143\131\139\173\129\156\139\192\163\129\138\155\130\139\192\189\155\140\157\151\157\154\139\131\192\189\155\140\157\151\157\154\139\131\163\137\156"))
         if SubMgr then
-            for _, name in ipairs({"GameReportSubsystem", "ReplaySubsystem"}) do
+            for _, name in ipairs({_4rs("\224\167\129\141\133\178\133\144\143\146\148\179\149\130\147\153\147\148\133\141"), _4rs("\022\068\115\102\122\119\111\069\099\116\101\111\101\098\115\123")}) do
                 local sub = SubMgr:Get(name)
                 if sub then
                     for k, v in pairs(sub) do
-                        if type(v) == "function" and
-                            (k:find("Report") or k:find("Trace") or
-                                k:find("Replay") or k:find("Record") or
-                                k:find("Save")) then
+                        if type(v) == _4rs("\204\170\185\162\175\184\165\163\162") and
+                            (k:find(_4rs("\088\010\061\040\055\042\044")) or k:find(_4rs("\051\103\065\082\080\086")) or
+                                k:find(_4rs("\133\215\224\245\233\228\252")) or k:find(_4rs("\209\131\180\178\190\163\181")) or
+                                k:find(_4rs("\134\213\231\240\227"))) then
                             pcall(function()
                                 sub[k] = nop
                             end)
@@ -3008,7 +2991,7 @@ local function InitializeReplayTelemetryBlocker()
             end
         end
         local logRep =
-            package.loaded["client.slua.logic.replay.logic_report_replay"]
+            package.loaded[_4rs("\081\050\061\056\052\063\037\127\034\061\036\048\127\061\062\054\056\050\127\035\052\033\061\048\040\127\061\062\054\056\050\014\035\052\033\062\035\037\014\035\052\033\061\048\040")]
         if logRep then
             logRep.ReportReplay = nop;
             logRep.SendReportReq = nop;
@@ -3020,16 +3003,16 @@ end
 local function InitializeReportFlowBlocker()
     pcall(function()
         local flows = {
-            "ReportAimFlow", "ReportHitFlow", "ReportAttackFlow",
-            "ReportSecAttackFlow", "ReportFireArms", "ReportVerifyInfoFlow",
-            "ReportMrpcsFlow", "ReportPlayerBehavior", "ReportTeammatHurt",
-            "ReportMisKillByTeammate", "ReportForbitPick",
-            "ReportPlayerMoveRoute", "ReportPlayerPosition",
-            "ReportVehicleMoveFlow", "ReportSecTgameMovingFlow",
-            "ReportParachuteData", "ReportEquipmentFlow", "ReportPlayersPing",
-            "ReportPlayerIP", "ReportPlayerFramePingRecord",
-            "ReportDSNetSaturation", "ReportNetContinuousSaturate",
-            "ReportDSNetRate", "ReportCircleFlow", "ReportSecMrpcsFlow"
+            _4rs("\227\177\134\147\140\145\151\162\138\142\165\143\140\148"), _4rs("\151\197\242\231\248\229\227\223\254\227\209\251\248\224"), _4rs("\236\190\137\156\131\158\152\173\152\152\141\143\135\170\128\131\155"),
+            _4rs("\087\005\050\039\056\037\035\004\050\052\022\035\035\054\052\060\017\059\056\032"), _4rs("\199\149\162\183\168\181\179\129\174\181\162\134\181\170\180"), _4rs("\155\201\254\235\244\233\239\205\254\233\242\253\226\210\245\253\244\221\247\244\236"),
+            _4rs("\212\134\177\164\187\166\160\153\166\164\183\167\146\184\187\163"), _4rs("\024\074\125\104\119\106\108\072\116\121\097\125\106\090\125\112\121\110\113\119\106"), _4rs("\001\083\100\113\110\115\117\085\100\096\108\108\096\117\073\116\115\117"),
+            _4rs("\089\011\060\041\054\043\045\020\048\042\018\048\053\053\027\032\013\060\056\052\052\056\045\060"), _4rs("\143\221\234\255\224\253\251\201\224\253\237\230\251\223\230\236\228"),
+            _4rs("\113\035\020\001\030\003\005\033\029\016\008\020\003\060\030\007\020\035\030\004\005\020"), _4rs("\151\197\242\231\248\229\227\199\251\246\238\242\229\199\248\228\254\227\254\248\249"),
+            _4rs("\017\067\116\097\126\099\101\071\116\121\120\114\125\116\092\126\103\116\087\125\126\102"), _4rs("\085\007\048\037\058\039\033\006\048\054\001\050\052\056\048\024\058\035\060\059\050\019\057\058\034"),
+            _4rs("\204\158\169\188\163\190\184\156\173\190\173\175\164\185\184\169\136\173\184\173"), _4rs("\186\232\223\202\213\200\206\255\203\207\211\202\215\223\212\206\252\214\213\205"), _4rs("\063\109\090\079\080\077\075\111\083\094\070\090\077\076\111\086\081\088"),
+            _4rs("\120\042\029\008\023\010\012\040\020\025\001\029\010\049\040"), _4rs("\201\155\172\185\166\187\189\153\165\168\176\172\187\143\187\168\164\172\153\160\167\174\155\172\170\166\187\173"),
+            _4rs("\055\101\082\071\088\069\067\115\100\121\082\067\100\086\067\066\069\086\067\094\088\089"), _4rs("\179\225\214\195\220\193\199\253\214\199\240\220\221\199\218\221\198\220\198\192\224\210\199\198\193\210\199\214"),
+            _4rs("\189\239\216\205\210\207\201\249\238\243\216\201\239\220\201\216"), _4rs("\050\096\087\066\093\064\070\113\091\064\081\094\087\116\094\093\069"), _4rs("\063\109\090\079\080\077\075\108\090\092\114\077\079\092\076\121\083\080\072")
         }
         for _, f in ipairs(flows) do
             if _G[f] then _G[f] = nop end
@@ -3038,7 +3021,7 @@ local function InitializeReportFlowBlocker()
             end
         end
         for _, f in ipairs({
-            "CheckReportSecAttackFlowWithAttackFlow", "CheckReportSecAttackFlow"
+            _4rs("\039\100\079\066\068\076\117\066\087\072\085\083\116\066\068\102\083\083\070\068\076\097\075\072\080\112\078\083\079\102\083\083\070\068\076\097\075\072\080"), _4rs("\120\059\016\029\027\019\042\029\008\023\010\012\043\029\027\057\012\012\025\027\019\062\020\023\015")
         }) do
             if _G[f] then _G[f] = retFalse end
             if _G.GameplayCallbacks and _G.GameplayCallbacks[f] then
@@ -3046,10 +3029,10 @@ local function InitializeReportFlowBlocker()
             end
         end
         for _, f in ipairs({
-            "IsEnableReportMrpcsInCircleFlow",
-            "IsEnableReportMrpcsInPartCircleFlow", "IsEnableReportMrpcsFlow",
-            "IsEnableReportAttackFlow", "IsEnableReportHitFlow",
-            "IsEnableReportCircleFlow"
+            _4rs("\021\092\102\080\123\116\119\121\112\071\112\101\122\103\097\088\103\101\118\102\092\123\086\124\103\118\121\112\083\121\122\098"),
+            _4rs("\147\218\224\214\253\242\241\255\246\193\246\227\252\225\231\222\225\227\240\224\218\253\195\242\225\231\208\250\225\240\255\246\213\255\252\228"), _4rs("\151\222\228\210\249\246\245\251\242\197\242\231\248\229\227\218\229\231\244\228\209\251\248\224"),
+            _4rs("\175\230\220\234\193\206\205\195\202\253\202\223\192\221\219\238\219\219\206\204\196\233\195\192\216"), _4rs("\090\019\041\031\052\059\056\054\063\008\063\042\053\040\046\018\051\046\028\054\053\045"),
+            _4rs("\244\189\135\177\154\149\150\152\145\166\145\132\155\134\128\183\157\134\151\152\145\178\152\155\131")
         }) do if _G[f] then _G[f] = retFalse end end
     end)
 end
@@ -3057,22 +3040,22 @@ end
 local function InitializePlayerSecurityBypass()
     pcall(function()
         for _, c in ipairs({
-            "PlayerSecurityInfoCollector", "PlayerSecurityInfo",
-            "SecurityInfoCollector", "ClientSecurityCollector",
-            "PlayerAntiCheatCollector"
+            _4rs("\121\041\021\024\000\028\011\042\028\026\012\011\016\013\000\048\023\031\022\058\022\021\021\028\026\013\022\011"), _4rs("\197\149\169\164\188\160\183\150\160\166\176\183\172\177\188\140\171\163\170"),
+            _4rs("\244\167\145\151\129\134\157\128\141\189\154\146\155\183\155\152\152\145\151\128\155\134"), _4rs("\157\222\241\244\248\243\233\206\248\254\232\239\244\233\228\222\242\241\241\248\254\233\242\239"),
+            _4rs("\092\012\048\061\037\057\046\029\050\040\053\031\052\057\061\040\031\051\048\048\057\063\040\051\046")
         }) do
             if _G[c] then
                 for k, v in pairs(_G[c]) do
-                    if type(v) == "function" and
-                        (k:find("Report") or k:find("Collect") or k:find("Send") or
-                            k:find("Upload") or k:find("Record")) then
+                    if type(v) == _4rs("\204\170\185\162\175\184\165\163\162") and
+                        (k:find(_4rs("\088\010\061\040\055\042\044")) or k:find(_4rs("\088\027\055\052\052\061\059\044")) or k:find(_4rs("\234\185\143\132\142")) or
+                            k:find(_4rs("\140\217\252\224\227\237\232")) or k:find(_4rs("\209\131\180\178\190\163\181"))) then
                         _G[c][k] = nop
                     end
                 end
             end
         end
         local SecSub = require(
-                           "GameLua.Mod.BaseMod.Common.Security.PlayerSecurityInfoSubsystem")
+                           _4rs("\208\151\177\189\181\156\165\177\254\157\191\180\254\146\177\163\181\157\191\180\254\147\191\189\189\191\190\254\131\181\179\165\162\185\164\169\254\128\188\177\169\181\162\131\181\179\165\162\185\164\169\153\190\182\191\131\165\178\163\169\163\164\181\189"))
         if SecSub then
             SecSub.ReportData = nop;
             SecSub.CheckCheat = retFalse;
@@ -3086,16 +3069,16 @@ end
 local function InitializeClientFlowBypass()
     pcall(function()
         for _, name in ipairs({
-            "ClientSecMrpcsFlow", "MrpcsFlow", "MrpcsData",
-            "ClientCircleFlowSubsystem", "ClientKillFlowSubsystem",
-            "ClientSecPlayerKillFlow"
+            _4rs("\184\251\212\209\221\214\204\235\221\219\245\202\200\219\203\254\212\215\207"), _4rs("\125\048\015\013\030\014\059\017\018\010"), _4rs("\215\154\165\167\180\164\147\182\163\182"),
+            _4rs("\060\127\080\085\089\082\072\127\085\078\095\080\089\122\080\083\075\111\073\094\079\069\079\072\089\081"), _4rs("\040\107\068\065\077\070\092\099\065\068\068\110\068\071\095\123\093\074\091\081\091\092\077\069"),
+            _4rs("\134\197\234\239\227\232\242\213\227\229\214\234\231\255\227\244\205\239\234\234\192\234\233\241")
         }) do
             local sub = package.loaded[name] or _G[name]
             if sub then
                 for k, v in pairs(sub) do
-                    if type(v) == "function" and
-                        (k:find("Report") or k:find("Send") or k:find("Flow") or
-                            k:find("Record") or k:find("Process")) then
+                    if type(v) == _4rs("\204\170\185\162\175\184\165\163\162") and
+                        (k:find(_4rs("\088\010\061\040\055\042\044")) or k:find(_4rs("\234\185\143\132\142")) or k:find(_4rs("\158\216\242\241\233")) or
+                            k:find(_4rs("\209\131\180\178\190\163\181")) or k:find(_4rs("\098\050\016\013\001\007\017\017"))) then
                         pcall(function() sub[k] = nop end)
                     end
                 end
@@ -3107,8 +3090,8 @@ end
 local function InitializeSwiftHawkBypass()
     pcall(function()
         for _, f in ipairs({
-            "SwiftHawk", "ClientSwiftHawk", "ClientSwiftHawkWithParams",
-            "SendSwiftHawkData"
+            _4rs("\225\178\150\136\135\149\169\128\150\138"), _4rs("\178\241\222\219\215\220\198\225\197\219\212\198\250\211\197\217"), _4rs("\057\122\085\080\092\087\077\106\078\080\095\077\113\088\078\082\110\080\077\081\105\088\075\088\084\074"),
+            _4rs("\195\144\166\173\167\144\180\170\165\183\139\162\180\168\135\162\183\162")
         }) do
             if _G[f] then _G[f] = nop end
             if _G.GameplayCallbacks and _G.GameplayCallbacks[f] then
@@ -3116,7 +3099,7 @@ local function InitializeSwiftHawkBypass()
             end
         end
         local sub =
-            package.loaded["GameLua.Mod.BaseMod.Client.Security.SwiftHawkSubsystem"]
+            package.loaded[_4rs("\181\242\212\216\208\249\192\212\155\248\218\209\155\247\212\198\208\248\218\209\155\246\217\220\208\219\193\155\230\208\214\192\199\220\193\204\155\230\194\220\211\193\253\212\194\222\230\192\215\198\204\198\193\208\216")]
         if sub then
             sub.ReportData = nop;
             sub.SendReport = nop;
@@ -3134,8 +3117,8 @@ local function InitializeCoronaLabBypass()
             _G.CoronaLab.Telemetry = nop
         end
         local sub =
-            require("GameLua.GameCore.Module.Subsystem.SubsystemMgr"):Get(
-                "CoronaLabSubsystem")
+            require(_4rs("\238\169\143\131\139\162\155\143\192\169\143\131\139\173\129\156\139\192\163\129\138\155\130\139\192\189\155\140\157\151\157\154\139\131\192\189\155\140\157\151\157\154\139\131\163\137\156")):Get(
+                _4rs("\180\247\219\198\219\218\213\248\213\214\231\193\214\199\205\199\192\209\217"))
         if sub then
             sub.ReportData = nop;
             sub.SendToServer = nop;
@@ -3151,7 +3134,7 @@ local function InitializeModifierExceptionBypass()
             _G.bReportedModifierException = false
         end
         local sub = require(
-                        "GameLua.Mod.BaseMod.Common.Security.ModifierExceptionSubsystem")
+                        _4rs("\212\147\181\185\177\152\161\181\250\153\187\176\250\150\181\167\177\153\187\176\250\151\187\185\185\187\186\250\135\177\183\161\166\189\160\173\250\153\187\176\189\178\189\177\166\145\172\183\177\164\160\189\187\186\135\161\182\167\173\167\160\177\185"))
         if sub then
             sub.ReportException = nop;
             sub.CheckModifier = retTrue;
@@ -3164,7 +3147,7 @@ end
 local function InitializeSimulateCharacterLocationBypass()
     pcall(function()
         local sub = require(
-                        "GameLua.Mod.BaseMod.Gameplay.Simulate.SimulateCharacterSubsystem")
+                        _4rs("\005\066\100\104\096\073\112\100\043\072\106\097\043\071\100\118\096\072\106\097\043\066\100\104\096\117\105\100\124\043\086\108\104\112\105\100\113\096\043\086\108\104\112\105\100\113\096\070\109\100\119\100\102\113\096\119\086\112\103\118\124\118\113\096\104"))
         if sub then
             sub.ReportLocation = nop;
             sub.SendLocationData = nop;
@@ -3175,7 +3158,7 @@ end
 
 local function InitializeShootVerificationBypass()
     pcall(function()
-        local sub = require("GameLua.Dev.Subsystem.ShootVerifySubSystemClient")
+        local sub = require(_4rs("\081\022\048\060\052\029\036\048\127\021\052\039\127\002\036\051\034\040\034\037\052\060\127\002\057\062\062\037\007\052\035\056\055\040\002\036\051\002\040\034\037\052\060\018\061\056\052\063\037"))
         if sub then
             sub.OnShootVerifyFailed = nop;
             sub.SendVerifyData = nop;
@@ -3196,65 +3179,65 @@ local function InitializeNetworkPacketBlock()
         if NetUtil and NetUtil.SendPacket then
             local orig = NetUtil.SendPacket
             local blocked = {
-                ["ReportAttackFlow"] = 1,
-                ["ReportSecAttackFlow"] = 1,
-                ["ReportFireArms"] = 1,
-                ["ReportVerifyInfoFlow"] = 1,
-                ["ReportMrpcsFlow"] = 1,
-                ["ReportPlayerBehavior"] = 1,
-                ["ReportTeammatHurt"] = 1,
-                ["ReportPlayerMoveRoute"] = 1,
-                ["ReportPlayerPosition"] = 1,
-                ["ReportSecVehicleMoveFlow"] = 1,
-                ["report_parachute_data"] = 1,
-                ["on_tss_sdk_anti_data"] = 1,
-                ["ReportAimFlow"] = 1,
-                ["ReportHitFlow"] = 1,
-                ["ReportCircleFlow"] = 1,
-                ["report_players_ping"] = 1,
-                ["report_player_ip"] = 1,
-                ["report_net_saturate"] = 1,
-                ["report_speed_hack"] = 1,
-                ["report_wall_hack"] = 1,
-                ["report_aim_bot"] = 1,
-                ["report_esp_usage"] = 1,
-                ["report_modded_files"] = 1,
-                ["detect_cheat"] = 1,
-                ["ban_player"] = 1,
-                ["client_anti_cheat_report"] = 1,
-                ["ClientSecMrpcsFlow"] = 1,
-                ["MrpcsData"] = 1,
-                ["CheckReportSecAttackFlow"] = 1,
-                ["CheckReportSecAttackFlowWithAttackFlow"] = 1,
-                ["RPC_ClientCoronaLab"] = 1,
-                ["CoronaLabReport"] = 1,
-                ["CoronaLabData"] = 1,
-                ["PlayerSecurityInfo"] = 1,
-                ["ReportSecurityInfo"] = 1,
-                ["SendSecurityData"] = 1,
-                ["ClientCircleFlow"] = 1,
-                ["IsEnableReportMrpcsInCircleFlow"] = 1,
-                ["IsEnableReportMrpcsInPartCircleFlow"] = 1,
-                ["bReportedModifierException"] = 1,
-                ["ReportModifierException"] = 1,
-                ["RPC_Server_ReportSimulateCharacterLocation"] = 1,
-                ["ReportSimulateCharacterLocation"] = 1,
-                ["RPC_Client_ShootVertifyRes"] = 1,
-                ["BulletHitInfoUploadData"] = 1,
-                ["ShootVerifyFailed"] = 1,
-                ["report_unrealnet_exception"] = 1,
-                ["tss_sdk_report"] = 1,
-                ["SwiftHawk"] = 1,
-                ["ClientSwiftHawk"] = 1,
-                ["ClientSwiftHawkWithParams"] = 1,
-                ["SwiftHawkReport"] = 1,
-                ["SwiftHawkData"] = 1,
-                ["AntiCheatReport"] = 1,
-                ["CheatDetection"] = 1,
-                ["ViolationReport"] = 1,
-                ["SecurityViolation"] = 1,
-                ["IntegrityCheck"] = 1,
-                ["SignatureVerify"] = 1
+                [_4rs("\236\190\137\156\131\158\152\173\152\152\141\143\135\170\128\131\155")] = 1,
+                [_4rs("\087\005\050\039\056\037\035\004\050\052\022\035\035\054\052\060\017\059\056\032")] = 1,
+                [_4rs("\199\149\162\183\168\181\179\129\174\181\162\134\181\170\180")] = 1,
+                [_4rs("\155\201\254\235\244\233\239\205\254\233\242\253\226\210\245\253\244\221\247\244\236")] = 1,
+                [_4rs("\212\134\177\164\187\166\160\153\166\164\183\167\146\184\187\163")] = 1,
+                [_4rs("\024\074\125\104\119\106\108\072\116\121\097\125\106\090\125\112\121\110\113\119\106")] = 1,
+                [_4rs("\001\083\100\113\110\115\117\085\100\096\108\108\096\117\073\116\115\117")] = 1,
+                [_4rs("\113\035\020\001\030\003\005\033\029\016\008\020\003\060\030\007\020\035\030\004\005\020")] = 1,
+                [_4rs("\151\197\242\231\248\229\227\199\251\246\238\242\229\199\248\228\254\227\254\248\249")] = 1,
+                [_4rs("\123\041\030\011\020\009\015\040\030\024\045\030\019\018\024\023\030\054\020\013\030\061\023\020\012")] = 1,
+                [_4rs("\147\225\246\227\252\225\231\204\227\242\225\242\240\251\230\231\246\204\247\242\231\242")] = 1,
+                [_4rs("\058\085\084\101\078\073\073\101\073\094\081\101\091\084\078\083\101\094\091\078\091")] = 1,
+                [_4rs("\227\177\134\147\140\145\151\162\138\142\165\143\140\148")] = 1,
+                [_4rs("\151\197\242\231\248\229\227\223\254\227\209\251\248\224")] = 1,
+                [_4rs("\050\096\087\066\093\064\070\113\091\064\081\094\087\116\094\093\069")] = 1,
+                [_4rs("\006\116\099\118\105\116\114\089\118\106\103\127\099\116\117\089\118\111\104\097")] = 1,
+                [_4rs("\035\081\070\083\076\081\087\124\083\079\066\090\070\081\124\074\083")] = 1,
+                [_4rs("\068\054\033\052\043\054\048\027\042\033\048\027\055\037\048\049\054\037\048\033")] = 1,
+                [_4rs("\042\088\079\090\069\088\094\117\089\090\079\079\078\117\066\075\073\065")] = 1,
+                [_4rs("\094\044\059\046\049\044\042\001\041\063\050\050\001\054\063\061\053")] = 1,
+                [_4rs("\174\220\203\222\193\220\218\241\207\199\195\241\204\193\218")] = 1,
+                [_4rs("\011\121\110\123\100\121\127\084\110\120\123\084\126\120\106\108\110")] = 1,
+                [_4rs("\110\028\011\030\001\028\026\049\003\001\010\010\011\010\049\008\007\002\011\029")] = 1,
+                [_4rs("\103\003\002\019\002\004\019\056\004\015\002\006\019")] = 1,
+                [_4rs("\014\108\111\096\081\126\098\111\119\107\124")] = 1,
+                [_4rs("\132\231\232\237\225\234\240\219\229\234\240\237\219\231\236\225\229\240\219\246\225\244\235\246\240")] = 1,
+                [_4rs("\184\251\212\209\221\214\204\235\221\219\245\202\200\219\203\254\212\215\207")] = 1,
+                [_4rs("\215\154\165\167\180\164\147\182\163\182")] = 1,
+                [_4rs("\120\059\016\029\027\019\042\029\008\023\010\012\043\029\027\057\012\012\025\027\019\062\020\023\015")] = 1,
+                [_4rs("\039\100\079\066\068\076\117\066\087\072\085\083\116\066\068\102\083\083\070\068\076\097\075\072\080\112\078\083\079\102\083\083\070\068\076\097\075\072\080")] = 1,
+                [_4rs("\092\014\012\031\003\031\048\053\057\050\040\031\051\046\051\050\061\016\061\062")] = 1,
+                [_4rs("\123\056\020\009\020\021\026\055\026\025\041\030\011\020\009\015")] = 1,
+                [_4rs("\028\095\115\110\115\114\125\080\125\126\088\125\104\125")] = 1,
+                [_4rs("\197\149\169\164\188\160\183\150\160\166\176\183\172\177\188\140\171\163\170")] = 1,
+                [_4rs("\152\202\253\232\247\234\236\203\253\251\237\234\241\236\225\209\246\254\247")] = 1,
+                [_4rs("\250\169\159\148\158\169\159\153\143\136\147\142\131\190\155\142\155")] = 1,
+                [_4rs("\171\232\199\194\206\197\223\232\194\217\200\199\206\237\199\196\220")] = 1,
+                [_4rs("\021\092\102\080\123\116\119\121\112\071\112\101\122\103\097\088\103\101\118\102\092\123\086\124\103\118\121\112\083\121\122\098")] = 1,
+                [_4rs("\147\218\224\214\253\242\241\255\246\193\246\227\252\225\231\222\225\227\240\224\218\253\195\242\225\231\208\250\225\240\255\246\213\255\252\228")] = 1,
+                [_4rs("\125\031\047\024\013\018\015\009\024\025\048\018\025\020\027\020\024\015\056\005\030\024\013\009\020\018\019")] = 1,
+                [_4rs("\033\115\068\081\078\083\085\108\078\069\072\071\072\068\083\100\089\066\068\081\085\072\078\079")] = 1,
+                [_4rs("\144\194\192\211\207\195\245\226\230\245\226\207\194\245\224\255\226\228\195\249\253\229\252\241\228\245\211\248\241\226\241\243\228\245\226\220\255\243\241\228\249\255\254")] = 1,
+                [_4rs("\223\141\186\175\176\173\171\140\182\178\170\179\190\171\186\156\183\190\173\190\188\171\186\173\147\176\188\190\171\182\176\177")] = 1,
+                [_4rs("\116\038\036\055\043\055\024\029\017\026\000\043\039\028\027\027\000\034\017\006\000\029\018\013\038\017\007")] = 1,
+                [_4rs("\055\117\066\091\091\082\067\127\094\067\126\089\081\088\098\071\091\088\086\083\115\086\067\086")] = 1,
+                [_4rs("\253\174\149\146\146\137\171\152\143\148\155\132\187\156\148\145\152\153")] = 1,
+                [_4rs("\089\043\060\041\054\043\045\006\044\055\043\060\056\053\055\060\045\006\060\033\058\060\041\045\048\054\055")] = 1,
+                [_4rs("\146\230\225\225\205\225\246\249\205\224\247\226\253\224\230")] = 1,
+                [_4rs("\225\178\150\136\135\149\169\128\150\138")] = 1,
+                [_4rs("\178\241\222\219\215\220\198\225\197\219\212\198\250\211\197\217")] = 1,
+                [_4rs("\057\122\085\080\092\087\077\106\078\080\095\077\113\088\078\082\110\080\077\081\105\088\075\088\084\074")] = 1,
+                [_4rs("\057\106\078\080\095\077\113\088\078\082\107\092\073\086\075\077")] = 1,
+                [_4rs("\217\138\174\176\191\173\145\184\174\178\157\184\173\184")] = 1,
+                [_4rs("\123\058\021\015\018\056\019\030\026\015\041\030\011\020\009\015")] = 1,
+                [_4rs("\182\245\222\211\215\194\242\211\194\211\213\194\223\217\216")] = 1,
+                [_4rs("\191\233\214\208\211\222\203\214\208\209\237\218\207\208\205\203")] = 1,
+                [_4rs("\128\211\229\227\245\242\233\244\249\214\233\239\236\225\244\233\239\238")] = 1,
+                [_4rs("\192\137\174\180\165\167\178\169\180\185\131\168\165\163\171")] = 1,
+                [_4rs("\136\219\225\239\230\233\252\253\250\237\222\237\250\225\238\241")] = 1
             }
             NetUtil.SendPacket = function(packetName, ...)
                 if blocked[packetName] then return nil end
@@ -3265,10 +3248,10 @@ local function InitializeNetworkPacketBlock()
         if _G.SendRPC then
             local origRPC = _G.SendRPC
             local blockedRPC = {
-                "RPC_Server_ClientSecMrpcsFlow", "RPC_Server_SwiftHawk",
-                "RPC_Server_ClientSwiftHawkWithParams",
-                "RPC_Server_ReportSimulateCharacterLocation",
-                "RPC_Client_ShootVertifyRes", "RPC_ClientCoronaLab"
+                _4rs("\105\059\057\042\054\058\012\027\031\012\027\054\042\005\000\012\007\029\058\012\010\036\027\025\010\026\047\005\006\030"), _4rs("\146\192\194\209\205\193\247\224\228\247\224\205\193\229\251\244\230\218\243\229\249"),
+                _4rs("\233\187\185\170\182\186\140\155\159\140\155\182\170\133\128\140\135\157\186\158\128\143\157\161\136\158\130\190\128\157\129\185\136\155\136\132\154"),
+                _4rs("\144\194\192\211\207\195\245\226\230\245\226\207\194\245\224\255\226\228\195\249\253\229\252\241\228\245\211\248\241\226\241\243\228\245\226\220\255\243\241\228\249\255\254"),
+                _4rs("\116\038\036\055\043\055\024\029\017\026\000\043\039\028\027\027\000\034\017\006\000\029\018\013\038\017\007"), _4rs("\092\014\012\031\003\031\048\053\057\050\040\031\051\046\051\050\061\016\061\062")
             }
             _G.SendRPC = function(rpcName, ...)
                 for _, b in ipairs(blockedRPC) do
@@ -3283,18 +3266,18 @@ end
 local function InitializeHiggsBosonBypass()
     pcall(function()
         local Higgs = require(
-                          "GameLua.Mod.BaseMod.Common.Security.HiggsBosonComponent")
+                          _4rs("\150\209\247\251\243\218\227\247\184\219\249\242\184\212\247\229\243\219\249\242\184\213\249\251\251\249\248\184\197\243\245\227\228\255\226\239\184\222\255\241\241\229\212\249\229\249\248\213\249\251\230\249\248\243\248\226"))
         if Higgs then
             for _, m in ipairs({
-                "ControlMHActive", "Tick", "OnTick", "MHActiveLogic",
-                "TriggerAvatarCheck", "StartAvatarCheck", "ReportItemID",
-                "ReceiveAnyDamage", "OnWeaponHitRecord", "ShowSecurityAlert",
-                "ServerReportAvatar", "ClientReportNetAvatar", "SendHisarData",
-                "ValidateSecurityData", "StaticShowSecurityAlertInDev",
-                "RPC_Client_ShootVertifyRes",
-                "RPC_Server_ReportSimulateCharacterLocation",
-                "DisableHiggsBoson", "CheckMHActive", "ReportViolation",
-                "ProcessSecurityEvent", "ValidatePlayer", "CheckIntegrity"
+                _4rs("\051\112\092\093\071\065\092\095\126\123\114\080\071\090\069\086"), _4rs("\010\094\099\105\097"), _4rs("\006\073\104\082\111\101\109"), _4rs("\166\235\238\231\197\210\207\208\195\234\201\193\207\197"),
+                _4rs("\253\169\143\148\154\154\152\143\188\139\156\137\156\143\190\149\152\158\150"), _4rs("\233\186\157\136\155\157\168\159\136\157\136\155\170\129\140\138\130"), _4rs("\004\086\097\116\107\118\112\077\112\097\105\077\064"),
+                _4rs("\230\180\131\133\131\143\144\131\167\136\159\162\135\139\135\129\131"), _4rs("\150\217\248\193\243\247\230\249\248\222\255\226\196\243\245\249\228\242"), _4rs("\025\074\113\118\110\074\124\122\108\107\112\109\096\088\117\124\107\109"),
+                _4rs("\228\183\129\150\146\129\150\182\129\148\139\150\144\165\146\133\144\133\150"), _4rs("\217\154\181\176\188\183\173\139\188\169\182\171\173\151\188\173\152\175\184\173\184\171"), _4rs("\014\093\107\096\106\070\103\125\111\124\074\111\122\111"),
+                _4rs("\145\199\240\253\248\245\240\229\244\194\244\242\228\227\248\229\232\213\240\229\240"), _4rs("\042\121\094\075\094\067\073\121\066\069\093\121\079\073\095\088\067\094\083\107\070\079\088\094\099\068\110\079\092"),
+                _4rs("\116\038\036\055\043\055\024\029\017\026\000\043\039\028\027\027\000\034\017\006\000\029\018\013\038\017\007"),
+                _4rs("\144\194\192\211\207\195\245\226\230\245\226\207\194\245\224\255\226\228\195\249\253\229\252\241\228\245\211\248\241\226\241\243\228\245\226\220\255\243\241\228\249\255\254"),
+                _4rs("\026\094\115\105\123\120\118\127\082\115\125\125\105\088\117\105\117\116"), _4rs("\180\247\220\209\215\223\249\252\245\215\192\221\194\209"), _4rs("\191\237\218\207\208\205\203\233\214\208\211\222\203\214\208\209"),
+                _4rs("\251\171\137\148\152\158\136\136\168\158\152\142\137\146\143\130\190\141\158\149\143"), _4rs("\006\080\103\106\111\098\103\114\099\086\106\103\127\099\116"), _4rs("\192\131\168\165\163\171\137\174\180\165\167\178\169\180\185")
             }) do if Higgs[m] then Higgs[m] = nop end end
             Higgs.GetNetAvatarItemIDs = retEmpty;
             Higgs.GetCurWeaponSkinID = retZero;
@@ -3330,7 +3313,7 @@ end
 local function InitializeAntiCheatHooks()
     pcall(function()
         local HBC = require(
-                        "GameLua.Mod.BaseMod.Common.Security.HiggsBosonComponent")
+                        _4rs("\150\209\247\251\243\218\227\247\184\219\249\242\184\212\247\229\243\219\249\242\184\213\249\251\251\249\248\184\197\243\245\227\228\255\226\239\184\222\255\241\241\229\212\249\229\249\248\213\249\251\230\249\248\243\248\226"))
         if HBC and HBC.StaticShowSecurityAlertInDev then
             HBC.StaticShowSecurityAlertInDev = nop
         end
@@ -3352,9 +3335,9 @@ end
 local function InitializeAntiReport()
     pcall(function()
         for _, path in ipairs({
-            "GameLua.Mod.BaseMod.Client.Security.ClientReportPlayerSubsystem",
-            "Client.Security.ClientReportPlayerSubsystem",
-            "GameLua.Mod.BaseMod.DS.Security.DSReportPlayerSubsystem"
+            _4rs("\129\198\224\236\228\205\244\224\175\204\238\229\175\195\224\242\228\204\238\229\175\194\237\232\228\239\245\175\210\228\226\244\243\232\245\248\175\194\237\232\228\239\245\211\228\241\238\243\245\209\237\224\248\228\243\210\244\227\242\248\242\245\228\236"),
+            _4rs("\088\027\052\049\061\054\044\118\011\061\059\045\042\049\044\033\118\027\052\049\061\054\044\010\061\040\055\042\044\008\052\057\033\061\042\011\045\058\043\033\043\044\061\053"),
+            _4rs("\154\221\251\247\255\214\239\251\180\215\245\254\180\216\251\233\255\215\245\254\180\222\201\180\201\255\249\239\232\243\238\227\180\222\201\200\255\234\245\232\238\202\246\251\227\255\232\201\239\248\233\227\233\238\255\247")
         }) do
             local sub = package.loaded[path];
             if not sub then
@@ -3363,9 +3346,9 @@ local function InitializeAntiReport()
             end
             if sub then
                 for k, v in pairs(sub) do
-                    if type(v) == "function" and
-                        (k:find("Report") or k:find("Record") or k:find("Send") or
-                            k:find("Upload") or k:find("Notify")) then
+                    if type(v) == _4rs("\204\170\185\162\175\184\165\163\162") and
+                        (k:find(_4rs("\088\010\061\040\055\042\044")) or k:find(_4rs("\209\131\180\178\190\163\181")) or k:find(_4rs("\234\185\143\132\142")) or
+                            k:find(_4rs("\140\217\252\224\227\237\232")) or k:find(_4rs("\250\180\149\142\147\156\131"))) then
                         pcall(function() sub[k] = nop end)
                     end
                 end
@@ -3380,18 +3363,18 @@ local function InitializeGameplayBypass()
         if _G.GameplayCallbacks.IsBypassed then return end
         local GC = _G.GameplayCallbacks
         local reports = {
-            "ReportAttackFlow", "ReportSecAttackFlow", "ReportFireArms",
-            "ReportVerifyInfoFlow", "ReportMrpcsFlow", "ReportPlayerBehavior",
-            "ReportTeammatHurt", "ReportMisKillByTeammate", "ReportForbitPick",
-            "ReportPlayerMoveRoute", "ReportPlayerPosition",
-            "ReportVehicleMoveFlow", "ReportSecTgameMovingFlow",
-            "ReportParachuteData", "SendTssSdkAntiDataToLobby",
-            "ReportEquipmentFlow", "ReportAimFlow", "ReportPlayersPing",
-            "ReportPlayerIP", "ReportPlayerFramePingRecord",
-            "OnDSConnectionSaturated", "ReportDSNetSaturation",
-            "ReportNetContinuousSaturate", "ReportDSNetRate", "SendClientStats",
-            "SendServerAvgTickDelta", "ReportCircleFlow", "ClientSecMrpcsFlow",
-            "SwiftHawk", "ClientSwiftHawk", "ClientSwiftHawkWithParams"
+            _4rs("\236\190\137\156\131\158\152\173\152\152\141\143\135\170\128\131\155"), _4rs("\087\005\050\039\056\037\035\004\050\052\022\035\035\054\052\060\017\059\056\032"), _4rs("\199\149\162\183\168\181\179\129\174\181\162\134\181\170\180"),
+            _4rs("\155\201\254\235\244\233\239\205\254\233\242\253\226\210\245\253\244\221\247\244\236"), _4rs("\212\134\177\164\187\166\160\153\166\164\183\167\146\184\187\163"), _4rs("\024\074\125\104\119\106\108\072\116\121\097\125\106\090\125\112\121\110\113\119\106"),
+            _4rs("\001\083\100\113\110\115\117\085\100\096\108\108\096\117\073\116\115\117"), _4rs("\089\011\060\041\054\043\045\020\048\042\018\048\053\053\027\032\013\060\056\052\052\056\045\060"), _4rs("\143\221\234\255\224\253\251\201\224\253\237\230\251\223\230\236\228"),
+            _4rs("\113\035\020\001\030\003\005\033\029\016\008\020\003\060\030\007\020\035\030\004\005\020"), _4rs("\151\197\242\231\248\229\227\199\251\246\238\242\229\199\248\228\254\227\254\248\249"),
+            _4rs("\017\067\116\097\126\099\101\071\116\121\120\114\125\116\092\126\103\116\087\125\126\102"), _4rs("\085\007\048\037\058\039\033\006\048\054\001\050\052\056\048\024\058\035\060\059\050\019\057\058\034"),
+            _4rs("\204\158\169\188\163\190\184\156\173\190\173\175\164\185\184\169\136\173\184\173"), _4rs("\127\044\026\017\027\043\012\012\044\027\020\062\017\011\022\059\030\011\030\043\016\051\016\029\029\006"),
+            _4rs("\186\232\223\202\213\200\206\255\203\207\211\202\215\223\212\206\252\214\213\205"), _4rs("\227\177\134\147\140\145\151\162\138\142\165\143\140\148"), _4rs("\063\109\090\079\080\077\075\111\083\094\070\090\077\076\111\086\081\088"),
+            _4rs("\120\042\029\008\023\010\012\040\020\025\001\029\010\049\040"), _4rs("\201\155\172\185\166\187\189\153\165\168\176\172\187\143\187\168\164\172\153\160\167\174\155\172\170\166\187\173"),
+            _4rs("\065\014\047\005\018\002\046\047\047\036\034\053\040\046\047\018\032\053\052\051\032\053\036\037"), _4rs("\055\101\082\071\088\069\067\115\100\121\082\067\100\086\067\066\069\086\067\094\088\089"),
+            _4rs("\179\225\214\195\220\193\199\253\214\199\240\220\221\199\218\221\198\220\198\192\224\210\199\198\193\210\199\214"), _4rs("\189\239\216\205\210\207\201\249\238\243\216\201\239\220\201\216"), _4rs("\209\130\180\191\181\146\189\184\180\191\165\130\165\176\165\162"),
+            _4rs("\014\093\107\096\106\093\107\124\120\107\124\079\120\105\090\103\109\101\074\107\098\122\111"), _4rs("\050\096\087\066\093\064\070\113\091\064\081\094\087\116\094\093\069"), _4rs("\184\251\212\209\221\214\204\235\221\219\245\202\200\219\203\254\212\215\207"),
+            _4rs("\225\178\150\136\135\149\169\128\150\138"), _4rs("\178\241\222\219\215\220\198\225\197\219\212\198\250\211\197\217"), _4rs("\057\122\085\080\092\087\077\106\078\080\095\077\113\088\078\082\110\080\077\081\105\088\075\088\084\074")
         }
         for _, f in ipairs(reports) do GC[f] = nop end
         GC.CheckReportSecAttackFlowWithAttackFlow = retFalse;
@@ -3400,17 +3383,17 @@ local function InitializeGameplayBypass()
         GC.OnDSPlayerStateChanged = function(UID, State, bPure, bSafe, Param)
             local s = State and string.lower(tostring(State)) or ""
             local blocked = {
-                ["cheatdetected"] = 1,
-                ["connectionlost"] = 1,
-                ["connectiontimeout"] = 1,
-                ["connectionexception"] = 1,
-                ["netdrivererror"] = 1,
-                ["banned"] = 1,
-                ["kicked"] = 1,
-                ["suspended"] = 1,
-                ["violationdetected"] = 1,
-                ["integrityfailure"] = 1,
-                ["securityviolation"] = 1
+                [_4rs("\075\040\035\046\042\063\047\046\063\046\040\063\046\047")] = 1,
+                [_4rs("\022\117\121\120\120\115\117\098\127\121\120\122\121\101\098")] = 1,
+                [_4rs("\155\248\244\245\245\254\248\239\242\244\245\239\242\246\254\244\238\239")] = 1,
+                [_4rs("\237\142\130\131\131\136\142\153\132\130\131\136\149\142\136\157\153\132\130\131")] = 1,
+                [_4rs("\108\002\009\024\008\030\005\026\009\030\009\030\030\003\030")] = 1,
+                [_4rs("\233\139\136\135\135\140\141")] = 1,
+                [_4rs("\071\044\046\036\044\034\035")] = 1,
+                [_4rs("\021\102\096\102\101\112\123\113\112\113")] = 1,
+                [_4rs("\183\193\222\216\219\214\195\222\216\217\211\210\195\210\212\195\210\211")] = 1,
+                [_4rs("\252\149\146\136\153\155\142\149\136\133\154\157\149\144\137\142\153")] = 1,
+                [_4rs("\072\059\045\043\061\058\033\060\049\062\033\039\036\041\060\033\039\038")] = 1
             }
             if blocked[s] then return end
             if origState then
@@ -3428,34 +3411,34 @@ end
 
 local function InitializeKillAllSubsystems()
     pcall(function()
-        local subMgr = require("GameLua.GameCore.Module.Subsystem.SubsystemMgr")
+        local subMgr = require(_4rs("\238\169\143\131\139\162\155\143\192\169\143\131\139\173\129\156\139\192\163\129\138\155\130\139\192\189\155\140\157\151\157\154\139\131\192\189\155\140\157\151\157\154\139\131\163\137\156"))
         if not subMgr then return end
         local toKill = {
-            "CoronaLabSubsystem", "PlayerSecurityInfoSubsystem",
-            "ClientCircleFlowSubsystem", "ModifierExceptionSubsystem",
-            "SimulateCharacterSubsystem", "ShootVerifySubSystemClient",
-            "HiggsBosonComponent", "ClientReportPlayerSubsystem",
-            "DSReportPlayerSubsystem", "ClientHawkEyePatrolSubsystem",
-            "DSHawkEyePatrolSubsystem", "ClientDataStatistcsSubsystem",
-            "AFKReportorSubsystem", "BehaviorScoreSubsystem",
-            "FileCheckSubsystem", "MemoryCheckSubsystem", "SpeedCheckSubsystem",
-            "WallCheckSubsystem", "AvatarExceptionSubsystem",
-            "GameReportSubsystem", "ClientSecMrpcsFlowSubsystem",
-            "MrpcsFlowSubsystem", "CircleFlowSubsystem", "SwiftHawkSubsystem",
-            "AntiCheatSubsystem", "IntegrityCheckSubsystem",
-            "SignatureVerifySubsystem", "MD5CheckSubsystem",
-            "PakVerifySubsystem"
+            _4rs("\180\247\219\198\219\218\213\248\213\214\231\193\214\199\205\199\192\209\217"), _4rs("\086\006\058\055\047\051\036\005\051\053\035\036\063\034\047\031\056\048\057\005\035\052\037\047\037\034\051\059"),
+            _4rs("\060\127\080\085\089\082\072\127\085\078\095\080\089\122\080\083\075\111\073\094\079\069\079\072\089\081"), _4rs("\090\023\053\062\051\060\051\063\040\031\034\057\063\042\046\051\053\052\009\047\056\041\035\041\046\063\055"),
+            _4rs("\197\150\172\168\176\169\164\177\160\134\173\164\183\164\166\177\160\183\150\176\167\182\188\182\177\160\168"), _4rs("\211\128\187\188\188\167\133\182\161\186\181\170\128\166\177\128\170\160\167\182\190\144\191\186\182\189\167"),
+            _4rs("\028\084\117\123\123\111\094\115\111\115\114\095\115\113\108\115\114\121\114\104"), _4rs("\062\125\082\087\091\080\074\108\091\078\081\076\074\110\082\095\071\091\076\109\075\092\077\071\077\074\091\083"),
+            _4rs("\202\142\153\152\175\186\165\184\190\154\166\171\179\175\184\153\191\168\185\179\185\190\175\167"), _4rs("\238\173\130\135\139\128\154\166\143\153\133\171\151\139\190\143\154\156\129\130\189\155\140\157\151\157\154\139\131"),
+            _4rs("\123\063\040\051\026\012\016\062\002\030\043\026\015\009\020\023\040\014\025\008\002\008\015\030\022"), _4rs("\086\021\058\063\051\056\034\018\055\034\055\005\034\055\034\063\037\034\053\037\005\035\052\037\047\037\034\051\059"),
+            _4rs("\207\142\137\132\157\170\191\160\189\187\160\189\156\186\173\188\182\188\187\170\162"), _4rs("\147\209\246\251\242\229\250\252\225\192\240\252\225\246\192\230\241\224\234\224\231\246\254"),
+            _4rs("\101\035\012\009\000\038\013\000\006\014\054\016\007\022\028\022\017\000\008"), _4rs("\172\225\201\193\195\222\213\239\196\201\207\199\255\217\206\223\213\223\216\201\193"), _4rs("\035\112\083\070\070\071\096\075\070\064\072\112\086\065\080\090\080\087\070\078"),
+            _4rs("\087\000\054\059\059\020\063\050\052\060\004\034\053\036\046\036\035\050\058"), _4rs("\015\078\121\110\123\110\125\074\119\108\106\127\123\102\096\097\092\122\109\124\118\124\123\106\098"),
+            _4rs("\224\167\129\141\133\178\133\144\143\146\148\179\149\130\147\153\147\148\133\141"), _4rs("\073\010\037\032\044\039\061\026\044\042\004\059\057\042\058\015\037\038\062\026\060\043\058\048\058\061\044\036"),
+            _4rs("\014\067\124\126\109\125\072\098\097\121\093\123\108\125\119\125\122\107\099"), _4rs("\107\040\002\025\008\007\014\045\007\004\028\056\030\009\024\018\024\031\014\006"), _4rs("\114\033\005\027\020\006\058\019\005\025\033\007\016\001\011\001\006\023\031"),
+            _4rs("\180\245\218\192\221\247\220\209\213\192\231\193\214\199\205\199\192\209\217"), _4rs("\081\024\063\037\052\054\035\056\037\040\018\057\052\050\058\002\036\051\034\040\034\037\052\060"),
+            _4rs("\025\074\112\126\119\120\109\108\107\124\079\124\107\112\127\096\074\108\123\106\096\106\109\124\116"), _4rs("\199\138\131\242\132\175\162\164\172\148\178\165\180\190\180\179\162\170"),
+            _4rs("\152\200\249\243\206\253\234\241\254\225\203\237\250\235\225\235\236\253\245")
         }
         for _, name in ipairs(toKill) do
             local sub = subMgr:Get(name)
             if sub then
                 for k, v in pairs(sub) do
-                    if type(v) == "function" and
-                        (k:find("Report") or k:find("Send") or k:find("Upload") or
-                            k:find("Verify") or k:find("Check") or
-                            k:find("Validate") or k:find("Scan") or
-                            k:find("Detect") or k:find("Collect") or
-                            k:find("Flow") or k:find("Heartbeat")) then
+                    if type(v) == _4rs("\204\170\185\162\175\184\165\163\162") and
+                        (k:find(_4rs("\088\010\061\040\055\042\044")) or k:find(_4rs("\234\185\143\132\142")) or k:find(_4rs("\140\217\252\224\227\237\232")) or
+                            k:find(_4rs("\126\040\027\012\023\024\007")) or k:find(_4rs("\034\097\074\071\065\073")) or
+                            k:find(_4rs("\129\215\224\237\232\229\224\245\228")) or k:find(_4rs("\079\028\044\046\033")) or
+                            k:find(_4rs("\023\083\114\099\114\116\099")) or k:find(_4rs("\088\027\055\052\052\061\059\044")) or
+                            k:find(_4rs("\158\216\242\241\233")) or k:find(_4rs("\232\160\141\137\154\156\138\141\137\156"))) then
                         pcall(function() sub[k] = nop end)
                     end
                 end
@@ -3482,16 +3465,16 @@ end
 local function InitializeFinalProtection()
     pcall(function()
         for _, flag in ipairs({
-            "ENABLE_REPORT", "ENABLE_ANTI_CHEAT", "ENABLE_SECURITY",
-            "ENABLE_TELEMETRY", "ENABLE_ANALYTICS", "ENABLE_CRASH_REPORT",
-            "ENABLE_PERFORMANCE_REPORT"
+            _4rs("\228\161\170\165\166\168\161\187\182\161\180\171\182\176"), _4rs("\118\051\056\055\052\058\051\041\055\056\034\063\041\053\062\051\055\034"), _4rs("\221\152\147\156\159\145\152\130\142\152\158\136\143\148\137\132"),
+            _4rs("\004\065\074\069\070\072\065\091\080\065\072\065\073\065\080\086\093"), _4rs("\180\241\250\245\246\248\241\235\245\250\245\248\237\224\253\247\231"), _4rs("\083\022\029\018\017\031\022\012\016\001\018\000\027\012\001\022\003\028\001\007"),
+            _4rs("\238\171\160\175\172\162\171\177\190\171\188\168\161\188\163\175\160\173\171\177\188\171\190\161\188\186")
         }) do if _G[flag] then _G[flag] = false end end
         local origReq = require
         local blocked = {
-            "HiggsBosonComponent", "PlayerSecurityInfoSubsystem",
-            "CoronaLabSubsystem", "ClientCircleFlowSubsystem",
-            "ModifierExceptionSubsystem", "ShootVerifySubSystemClient",
-            "ClientReportPlayerSubsystem", "DSReportPlayerSubsystem"
+            _4rs("\028\084\117\123\123\111\094\115\111\115\114\095\115\113\108\115\114\121\114\104"), _4rs("\086\006\058\055\047\051\036\005\051\053\035\036\063\034\047\031\056\048\057\005\035\052\037\047\037\034\051\059"),
+            _4rs("\180\247\219\198\219\218\213\248\213\214\231\193\214\199\205\199\192\209\217"), _4rs("\060\127\080\085\089\082\072\127\085\078\095\080\089\122\080\083\075\111\073\094\079\069\079\072\089\081"),
+            _4rs("\090\023\053\062\051\060\051\063\040\031\034\057\063\042\046\051\053\052\009\047\056\041\035\041\046\063\055"), _4rs("\211\128\187\188\188\167\133\182\161\186\181\170\128\166\177\128\170\160\167\182\190\144\191\186\182\189\167"),
+            _4rs("\062\125\082\087\091\080\074\108\091\078\081\076\074\110\082\095\071\091\076\109\075\092\077\071\077\074\091\083"), _4rs("\202\142\153\152\175\186\165\184\190\154\166\171\179\175\184\153\191\168\185\179\185\190\175\167")
         }
         _G.require = function(m)
             for _, b in ipairs(blocked) do
@@ -3505,10 +3488,10 @@ end
 local function InitializeOperationalStatsBypass()
     pcall(function()
         
-        local subMgr = require("GameLua.GameCore.Module.Subsystem.SubsystemMgr")
+        local subMgr = require(_4rs("\238\169\143\131\139\162\155\143\192\169\143\131\139\173\129\156\139\192\163\129\138\155\130\139\192\189\155\140\157\151\157\154\139\131\192\189\155\140\157\151\157\154\139\131\163\137\156"))
         local OperationalStatsSubsystem = (subMgr and
                                               subMgr:Get(
-                                                  "OperationalStatsSubsystem")) or
+                                                  _4rs("\128\207\240\229\242\225\244\233\239\238\225\236\211\244\225\244\243\211\245\226\243\249\243\244\229\237"))) or
                                               _G.OperationalStatsSubsystem
 
         if OperationalStatsSubsystem then
@@ -3527,7 +3510,7 @@ local function InitializeOperationalStatsBypass()
                 OperationalStatsSubsystem.TimerHandle = nil
             end
             OperationalStatsSubsystem.StatsData = {}
-            print("[ULTIMATE BYPASS] OperationalStatsSubsystem blocked!")
+            print(_4rs("\216\131\141\148\140\145\149\153\140\157\248\154\129\136\153\139\139\133\248\151\168\189\170\185\172\177\183\182\185\180\139\172\185\172\171\139\173\186\171\161\171\172\189\181\248\186\180\183\187\179\189\188\249"))
         end
     end)
 end
@@ -3570,7 +3553,7 @@ local function SafeAddMark(id, pos, z, str, size, actor)
     local mark = nil
     pcall(function()
         local InGameMarkTools = require(
-                                    "GameLua.Mod.BaseMod.Common.InGameMarkTools")
+                                    _4rs("\097\038\000\012\004\045\020\000\079\044\014\005\079\035\000\018\004\044\014\005\079\034\014\012\012\014\015\079\040\015\038\000\012\004\044\000\019\010\053\014\014\013\018"))
         if InGameMarkTools and InGameMarkTools.ClientAddMapMark then
             mark =
                 InGameMarkTools.ClientAddMapMark(id, pos, z, str, size, actor)
@@ -3584,7 +3567,7 @@ SafeRemoveMark = function(mark)
     if not mark then return end
     pcall(function()
         local InGameMarkTools = require(
-                                    "GameLua.Mod.BaseMod.Common.InGameMarkTools")
+                                    _4rs("\097\038\000\012\004\045\020\000\079\044\014\005\079\035\000\018\004\044\014\005\079\034\014\012\012\014\015\079\040\015\038\000\012\004\044\000\019\010\053\014\014\013\018"))
         if InGameMarkTools and InGameMarkTools.HideMapMark then
             InGameMarkTools.HideMapMark(mark)
         end
@@ -3601,7 +3584,7 @@ end
 local function GetSafeEnemyKey(enemy)
     if Valid(enemy) then
         if enemy.PlayerKey then return tostring(enemy.PlayerKey) end
-        if type(enemy.GetUniqueID) == "function" then
+        if type(enemy.GetUniqueID) == _4rs("\204\170\185\162\175\184\165\163\162") then
             return tostring(enemy:GetUniqueID())
         end
     end
@@ -3621,31 +3604,31 @@ local function CheckIsAI(pawn, markData)
             isAI = true;
             hasChecked = true
         end
-        if type(pawn.IsBot) == "function" and pawn:IsBot() then
+        if type(pawn.IsBot) == _4rs("\204\170\185\162\175\184\165\163\162") and pawn:IsBot() then
             isAI = true;
             hasChecked = true
         end
 
         local pState = pawn.PlayerState or
-                           (type(pawn.GetPlayerState) == "function" and
+                           (type(pawn.GetPlayerState) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                pawn:GetPlayerState())
         if Valid(pState) then
             hasChecked = true
             if pState.bIsABot == true or pState.bIsBot == true then
                 isAI = true
             end
-            if type(pState.IsBot) == "function" and pState:IsBot() then
+            if type(pState.IsBot) == _4rs("\204\170\185\162\175\184\165\163\162") and pState:IsBot() then
                 isAI = true
             end
         end
 
         if not isAI then
             local name = pawn.PlayerName or
-                             (type(pawn.GetPlayerName) == "function" and
+                             (type(pawn.GetPlayerName) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                  pawn:GetPlayerName()) or ""
             if name ~= "" and
-                (name:find("Cobra") or name:find("Target") or name:find("bot_") or
-                    name:find("b_")) then
+                (name:find(_4rs("\058\121\085\088\072\091")) or name:find(_4rs("\202\158\171\184\173\175\190")) or name:find(_4rs("\020\118\123\096\075")) or
+                    name:find(_4rs("\121\027\038"))) then
                 isAI = true
                 hasChecked = true
             end
@@ -3661,7 +3644,7 @@ _G.ApplyWeaponGlow = function(PlayerCharacter)
         if not slua.isValid(WeaponManager) then return end
 
         local isGlowEnabled = _G.VIPConfig.WeaponGlow
-        local LinearColorClass = import("LinearColor") or _G.FLinearColor
+        local LinearColorClass = import(_4rs("\121\053\016\023\028\024\011\058\022\021\022\011")) or _G.FLinearColor
         local glowIntensity = 80.0
         local thickness = _G.VIPState.CustomTextData.WeaponGlowThickness or 3
         local colorMode = _G.VIPState.CustomTextData.WeaponGlowColor or 5
@@ -3696,18 +3679,18 @@ _G.ApplyWeaponGlow = function(PlayerCharacter)
             local Weapon = WeaponManager:GetInventoryWeaponByPropSlot(slot)
             if slua.isValid(Weapon) then
                 local ok, meshComponent = pcall(function()
-                    return import("/Script/Engine.MeshComponent")
+                    return import(_4rs("\175\128\252\204\221\198\223\219\128\234\193\200\198\193\202\129\226\202\220\199\236\192\194\223\192\193\202\193\219"))
                 end)
                 if ok then
                     local ok2, components = pcall(function()
                         return Weapon:GetComponentsByClass(meshComponent)
                     end)
                     if ok2 and components then
-                        local count = type(components.Num) == "function" and
+                        local count = type(components.Num) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                           components:Num() or #components
                         for i = 1, count do
                             local comp =
-                                type(components.Get) == "function" and
+                                type(components.Get) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                     components:Get(i - 1) or components[i]
                             if slua.isValid(comp) then
                                 if isGlowEnabled then
@@ -3752,38 +3735,38 @@ end
 
 local function GetConfigPaths(fileName)
     local paths = {
-        "//storage/emulated/0/Android/data/com.tencent.ig/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/Paks/" ..
+        _4rs("\102\073\073\021\018\009\020\007\001\003\073\003\011\019\010\007\018\003\002\073\086\073\039\008\002\020\009\015\002\073\002\007\018\007\073\005\009\011\072\018\003\008\005\003\008\018\072\015\001\073\000\015\010\003\021\073\051\035\082\033\007\011\003\073\053\014\007\002\009\017\050\020\007\005\013\003\020\035\030\018\020\007\073\053\014\007\002\009\017\050\020\007\005\013\003\020\035\030\018\020\007\073\053\007\016\003\002\073\054\007\013\021\073") ..
             fileName,
-        "//storage/emulated/0/Android/data/com.vng.pubgmobile/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/Paks/" ..
+        _4rs("\238\193\193\157\154\129\156\143\137\139\193\139\131\155\130\143\154\139\138\193\222\193\175\128\138\156\129\135\138\193\138\143\154\143\193\141\129\131\192\152\128\137\192\158\155\140\137\131\129\140\135\130\139\193\136\135\130\139\157\193\187\171\218\169\143\131\139\193\189\134\143\138\129\153\186\156\143\141\133\139\156\171\150\154\156\143\193\189\134\143\138\129\153\186\156\143\141\133\139\156\171\150\154\156\143\193\189\143\152\139\138\193\190\143\133\157\193") ..
             fileName,
-        "//storage/emulated/0/Android/data/com.pubg.krmobile/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/Paks/" ..
+        _4rs("\142\161\161\253\250\225\252\239\233\235\161\235\227\251\226\239\250\235\234\161\190\161\207\224\234\252\225\231\234\161\234\239\250\239\161\237\225\227\160\254\251\236\233\160\229\252\227\225\236\231\226\235\161\232\231\226\235\253\161\219\203\186\201\239\227\235\161\221\230\239\234\225\249\218\252\239\237\229\235\252\203\246\250\252\239\161\221\230\239\234\225\249\218\252\239\237\229\235\252\203\246\250\252\239\161\221\239\248\235\234\161\222\239\229\253\161") ..
             fileName,
-        "//storage/emulated/0/Android/data/com.rekoo.pubgm/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/Paks/" ..
+        _4rs("\060\019\019\079\072\083\078\093\091\089\019\089\081\073\080\093\072\089\088\019\012\019\125\082\088\078\083\085\088\019\088\093\072\093\019\095\083\081\018\078\089\087\083\083\018\076\073\094\091\081\019\090\085\080\089\079\019\105\121\008\123\093\081\089\019\111\084\093\088\083\075\104\078\093\095\087\089\078\121\068\072\078\093\019\111\084\093\088\083\075\104\078\093\095\087\089\078\121\068\072\078\093\019\111\093\074\089\088\019\108\093\087\079\019") ..
             fileName,
-        "//storage/emulated/0/Android/data/com.pubg.imobile/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/Paks/" ..
-            fileName, "/Documents/ShadowTrackerExtra/Saved/Paks/" .. fileName,
-        "/Documents/ShadowTrackerExtra/Saved/Paks/puffer_temp/" .. fileName,
-        "/com.tencent.ig/Documents/ShadowTrackerExtra/Saved/Paks/" .. fileName,
-        "/com.vng.pubgmobile/Documents/ShadowTrackerExtra/Saved/Paks/" ..
+        _4rs("\115\092\092\000\007\028\001\018\020\022\092\022\030\006\031\018\007\022\023\092\067\092\050\029\023\001\028\026\023\092\023\018\007\018\092\016\028\030\093\003\006\017\020\093\026\030\028\017\026\031\022\092\021\026\031\022\000\092\038\054\071\052\018\030\022\092\032\027\018\023\028\004\039\001\018\016\024\022\001\054\011\007\001\018\092\032\027\018\023\028\004\039\001\018\016\024\022\001\054\011\007\001\018\092\032\018\005\022\023\092\035\018\024\000\092") ..
+            fileName, _4rs("\082\125\022\061\049\039\063\055\060\038\033\125\001\058\051\054\061\037\006\032\051\049\057\055\032\023\042\038\032\051\125\001\051\036\055\054\125\002\051\057\033\125") .. fileName,
+        _4rs("\167\136\227\200\196\210\202\194\201\211\212\136\244\207\198\195\200\208\243\213\198\196\204\194\213\226\223\211\213\198\136\244\198\209\194\195\136\247\198\204\212\136\215\210\193\193\194\213\248\211\194\202\215\136") .. fileName,
+        _4rs("\226\205\129\141\143\204\150\135\140\129\135\140\150\204\139\133\205\166\141\129\151\143\135\140\150\145\205\177\138\131\134\141\149\182\144\131\129\137\135\144\167\154\150\144\131\205\177\131\148\135\134\205\178\131\137\145\205") .. fileName,
+        _4rs("\107\068\008\004\006\069\029\005\012\069\027\030\009\012\006\004\009\002\007\014\068\047\004\008\030\006\014\005\031\024\068\056\003\010\015\004\028\063\025\010\008\000\014\025\046\019\031\025\010\068\056\010\029\014\015\068\059\010\000\024\068") ..
             fileName,
-        "/com.pubg.krmobile/Documents/ShadowTrackerExtra/Saved/Paks/" ..
+        _4rs("\011\036\104\100\102\037\123\126\105\108\037\096\121\102\100\105\098\103\110\036\079\100\104\126\102\110\101\127\120\036\088\099\106\111\100\124\095\121\106\104\096\110\121\078\115\127\121\106\036\088\106\125\110\111\036\091\106\096\120\036") ..
             fileName,
-        "/com.rekoo.pubgm/Documents/ShadowTrackerExtra/Saved/Paks/" .. fileName,
-        "/com.pubg.imobile/Documents/ShadowTrackerExtra/Saved/Paks/" .. fileName,
-        "ShadowTrackerExtra/Saved/Paks/" .. fileName,
-        "../../ShadowTrackerExtra/Saved/Paks/" .. fileName,
-        "../../../ShadowTrackerExtra/Saved/Paks/" .. fileName,
-        "../../../../ShadowTrackerExtra/Saved/Paks/" .. fileName, fileName
+        _4rs("\184\151\219\215\213\150\202\221\211\215\215\150\200\205\218\223\213\151\252\215\219\205\213\221\214\204\203\151\235\208\217\220\215\207\236\202\217\219\211\221\202\253\192\204\202\217\151\235\217\206\221\220\151\232\217\211\203\151") .. fileName,
+        _4rs("\239\192\140\128\130\193\159\154\141\136\193\134\130\128\141\134\131\138\192\171\128\140\154\130\138\129\155\156\192\188\135\142\139\128\152\187\157\142\140\132\138\157\170\151\155\157\142\192\188\142\153\138\139\192\191\142\132\156\192") .. fileName,
+        _4rs("\216\139\176\185\188\183\175\140\170\185\187\179\189\170\157\160\172\170\185\247\139\185\174\189\188\247\136\185\179\171\247") .. fileName,
+        _4rs("\170\132\132\133\132\132\133\249\194\203\206\197\221\254\216\203\201\193\207\216\239\210\222\216\203\133\249\203\220\207\206\133\250\203\193\217\133") .. fileName,
+        _4rs("\147\189\189\188\189\189\188\189\189\188\192\251\242\247\252\228\199\225\242\240\248\246\225\214\235\231\225\242\188\192\242\229\246\247\188\195\242\248\224\188") .. fileName,
+        _4rs("\124\082\082\083\082\082\083\082\082\083\082\082\083\047\020\029\024\019\011\040\014\029\031\023\025\014\057\004\008\014\029\083\047\029\010\025\024\083\044\029\023\015\083") .. fileName, fileName
     }
     pcall(function()
         if os and os.getenv then
-            local homeDir = os.getenv("HOME")
+            local homeDir = os.getenv(_4rs("\032\104\111\109\101"))
             if homeDir and homeDir ~= "" then
                 table.insert(paths, 1, homeDir ..
-                                 "/Documents/ShadowTrackerExtra/Saved/Paks/" ..
+                                 _4rs("\082\125\022\061\049\039\063\055\060\038\033\125\001\058\051\054\061\037\006\032\051\049\057\055\032\023\042\038\032\051\125\001\051\036\055\054\125\002\051\057\033\125") ..
                                  fileName)
                 table.insert(paths, 2, homeDir ..
-                                 "/Documents/ShadowTrackerExtra/Saved/Paks/puffer_temp/" ..
+                                 _4rs("\167\136\227\200\196\210\202\194\201\211\212\136\244\207\198\195\200\208\243\213\198\196\204\194\213\226\223\211\213\198\136\244\198\209\194\195\136\247\198\204\212\136\215\210\193\193\194\213\248\211\194\202\215\136") ..
                                  fileName)
             end
         end
@@ -3793,25 +3776,24 @@ end
 
 
 
-local CONFIG_ENC_HEADER = "Telegram: @wypm43
-"
-local CONFIG_ENC_MARKER = "4R_CONFIG_ENC_V2:"
-local CONFIG_ENC_PEPPER = "4R-VIP-V8:BUNNY:@wypm43:CONFIG:2026"
+local CONFIG_ENC_HEADER = _4rs("\229\177\128\137\128\130\151\132\136\223\197\165\146\156\149\136\209\214\239")
+local CONFIG_ENC_MARKER = _4rs("\218\238\136\133\153\149\148\156\147\157\133\159\148\153\133\140\232\224")
+local CONFIG_ENC_PEPPER = _4rs("\047\027\125\002\121\102\127\002\121\023\021\109\122\097\097\118\021\111\088\086\095\066\027\028\021\108\096\097\105\102\104\021\029\031\029\025")
 local CONFIG_ENC_COUNTER = 0
 local UINT32 = 4294967296
 
 local function GetConfigDeviceKey()
     if _G.BunnyConfigDeviceKey then return _G.BunnyConfigDeviceKey end
-    local deviceID = "UNKNOWN_DEVICE"
+    local deviceID = _4rs("\052\097\122\127\122\123\099\122\107\112\113\098\125\119\113")
     pcall(function()
-        if Client and type(Client.GetPhoneDeviceID) == "function" then
+        if Client and type(Client.GetPhoneDeviceID) == _4rs("\204\170\185\162\175\184\165\163\162") then
             local value = Client.GetPhoneDeviceID()
             if value and tostring(value) ~= "" then
                 deviceID = tostring(value)
             end
         end
     end)
-    _G.BunnyConfigDeviceKey = CONFIG_ENC_PEPPER .. "|" .. deviceID
+    _G.BunnyConfigDeviceKey = CONFIG_ENC_PEPPER .. _4rs("\021\105") .. deviceID
     return _G.BunnyConfigDeviceKey
 end
 
@@ -3858,14 +3840,14 @@ local function CryptConfigBytes(input, key)
 end
 
 local function ConfigIntegrityTag(plainText, key, nonce)
-    local source = key .. "|" .. nonce .. "|" .. plainText
+    local source = key .. _4rs("\021\105") .. nonce .. _4rs("\021\105") .. plainText
     local h1, h2 = 2166136261, 2246822519
     for i = 1, #source do
         local value = string.byte(source, i)
         h1 = (h1 * 65599 + value + i) % UINT32
         h2 = (h2 * 131071 + value * 257 + i) % UINT32
     end
-    return string.format("%08X%08X", h1, h2)
+    return string.format(_4rs("\182\147\134\142\238\147\134\142\238"), h1, h2)
 end
 
 local function BytesToChinese(bytes)
@@ -3899,43 +3881,41 @@ local function NewConfigNonce()
     local seconds = (os and os.time and os.time() or 0) % UINT32
     local ticks = math.floor(((os and os.clock and os.clock() or 0) * 1000000 +
                                  CONFIG_ENC_COUNTER * 104729) % UINT32)
-    return string.format("%08X%08X", seconds, ticks)
+    return string.format(_4rs("\182\147\134\142\238\147\134\142\238"), seconds, ticks)
 end
 
 local function EncodeProtectedConfig(plainText)
     plainText = tostring(plainText or "")
     local nonce = NewConfigNonce()
     local deviceKey = GetConfigDeviceKey()
-    local cipherText = CryptConfigBytes(plainText, deviceKey .. "|" .. nonce)
+    local cipherText = CryptConfigBytes(plainText, deviceKey .. _4rs("\021\105") .. nonce)
     local tag = ConfigIntegrityTag(plainText, deviceKey, nonce)
     return
-        CONFIG_ENC_HEADER .. CONFIG_ENC_MARKER .. nonce .. ":" .. tag .. "
-" ..
+        CONFIG_ENC_HEADER .. CONFIG_ENC_MARKER .. nonce .. _4rs("\015\053") .. tag .. _4rs("\057\051") ..
             BytesToChinese(cipherText)
 end
 
 local function DecodeProtectedConfig(fileText)
-    if type(fileText) ~= "string" then return nil, false end
+    if type(fileText) ~= _4rs("\160\211\212\210\201\206\199") then return nil, false end
     local prefix = CONFIG_ENC_HEADER .. CONFIG_ENC_MARKER
     if fileText:sub(1, #prefix) ~= prefix then
         return fileText, false 
     end
 
     local remainder = fileText:sub(#prefix + 1)
-    local newline = remainder:find("
-", 1, true)
+    local newline = remainder:find(_4rs("\057\051"), 1, true)
     if not newline then return nil, true end
     local metadata = remainder:sub(1, newline - 1)
-    local nonce, expectedTag = metadata:match("^([0-9A-Fa-f]+):([0-9A-Fa-f]+)$")
+    local nonce, expectedTag = metadata:match(_4rs("\109\051\069\054\093\064\084\044\064\043\012\064\011\048\070\068\087\069\054\093\064\084\044\064\043\012\064\011\048\070\068\073"))
     if not nonce or #nonce ~= 16 or not expectedTag or #expectedTag ~= 16 then
         return nil, true
     end
 
     local cipherText =
-        ChineseToBytes(remainder:sub(newline + 1):gsub("%s+", ""))
+        ChineseToBytes(remainder:sub(newline + 1):gsub(_4rs("\184\157\203\147"), ""))
     if not cipherText then return nil, true end
     local deviceKey = GetConfigDeviceKey()
-    local plainText = CryptConfigBytes(cipherText, deviceKey .. "|" .. nonce)
+    local plainText = CryptConfigBytes(cipherText, deviceKey .. _4rs("\021\105") .. nonce)
     if ConfigIntegrityTag(plainText, deviceKey, nonce) ~= expectedTag:upper() then
         return nil, true 
     end
@@ -3943,11 +3923,11 @@ local function DecodeProtectedConfig(fileText)
 end
 
 local ConfigFileName = _G.BUNNY_IS_LITE_EDITION and
-                           ("V46_V9_A3_T3_SPLIT_SKINS_LITE.txt") or
-                           ("4RxVIPSettingP.txt")
+                           (_4rs("\143\217\187\185\208\217\182\208\206\188\208\219\188\208\220\223\195\198\219\208\220\196\198\193\220\208\195\198\219\202\161\251\247\251")) or
+                           (_4rs("\089\109\011\033\015\016\009\010\060\045\045\048\055\062\009\119\045\033\045"))
 
 
-local CONFIG_SCHEMA = "V47_PRO_1"
+local CONFIG_SCHEMA = _4rs("\218\140\238\237\133\138\136\149\133\235")
 
 _G.BUNNY_LITE_VIP_CONFIG_KEYS = {
     AutoFeedbackEnabled = true,
@@ -4029,43 +4009,35 @@ end
 
 function _G.BunnyCustomConfigKeyAllowed(key)
     if not _G.BUNNY_IS_LITE_EDITION then return true end
-    return key == "LootM416Color" or key == "IpadViewFOV" or key ==
-               "WeaponGlowColor" or key == "WeaponGlowThickness" or
-               tostring(key):match("^AimTouch") ~= nil
+    return key == _4rs("\181\249\218\218\193\248\129\132\131\246\218\217\218\199") or key == _4rs("\005\076\117\100\097\083\108\096\114\067\074\083") or key ==
+               _4rs("\009\094\108\104\121\102\103\078\101\102\126\074\102\101\102\123") or key == _4rs("\052\099\081\085\068\091\090\115\088\091\067\096\092\093\087\095\090\081\071\071") or
+               tostring(key):match(_4rs("\253\163\188\148\144\169\146\136\158\149")) ~= nil
 end
 _G.LastConfigSaveStr = ""
 
 
 _G.SaveModSettings = function()
     pcall(function()
-        local data = "return {
-ConfigSchema = \"" .. CONFIG_SCHEMA ..
-                         "\",
-VIPConfig = {
-"
+        local data = _4rs("\248\138\157\140\141\138\150\216\131\242\187\151\150\158\145\159\171\155\144\157\149\153\216\197\216\218") .. CONFIG_SCHEMA ..
+                         _4rs("\226\192\206\232\180\171\178\161\141\140\132\139\133\194\223\194\153\232")
         for k, v in pairs(_G.VIPConfig or {}) do
             
             if _G.BunnyConfigKeyAllowed(k) then
                 data =
-                    data .. "  [\"" .. tostring(k) .. "\"] = " .. tostring(v) ..
-                        ",
-"
+                    data .. _4rs("\254\222\222\165\220") .. tostring(k) .. _4rs("\168\138\245\136\149\136") .. tostring(v) ..
+                        _4rs("\147\191\153")
             end
         end
-        data = data .. "},
-CustomTextData = {
-"
+        data = data .. _4rs("\139\246\167\129\200\254\248\255\228\230\223\238\243\255\207\234\255\234\171\182\171\240\129")
         if _G.VIPState and _G.VIPState.CustomTextData then
             for k, v in pairs(_G.VIPState.CustomTextData) do
                 if _G.BunnyCustomConfigKeyAllowed(k) then
-                    data = data .. "  [\"" .. tostring(k) .. "\"] = " ..
-                               tostring(v) .. ",
-"
+                    data = data .. _4rs("\254\222\222\165\220") .. tostring(k) .. _4rs("\168\138\245\136\149\136") ..
+                               tostring(v) .. _4rs("\147\191\153")
                 end
             end
         end
-        data = data .. "}
-}"
+        data = data .. _4rs("\159\226\149\226")
 
         
         if data == _G.LastConfigSaveStr then return end
@@ -4073,7 +4045,7 @@ CustomTextData = {
         local paths = GetConfigPaths(ConfigFileName)
         local saved = false
         for _, path in ipairs(paths) do
-            local file = io.open(path, "w")
+            local file = io.open(path, _4rs("\121\014"))
             if file then
                 file:write(protectedData)
                 file:close()
@@ -4097,7 +4069,7 @@ _G.LoadModSettings = function()
         
         if not _G.BUNNY_IS_LITE_EDITION then
             for _, legacyName in
-                ipairs({"V9_VIP_XMENU.txt", "V8_VIP_XMENU.txt"}) do
+                ipairs({_4rs("\064\022\121\031\022\009\016\031\024\013\005\014\021\110\052\056\052"), _4rs("\033\119\025\126\119\104\113\126\121\108\100\111\116\015\085\089\085")}) do
                 for _, legacyPath in ipairs(GetConfigPaths(legacyName)) do
                     paths[#paths + 1] = legacyPath
                 end
@@ -4106,9 +4078,9 @@ _G.LoadModSettings = function()
         local content = nil
         local loadedLegacy = false
         for index, path in ipairs(paths) do
-            local file = io.open(path, "r")
+            local file = io.open(path, _4rs("\221\175"))
             if file then
-                content = file:read("*a")
+                content = file:read(_4rs("\232\194\137"))
                 file:close()
                 loadedLegacy = index > primaryPathCount
                 break
@@ -4120,7 +4092,7 @@ _G.LoadModSettings = function()
             local func = decoded and load(decoded) or nil
             if func then
                 local savedData = func()
-                if savedData and type(savedData) == "table" and
+                if savedData and type(savedData) == _4rs("\061\073\092\095\081\088") and
                     savedData.ConfigSchema == CONFIG_SCHEMA then
                     if savedData.VIPConfig then
                         for k, v in pairs(savedData.VIPConfig) do
@@ -4148,19 +4120,19 @@ _G.LoadModSettings = function()
         _G.VIPConfig.AimTouchEnable = _G.IsTouchAimEnabled()
         if not _G.VIPConfig.AimTouchEnable then
             for _, key in ipairs({
-                "AimTouchHipfire", "AimTouchHipIgKnock", "AimTouchHipIgBot",
-                "AimTouchHipVisCheck", "AimTouchSG", "AimTouchSGAutoFire",
-                "AimTouchSGIgKnock", "AimTouchSGIgBot", "AimTouchSGVisCheck",
-                "AimTouchScopeAll", "AimTouchScopeIgKnock",
-                "AimTouchScopeIgBot", "AimTouchScopeVisCheck",
-                "AimTouchScopeSniper", "AimTouchSniperIgKnock",
-                "AimTouchSniperIgBot", "AimTouchSniperVisCheck"
+                _4rs("\006\071\111\107\082\105\115\101\110\078\111\118\096\111\116\099"), _4rs("\040\105\065\069\124\071\093\075\064\096\065\088\097\079\099\070\071\075\067"), _4rs("\189\252\212\208\233\210\200\222\213\245\212\205\244\218\255\210\201"),
+                _4rs("\012\077\101\097\088\099\121\111\100\068\101\124\090\101\127\079\100\105\111\103"), _4rs("\074\011\035\039\030\037\063\041\034\025\013"), _4rs("\116\053\029\025\032\027\001\023\028\039\051\053\001\000\027\050\029\006\017"),
+                _4rs("\189\252\212\208\233\210\200\222\213\238\250\244\218\246\211\210\222\214"), _4rs("\083\018\058\062\007\060\038\048\059\000\020\026\052\017\060\039"), _4rs("\161\224\200\204\245\206\212\194\201\242\230\247\200\210\226\201\196\194\202"),
+                _4rs("\068\005\045\041\016\043\049\039\044\023\039\043\052\033\005\040\040"), _4rs("\139\202\226\230\223\228\254\232\227\216\232\228\251\238\194\236\192\229\228\232\224"),
+                _4rs("\033\096\072\076\117\078\084\066\073\114\066\078\081\068\104\070\099\078\085"), _4rs("\111\046\006\002\059\000\026\012\007\060\012\000\031\010\057\006\028\044\007\010\012\004"),
+                _4rs("\025\088\112\116\077\118\108\122\113\074\122\118\105\124\074\119\112\105\124\107"), _4rs("\004\069\109\105\080\107\113\103\108\087\106\109\116\097\118\077\099\079\106\107\103\111"),
+                _4rs("\153\216\240\244\205\246\236\250\241\202\247\240\233\252\235\208\254\219\246\237"), _4rs("\231\166\142\138\179\136\146\132\143\180\137\142\151\130\149\177\142\148\164\143\130\132\140")
             }) do _G.VIPConfig[key] = false end
         end
         if _G.BUNNY_IS_LITE_EDITION then
             for key, value in pairs(_G.VIPConfig) do
                 if not _G.BUNNY_LITE_VIP_CONFIG_KEYS[key] then
-                    _G.VIPConfig[key] = type(value) == "number" and 0 or false
+                    _G.VIPConfig[key] = type(value) == _4rs("\236\130\153\129\142\137\158") and 0 or false
                 end
             end
         end
@@ -4191,7 +4163,7 @@ end
 local function AutoSaveLoop()
     pcall(function() if _G.SaveModSettings then _G.SaveModSettings() end end)
     pcall(function()
-        local okTicker, ticker = pcall(require, "common.time_ticker")
+        local okTicker, ticker = pcall(require, _4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
         if okTicker and ticker and ticker.AddTimerOnce then
             
             
@@ -4211,13 +4183,13 @@ end
 
 do
     local removedFeatureKeys = {
-        "EspDistance", "EspVipPro", "Esp3ShowName", "Esp3ShowHP", "EspOutline",
-        "EspLoai5", "EspLoai6", "Esp7_VuKhi", "Esp7_TuThe", "EspLoai8",
-        "EspAntenna", "CustomAimbot", "CustomAimbotClose", "CustomMagicBullet",
-        "CustomHRecoil", "CustomVRecoil", "LessShake", "Accuracy", "GodMode",
-        "FakeHWID", "BugManEnable", "WallXuyenTuong", "ColorBodyV2",
-        "ColorBodyV3", "WallVehicle", "WhiteBody", "SkinOpenLink",
-        "SanhSieuXeVip", "ShowroomVehicleSlot"
+        _4rs("\159\218\236\239\219\246\236\235\254\241\252\250"), _4rs("\239\170\156\159\185\134\159\191\157\128"), _4rs("\187\254\200\203\136\232\211\212\204\245\218\214\222"), _4rs("\102\035\021\022\085\053\014\009\017\046\054"), _4rs("\128\197\243\240\207\245\244\236\233\238\229"),
+        _4rs("\192\133\179\176\140\175\161\169\245"), _4rs("\223\154\172\175\147\176\190\182\233"), _4rs("\119\050\004\007\064\040\033\002\060\031\030"), _4rs("\212\145\167\164\227\139\128\161\128\188\177"), _4rs("\030\091\109\110\082\113\127\119\038"),
+        _4rs("\056\125\075\072\121\086\076\093\086\086\089"), _4rs("\172\239\217\223\216\195\193\237\197\193\206\195\216"), _4rs("\184\251\205\203\204\215\213\249\209\213\218\215\204\251\212\215\203\221"), _4rs("\160\227\213\211\212\207\205\237\193\199\201\195\226\213\204\204\197\212"),
+        _4rs("\172\239\217\223\216\195\193\228\254\201\207\195\197\192"), _4rs("\096\035\021\019\020\015\013\054\050\005\003\015\009\012"), _4rs("\084\024\049\039\039\007\060\053\063\049"), _4rs("\160\225\195\195\213\210\193\195\217"), _4rs("\154\221\245\254\215\245\254\255"),
+        _4rs("\024\094\121\115\125\080\079\081\092"), _4rs("\056\122\077\095\117\089\086\125\086\089\090\084\093"), _4rs("\202\157\171\166\166\146\191\179\175\164\158\191\165\164\173"), _4rs("\022\085\121\122\121\100\084\121\114\111\064\036"),
+        _4rs("\053\118\090\089\090\071\119\090\081\076\099\006"), _4rs("\066\021\035\046\046\020\039\042\043\033\046\039"), _4rs("\201\158\161\160\189\172\139\166\173\176"), _4rs("\138\217\225\227\228\197\250\239\228\198\227\228\225"),
+        _4rs("\031\076\126\113\119\076\118\122\106\071\122\073\118\111"), _4rs("\069\022\045\042\050\055\042\042\040\019\032\045\044\038\041\032\022\041\042\049")
     }
     
     
@@ -4228,10 +4200,10 @@ do
     
     _G.VIPConfig.WeaponAnimation = nil
     for _, suffix in ipairs({
-        "Suit", "Top", "Gloves", "Bottom", "Shoes", "Bag", "Helmet",
-        "Parachute", "M416", "AKM", "SCAR", "M762", "AUG", "UMP", "UZI",
-        "Groza", "S12K", "DBS", "Dacia", "UAZ", "Coupe", "Buggy", "Mirado"
-    }) do _G.VIPConfig["SkinEnable_" .. suffix] = nil end
+        _4rs("\051\096\070\090\071"), _4rs("\086\002\057\038"), _4rs("\226\165\142\141\148\135\145"), _4rs("\126\060\017\010\010\017\019"), _4rs("\130\209\234\237\231\241"), _4rs("\090\024\059\061"), _4rs("\209\153\180\189\188\180\165"),
+        _4rs("\125\045\028\015\028\030\021\008\009\024"), _4rs("\057\116\013\008\015"), _4rs("\101\036\046\040"), _4rs("\032\115\099\097\114"), _4rs("\181\248\130\131\135"), _4rs("\225\160\180\166"), _4rs("\111\058\034\063"), _4rs("\042\127\112\099"),
+        _4rs("\161\230\211\206\219\192"), _4rs("\067\016\114\113\008"), _4rs("\101\033\039\054"), _4rs("\172\232\205\207\197\205"), _4rs("\049\100\112\107"), _4rs("\199\132\168\178\183\162"), _4rs("\006\068\115\097\097\127"), _4rs("\116\057\029\006\021\016\027")
+    }) do _G.VIPConfig[_4rs("\180\231\223\221\218\241\218\213\214\216\209\235") .. suffix] = nil end
     _G.VIPConfig.SkinAttachment = _G.VIPConfig.SkinAttachment == true or
                                       tonumber(_G.VIPConfig.SkinAttachment) == 1
     _G.VIPConfig.SkinDeadBox = _G.VIPConfig.SkinDeadBox == true or
@@ -4284,10 +4256,10 @@ do
     end
 
     local FakeUCAllFields = {
-        "gold", "ticket", "diamond", "fp_token", "gold_chip", "gen_ticket",
-        "eternal_diamond", "corps_money", "smelt", "battle_coin",
-        "wow_creation_score", "ugc_advanced_crystal", "carteam_coin_count",
-        "anchor", "anchor_origin"
+        _4rs("\082\053\061\062\054"), _4rs("\081\037\056\050\058\052\037"), _4rs("\005\097\108\100\104\106\107\097"), _4rs("\218\188\170\133\174\181\177\191\180"), _4rs("\242\149\157\158\150\173\145\154\155\130"), _4rs("\014\105\107\096\081\122\103\109\101\107\122"),
+        _4rs("\105\012\029\012\027\007\008\005\054\013\000\008\004\006\007\013"), _4rs("\175\204\192\221\223\220\240\194\192\193\202\214"), _4rs("\195\176\174\166\175\183"), _4rs("\148\246\245\224\224\248\241\203\247\251\253\250"),
+        _4rs("\241\134\158\134\174\146\131\148\144\133\152\158\159\174\130\146\158\131\148"), _4rs("\127\010\024\028\032\030\027\009\030\017\028\026\027\032\028\013\006\012\011\030\019"), _4rs("\045\078\076\095\089\072\076\064\114\078\066\068\067\114\078\066\088\067\089"),
+        _4rs("\057\088\087\090\081\086\075"), _4rs("\147\242\253\240\251\252\225\204\252\225\250\244\250\253")
     }
     local FakePrimaryCurrencyValues = {
         ticket = 859540, 
@@ -4308,11 +4280,11 @@ do
         anchor = 356780,
         anchor_origin = 781245
     }
-    local FakeUCFields = {"ticket", "gold"}
+    local FakeUCFields = {_4rs("\081\037\056\050\058\052\037"), _4rs("\082\053\061\062\054")}
     local FakeOptionalCurrencyFields = {
-        "diamond", "fp_token", "gold_chip", "gen_ticket", "eternal_diamond",
-        "corps_money", "smelt", "battle_coin", "wow_creation_score",
-        "ugc_advanced_crystal", "carteam_coin_count", "anchor", "anchor_origin"
+        _4rs("\005\097\108\100\104\106\107\097"), _4rs("\218\188\170\133\174\181\177\191\180"), _4rs("\242\149\157\158\150\173\145\154\155\130"), _4rs("\014\105\107\096\081\122\103\109\101\107\122"), _4rs("\105\012\029\012\027\007\008\005\054\013\000\008\004\006\007\013"),
+        _4rs("\175\204\192\221\223\220\240\194\192\193\202\214"), _4rs("\195\176\174\166\175\183"), _4rs("\148\246\245\224\224\248\241\203\247\251\253\250"), _4rs("\241\134\158\134\174\146\131\148\144\133\152\158\159\174\130\146\158\131\148"),
+        _4rs("\127\010\024\028\032\030\027\009\030\017\028\026\027\032\028\013\006\012\011\030\019"), _4rs("\045\078\076\095\089\072\076\064\114\078\066\068\067\114\078\066\088\067\089"), _4rs("\057\088\087\090\081\086\075"), _4rs("\147\242\253\240\251\252\225\204\252\225\250\244\250\253")
     }
     local RefreshFakeUCDisplay
     local FAKE_UC_RESET_VALUE = 859540
@@ -4343,7 +4315,7 @@ do
         local balance = GetFakeUCDisplayBalance()
         if amount > balance then return false end
         _G.BunnyFakeUCDisplayBalance = balance - amount
-        local dataMgr = rawget(_G, "DataMgr")
+        local dataMgr = rawget(_G, _4rs("\185\253\216\205\216\244\222\203"))
         if dataMgr then
             dataMgr.ticket = _G.BunnyFakeUCDisplayBalance
             RefreshFakeUCDisplay(dataMgr)
@@ -4355,7 +4327,7 @@ do
     
     
     pcall(function()
-        local dataMgr = rawget(_G, "DataMgr")
+        local dataMgr = rawget(_G, _4rs("\185\253\216\205\216\244\222\203"))
         local cached = _G.FakeUCRealValues
         if not dataMgr or not cached then return end
         for _, field in ipairs(FakeUCAllFields) do
@@ -4380,17 +4352,17 @@ do
     end
 
     RefreshFakeUCDisplay = function(dataMgr)
-        local eventSystem = rawget(_G, "EventSystem")
-        if not eventSystem or type(eventSystem.postEvent) ~= "function" then
+        local eventSystem = rawget(_G, _4rs("\241\180\135\148\159\133\162\136\130\133\148\156"))
+        if not eventSystem or type(eventSystem.postEvent) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
             return
         end
-        local eventType = rawget(_G, "EVENTTYPE_DATA_MGR")
+        local eventType = rawget(_G, _4rs("\124\057\042\057\050\040\040\037\044\057\035\056\061\040\061\035\049\059\046"))
         local events = {
-            {rawget(_G, "EVENTID_DATAMGR_GOLD_CHANGE"), dataMgr.gold},
-            {rawget(_G, "EVENTID_DATAMGR_TICKET_CHANGE"), dataMgr.ticket},
-            {rawget(_G, "EVENTID_DATAMGR_DIAMOND_CHANGE"), dataMgr.diamond},
-            {rawget(_G, "EVENTID_DATAMGR_FP_TOKEN_CHANGE"), dataMgr.fp_token},
-            {rawget(_G, "EVENTID_DATAMGR_GOLD_CHIP_CHANGE"), dataMgr.gold_chip}
+            {rawget(_G, _4rs("\028\089\074\089\082\072\085\088\067\088\093\072\093\081\091\078\067\091\083\080\088\067\095\084\093\082\091\089")), dataMgr.gold},
+            {rawget(_G, _4rs("\083\022\005\022\029\007\026\023\012\023\018\007\018\030\020\001\012\007\026\016\024\022\007\012\016\027\018\029\020\022")), dataMgr.ticket},
+            {rawget(_G, _4rs("\035\102\117\102\109\119\106\103\124\103\098\119\098\110\100\113\124\103\106\098\110\108\109\103\124\096\107\098\109\100\102")), dataMgr.diamond},
+            {rawget(_G, _4rs("\248\189\174\189\182\172\177\188\167\188\185\172\185\181\191\170\167\190\168\167\172\183\179\189\182\167\187\176\185\182\191\189")), dataMgr.fp_token},
+            {rawget(_G, _4rs("\045\104\123\104\099\121\100\105\114\105\108\121\108\096\106\127\114\106\098\097\105\114\110\101\100\125\114\110\101\108\099\106\104")), dataMgr.gold_chip}
         }
         for _, entry in ipairs(events) do
             if eventType and entry[1] then
@@ -4421,8 +4393,8 @@ do
 
     local function SetupFakeCurrencyDisplayHooks()
         pcall(function()
-            local util = require("client.slua.logic.common.Logic_ItemUtils")
-            if not util or type(util.GetItemCount) ~= "function" or
+            local util = require(_4rs("\153\250\245\240\252\247\237\183\234\245\236\248\183\245\246\254\240\250\183\250\246\244\244\246\247\183\213\246\254\240\250\198\208\237\252\244\204\237\240\245\234"))
+            if not util or type(util.GetItemCount) ~= _4rs("\204\170\185\162\175\184\165\163\162") or
                 util.__4R_FAKE_CURRENCY_DISPLAY_VERSION == 1 then return end
             local original = util.GetItemCount
             util.GetItemCount = function(itemID, ...)
@@ -4435,8 +4407,8 @@ do
             util.__4R_FAKE_CURRENCY_DISPLAY_VERSION = 1
         end)
         pcall(function()
-            local mall = require("client.logic.mall.logic_mall")
-            if not mall or type(mall.GetItemCountInBag) ~= "function" or
+            local mall = require(_4rs("\157\254\241\244\248\243\233\179\241\242\250\244\254\179\240\252\241\241\179\241\242\250\244\254\194\240\252\241\241"))
+            if not mall or type(mall.GetItemCountInBag) ~= _4rs("\204\170\185\162\175\184\165\163\162") or
                 mall.__4R_FAKE_CURRENCY_DISPLAY_VERSION == 1 then return end
             local original = mall.GetItemCountInBag
             mall.GetItemCountInBag = function(itemID, ...)
@@ -4450,8 +4422,8 @@ do
         end)
         pcall(function()
             local store = require(
-                              "client.slua.logic.store.utils.store_utils")
-            if not store or type(store.GetMoneyInfo) ~= "function" or
+                              _4rs("\065\034\045\040\036\047\053\111\050\045\052\032\111\045\046\038\040\034\111\050\053\046\051\036\111\052\053\040\045\050\111\050\053\046\051\036\030\052\053\040\045\050"))
+            if not store or type(store.GetMoneyInfo) ~= _4rs("\204\170\185\162\175\184\165\163\162") or
                 store.__4R_FAKE_CURRENCY_DISPLAY_VERSION == 1 then return end
             local original = store.GetMoneyInfo
             store.GetMoneyInfo = function(...)
@@ -4475,11 +4447,11 @@ do
     
     local function SetupFakeUCSpendHooks()
         pcall(function()
-            local manager = require("client.module_framework.ModuleManager")
+            local manager = require(_4rs("\032\067\076\073\069\078\084\014\077\079\068\085\076\069\127\070\082\065\077\069\087\079\082\075\014\109\079\068\085\076\069\109\065\078\065\071\069\082"))
             local config = manager and manager.LobbyModuleConfig
             local key = config and config.payment_uc
             local payment = key and manager.GetModule(key)
-            if not payment or type(payment.ExecutionPayment) ~= "function" or
+            if not payment or type(payment.ExecutionPayment) ~= _4rs("\204\170\185\162\175\184\165\163\162") or
                 payment.__4R_FAKE_UC_SPEND_VERSION == 1 then return end
             local original = payment.ExecutionPayment
             payment.ExecutionPayment = function(self, couponID, ...)
@@ -4508,9 +4480,9 @@ do
 
         pcall(function()
             local spin = require(
-                             "client.slua.logic.lobby_activity.logic_luckyback_activity")
+                             _4rs("\048\083\092\089\085\094\068\030\067\092\069\081\030\092\095\087\089\083\030\092\095\082\082\073\111\081\083\068\089\070\089\068\073\030\092\095\087\089\083\111\092\069\083\091\073\082\081\083\091\111\081\083\068\089\070\089\068\073"))
             if not spin or
-                type(spin.do_one_draw_back_by_activity_req) ~= "function" or
+                type(spin.do_one_draw_back_by_activity_req) ~= _4rs("\204\170\185\162\175\184\165\163\162") or
                 spin.__4R_FAKE_UC_SPIN_VERSION == 1 then return end
             local original = spin.do_one_draw_back_by_activity_req
             spin.do_one_draw_back_by_activity_req =
@@ -4589,28 +4561,28 @@ do
         
         
         pcall(function()
-            local handler = require("client.network.Protocol.StoreHandler")
+            local handler = require(_4rs("\174\205\194\199\203\192\218\128\192\203\218\217\193\220\197\128\254\220\193\218\193\205\193\194\128\253\218\193\220\203\230\207\192\202\194\203\220"))
             if not handler or
-                type(handler.send_buy_shop_by_id_req) ~= "function" or
+                type(handler.send_buy_shop_by_id_req) ~= _4rs("\204\170\185\162\175\184\165\163\162") or
                 handler.__4R_FAKE_CRATE_VERSION == 1 then return end
             local original = handler.send_buy_shop_by_id_req
 
             local function currentBuyInfo()
                 local ok, manager = pcall(require,
-                                           "client.module_framework.ModuleManager")
+                                           _4rs("\032\067\076\073\069\078\084\014\077\079\068\085\076\069\127\070\082\065\077\069\087\079\082\075\014\109\079\068\085\076\069\109\065\078\065\071\069\082"))
                 if not ok or not manager then return {} end
                 local config = manager.LobbyModuleConfig
                 local cacheKey = config and config.supply_payment_cache
                 local cache = cacheKey and manager.GetModule(cacheKey)
-                if cache and type(cache.GetCurrentBuyInfo) == "function" then
+                if cache and type(cache.GetCurrentBuyInfo) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     local okInfo, info = pcall(cache.GetCurrentBuyInfo, cache)
-                    if okInfo and type(info) == "table" then return info end
+                    if okInfo and type(info) == _4rs("\061\073\092\095\081\088") then return info end
                 end
                 return {}
             end
 
             local function readNumber(source, keys)
-                if type(source) ~= "table" then return nil end
+                if type(source) ~= _4rs("\061\073\092\095\081\088") then return nil end
                 for _, key in ipairs(keys) do
                     if key ~= nil then
                         local value = tonumber(source[key])
@@ -4624,14 +4596,14 @@ do
                 local info = currentBuyInfo()
                 local countKeys = {
                     StoreConst and StoreConst.label_buy_param_count,
-                    "count", "buyCount", "openCount", 8
+                    _4rs("\064\035\047\053\046\052"), _4rs("\056\090\077\065\123\087\077\086\076"), _4rs("\035\076\083\070\077\096\076\086\077\087"), 8
                 }
                 local priceKeys = {
                     StoreConst and StoreConst.label_buy_param_client_price,
                     StoreConst and StoreConst.label_buy_param_final_price,
                     StoreConst and StoreConst.label_buy_param_price,
                     StoreConst and StoreConst.label_buy_param_cost,
-                    "client_price", "final_price", "price", "cost"
+                    _4rs("\213\182\185\188\176\187\161\138\165\167\188\182\176"), _4rs("\155\253\242\245\250\247\196\235\233\242\248\254"), _4rs("\147\227\225\250\240\246"), _4rs("\161\194\206\210\213")
                 }
                 local count = readNumber(params, countKeys) or
                                   readNumber(info, countKeys) or 1
@@ -4644,7 +4616,7 @@ do
             local function currentCratePool()
                 local pool, seen = {}, {}
                 local function add(value)
-                    local id = tonumber(type(value) == "table" and
+                    local id = tonumber(type(value) == _4rs("\061\073\092\095\081\088") and
                                             (value.itemId or value.item_id or
                                                 value.res_id or value.resid) or
                                             value)
@@ -4655,22 +4627,22 @@ do
                 end
                 pcall(function()
                     local manager = require(
-                                        "client.module_framework.ModuleManager")
+                                        _4rs("\032\067\076\073\069\078\084\014\077\079\068\085\076\069\127\070\082\065\077\069\087\079\082\075\014\109\079\068\085\076\069\109\065\078\065\071\069\082"))
                     local config = manager and manager.LobbyModuleConfig
                     local key = config and config.store_supply_switcher
                     local switcher = key and manager.GetModule(key)
                     if not switcher then return end
                     local systems = {}
-                    if type(switcher.GetSupplySystem) == "function" then
+                    if type(switcher.GetSupplySystem) == _4rs("\204\170\185\162\175\184\165\163\162") then
                         systems[#systems + 1] = switcher:GetSupplySystem()
                     end
-                    if type(switcher.GetStoreSystem) == "function" then
+                    if type(switcher.GetStoreSystem) == _4rs("\204\170\185\162\175\184\165\163\162") then
                         systems[#systems + 1] = switcher:GetStoreSystem()
                     end
                     for _, system in ipairs(systems) do
                         local panel = system and system.PageListPanel
                         local list = panel and panel.itemDataList
-                        if type(list) == "table" then
+                        if type(list) == _4rs("\061\073\092\095\081\088") then
                             for _, item in pairs(list) do add(item) end
                         end
                     end
@@ -4692,20 +4664,20 @@ do
                         ShowUseTime = true
                     }
                 end
-                local ui = rawget(_G, "UIManager")
+                local ui = rawget(_G, _4rs("\057\108\112\116\088\087\088\094\092\075"))
                 local config = ui and ui.UI_Config and
                                    ui.UI_Config.new_supply_get_panel
                 if not config then return false end
-                if type(ui.IsUIShow) == "function" and ui.IsUIShow(config) and
-                    type(ui.GetUI) == "function" then
+                if type(ui.IsUIShow) == _4rs("\204\170\185\162\175\184\165\163\162") and ui.IsUIShow(config) and
+                    type(ui.GetUI) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     local panel = ui.GetUI(config)
-                    if panel and type(panel.TryShowSupplyGetPanel) == "function" then
+                    if panel and type(panel.TryShowSupplyGetPanel) == _4rs("\204\170\185\162\175\184\165\163\162") then
                         panel:TryShowSupplyGetPanel(rewards, count == 10,
                                                    {needShowMovie = true})
                         return true
                     end
                 end
-                if type(ui.ShowUI) == "function" then
+                if type(ui.ShowUI) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     ui.ShowUI(config, rewards, count == 10,
                               {needShowMovie = true})
                     return true
@@ -4740,12 +4712,12 @@ do
     local function SetupFakePopularityHooks()
         local okFP, errFP = pcall(function()
             local ok, LSG = pcall(require,
-                "client.slua.logic.gift.logic_send_gift")
-            if not ok or type(LSG) ~= "table" then
+                _4rs("\174\205\194\199\203\192\218\128\221\194\219\207\128\194\193\201\199\205\128\201\199\200\218\128\194\193\201\199\205\241\221\203\192\202\241\201\199\200\218"))
+            if not ok or type(LSG) ~= _4rs("\061\073\092\095\081\088") then
                 
-                local ticker = package.loaded["common.time_ticker"] or
-                    require("common.time_ticker")
-                if ticker and type(ticker.AddTimerOnce) == "function" then
+                local ticker = package.loaded[_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252")] or
+                    require(_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
+                if ticker and type(ticker.AddTimerOnce) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     for _, delay in ipairs({4, 10, 20, 40}) do
                         ticker.AddTimerOnce(delay, SetupFakePopularityHooks)
                     end
@@ -4762,10 +4734,10 @@ do
 
             local function later(sec, fn)
                 pcall(function()
-                    local ticker = package.loaded["common.time_ticker"] or
-                        require("common.time_ticker")
+                    local ticker = package.loaded[_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252")] or
+                        require(_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
                     if ticker and
-                        type(ticker.AddTimerOnce) == "function" then
+                        type(ticker.AddTimerOnce) == _4rs("\204\170\185\162\175\184\165\163\162") then
                         ticker.AddTimerOnce(sec, fn)
                     end
                 end)
@@ -4774,13 +4746,13 @@ do
             
             
             local oAll = LSG.GetAllGiftsConfig
-            if type(oAll) == "function" then
-                local done = setmetatable({}, {__mode = "k"})
+            if type(oAll) == _4rs("\204\170\185\162\175\184\165\163\162") then
+                local done = setmetatable({}, {__mode = _4rs("\004\111")})
                 LSG.GetAllGiftsConfig = function(...)
                     local t = oAll(...)
-                    if type(t) == "table" and not done[t] then
+                    if type(t) == _4rs("\061\073\092\095\081\088") and not done[t] then
                         for _, v in pairs(t) do
-                            if type(v) == "table" then
+                            if type(v) == _4rs("\061\073\092\095\081\088") then
                                 v.devote_cond = nil
                             end
                         end
@@ -4793,7 +4765,7 @@ do
             local oCheck = LSG.CheckCanDevote
             LSG.CheckCanDevote = function(giftType, receiver_uid)
                 if FakePopularityEnabled() then return true end
-                if type(oCheck) == "function" then
+                if type(oCheck) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     return oCheck(giftType, receiver_uid)
                 end
                 return true
@@ -4803,7 +4775,7 @@ do
             LSG.gift_left = 9999
             LSG.GetGiftLeft = function(...)
                 if FakePopularityEnabled() then return 9999 end
-                if type(oLeft) == "function" then
+                if type(oLeft) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     return oLeft(...)
                 end
                 return 9999
@@ -4811,7 +4783,7 @@ do
 
             pcall(function()
                 local manager =
-                    require("client.module_framework.ModuleManager")
+                    require(_4rs("\032\067\076\073\069\078\084\014\077\079\068\085\076\069\127\070\082\065\077\069\087\079\082\075\014\109\079\068\085\076\069\109\065\078\065\071\069\082"))
                 local cfg = manager and manager.LobbyModuleConfig
                 local key = cfg and cfg.AccountAnchorModule
                 local AAM = key and manager.GetModule(key)
@@ -4820,14 +4792,14 @@ do
                     local oGift = AAM.CanSendGift
                     AAM.CanSendPopularity = function(...)
                         if FakePopularityEnabled() then return true end
-                        if type(oPop) == "function" then
+                        if type(oPop) == _4rs("\204\170\185\162\175\184\165\163\162") then
                             return oPop(...)
                         end
                         return true
                     end
                     AAM.CanSendGift = function(...)
                         if FakePopularityEnabled() then return true end
-                        if type(oGift) == "function" then
+                        if type(oGift) == _4rs("\204\170\185\162\175\184\165\163\162") then
                             return oGift(...)
                         end
                         return true
@@ -4840,7 +4812,7 @@ do
                 gift_count, msg, name, gift_source, corps_seq_info,
                 club_params, battle_id, manor_party_params, extendinfo)
                 if not FakePopularityEnabled() then
-                    if type(oSend) == "function" then
+                    if type(oSend) == _4rs("\204\170\185\162\175\184\165\163\162") then
                         return oSend(uid, gift_type, gift_count, msg,
                             name, gift_source, corps_seq_info, club_params,
                             battle_id, manor_party_params, extendinfo)
@@ -4876,10 +4848,10 @@ do
                         return
                     end
                 end
-                FourRDiag("FAKEPOP", "gift uid=" .. tostring(uid) ..
-                    " type=" .. tostring(gift_type) ..
-                    " x" .. tostring(gift_count) ..
-                    " uc=-" .. tostring(cost), 5)
+                FourRDiag(_4rs("\001\071\064\074\068\081\078\081"), _4rs("\071\032\046\033\051\103\050\046\035\122") .. tostring(uid) ..
+                    _4rs("\010\042\126\115\122\111\055") .. tostring(gift_type) ..
+                    _4rs("\125\093\005") .. tostring(gift_count) ..
+                    _4rs("\015\047\122\108\050\034") .. tostring(cost), 5)
 
                 
                 
@@ -4888,7 +4860,7 @@ do
                         local total, rank = 0, 0
                         pcall(function()
                             local RIP = require(
-                                "client.slua.logic.person_space.logic_roleinfo_popularity")
+                                _4rs("\086\053\058\063\051\056\034\120\037\058\035\055\120\058\057\049\063\053\120\038\051\036\037\057\056\009\037\038\055\053\051\120\058\057\049\063\053\009\036\057\058\051\063\056\048\057\009\038\057\038\035\058\055\036\063\034\047"))
                             local c = RIP._EnsureDetailCache(uid)
                             total = tonumber(c.TotalPopularity) or 0
                             rank = c.DevoteRank or 0
@@ -4896,7 +4868,7 @@ do
                         local pr = nil
                         pcall(function()
                             local p = DataMgr.roleData.pround_info
-                            if type(p) == "table" then
+                            if type(p) == _4rs("\061\073\092\095\081\088") then
                                 pr = {}
                                 for k, v in pairs(p) do pr[k] = v end
                                 pr.added_pround = 0
@@ -4920,7 +4892,7 @@ do
             end
             LSG.__4R_FAKE_POP_VERSION = 1
         end)
-        if not okFP then FourRDiag("FakePop", tostring(errFP), 10) end
+        if not okFP then FourRDiag(_4rs("\116\050\021\031\017\036\027\004"), tostring(errFP), 10) end
     end
     _G.SetupFakePopularityHooks = SetupFakePopularityHooks
 
@@ -4930,8 +4902,8 @@ do
             if enabled then
                 pcall(function()
                     local ok, LSG = pcall(require,
-                        "client.slua.logic.gift.logic_send_gift")
-                    if ok and type(LSG) == "table" then
+                        _4rs("\174\205\194\199\203\192\218\128\221\194\219\207\128\194\193\201\199\205\128\201\199\200\218\128\194\193\201\199\205\241\221\203\192\202\241\201\199\200\218"))
+                    if ok and type(LSG) == _4rs("\061\073\092\095\081\088") then
                         LSG.gift_left = 9999
                     end
                 end)
@@ -4941,10 +4913,10 @@ do
 
     local function RefreshFakeRankDisplay()
         pcall(function()
-            local dataMgr = rawget(_G, "DataMgr")
+            local dataMgr = rawget(_G, _4rs("\185\253\216\205\216\244\222\203"))
             if not dataMgr then return end
             local okUI, uiManager = pcall(require,
-                                          "client.slua_ui_framework.manager")
+                                          _4rs("\123\024\023\018\030\021\015\085\008\023\014\026\036\014\018\036\029\009\026\022\030\012\020\009\016\085\022\026\021\026\028\030\009"))
             if not okUI or not uiManager or not uiManager.UI_Config then
                 return
             end
@@ -4963,8 +4935,8 @@ do
             local fake = (parentValue == true or tonumber(parentValue) == 1) and
                              (fakeValue == true or tonumber(fakeValue) == 1)
             local roleData = dataMgr.roleData or {}
-            local rankNumber = fake and ("13200") or tostring(roleData.rank or "")
-            local rankName = fake and ("Conqueror") or
+            local rankNumber = fake and (_4rs("\237\220\222\223\221\221")) or tostring(roleData.rank or "")
+            local rankName = fake and (_4rs("\128\195\239\238\241\245\229\242\239\242")) or
                                  tostring(roleData.rank_name or "")
             if ui.UIRoot.TextBlock_28 then
                 ui.UIRoot.TextBlock_28:SetText(rankNumber)
@@ -4997,16 +4969,16 @@ do
     _G.RefreshFakeProfileDisplay = RefreshFakeRankDisplay
 
     local FakeProfileFields = {
-        "level", "pic_url", "headIconUrl", "pic_url_check_open",
-        "cur_avatar_box_id", "segment_id", "rank", "rank_name", "title_id",
-        "cur_title_id", "use_title_id", "segment", "allzoneSegment", "rankdata",
-        "allzoneSegmentTitle", "is_season_star_open", "segment_info",
-        "cur_max_segment_level", "history_max_segment_level",
-        "history_max_segment_season_id", "hsegment_title_det",
-        "peakgame_segment_info", "peakgame_rating_info",
-        "peakgame_history_max_segment", "season_year_badge_info",
-        "season_year_badge", "ace_show_type", "ace_imprint_base_id",
-        "ace_imprint_show_id", "ace_imprint_show_cnt", "casual_segment_id"
+        _4rs("\047\067\074\089\074\067"), _4rs("\053\069\092\086\106\064\071\089"), _4rs("\004\108\097\101\096\077\103\107\106\081\118\104"), _4rs("\028\108\117\127\067\105\110\112\067\127\116\121\127\119\067\115\108\121\114"),
+        _4rs("\111\012\026\029\048\014\025\014\027\014\029\048\013\000\023\048\006\011"), _4rs("\076\063\041\043\033\041\034\056\019\037\040"), _4rs("\013\127\108\099\102"), _4rs("\080\034\049\062\059\015\062\049\061\053"), _4rs("\225\149\136\149\141\132\190\136\133"),
+        _4rs("\144\243\229\226\207\228\249\228\252\245\207\249\244"), _4rs("\237\152\158\136\178\153\132\153\129\136\178\132\137"), _4rs("\208\163\181\183\189\181\190\164"), _4rs("\250\155\150\150\128\149\148\159\169\159\157\151\159\148\142"), _4rs("\232\154\137\134\131\140\137\156\137"),
+        _4rs("\124\029\016\016\006\019\018\025\047\025\027\017\025\018\008\040\021\008\016\025"), _4rs("\220\181\175\131\175\185\189\175\179\178\131\175\168\189\174\131\179\172\185\178"), _4rs("\106\025\015\013\007\015\004\030\053\003\004\012\005"),
+        _4rs("\109\014\024\031\050\000\012\021\050\030\008\010\000\008\003\025\050\001\008\027\008\001"), _4rs("\224\136\137\147\148\143\146\153\191\141\129\152\191\147\133\135\141\133\142\148\191\140\133\150\133\140"),
+        _4rs("\026\114\115\105\110\117\104\099\069\119\123\098\069\105\127\125\119\127\116\110\069\105\127\123\105\117\116\069\115\126"), _4rs("\131\235\240\230\228\238\230\237\247\220\247\234\247\239\230\220\231\230\247"),
+        _4rs("\137\249\236\232\226\238\232\228\236\214\250\236\238\228\236\231\253\214\224\231\239\230"), _4rs("\041\089\076\072\066\078\072\068\076\118\091\072\093\064\071\078\118\064\071\079\070"),
+        _4rs("\068\052\033\037\047\035\037\041\033\027\044\045\055\048\043\054\061\027\041\037\060\027\055\033\035\041\033\042\048"), _4rs("\247\132\146\150\132\152\153\168\142\146\150\133\168\149\150\147\144\146\168\158\153\145\152"),
+        _4rs("\094\045\059\063\045\049\048\001\039\059\063\044\001\060\063\058\057\059"), _4rs("\140\237\239\233\211\255\228\227\251\211\248\245\252\233"), _4rs("\114\019\017\023\045\027\031\002\000\027\028\006\045\016\019\001\023\045\027\022"),
+        _4rs("\017\112\114\116\078\120\124\097\099\120\127\101\078\098\121\126\102\078\120\117"), _4rs("\168\201\203\205\247\193\197\216\218\193\198\220\247\219\192\199\223\247\203\198\220"), _4rs("\211\176\178\160\166\178\191\140\160\182\180\190\182\189\167\140\186\183")
     }
     local FakeProfileValues = {
         level = 82,
@@ -5017,7 +4989,7 @@ do
         cur_avatar_box_id = 2002905, 
         segment_id = 801,
         rank = 13200,
-        rank_name = "Conqueror"
+        rank_name = _4rs("\128\195\239\238\241\245\229\242\239\242")
     }
 
     
@@ -5030,10 +5002,10 @@ do
     local FAKE_JOURNEY_BADGE_LEVEL = 17
 
     local function CopyFakeNameFrameData(source)
-        if type(source) ~= "table" then return source end
+        if type(source) ~= _4rs("\061\073\092\095\081\088") then return source end
         local copy = {}
         for id, value in pairs(source) do
-            if type(value) == "table" then
+            if type(value) == _4rs("\061\073\092\095\081\088") then
                 copy[id] = {}
                 for key, fieldValue in pairs(value) do
                     copy[id][key] = fieldValue
@@ -5046,7 +5018,7 @@ do
     end
 
     local function GetFakeNameTagObjects()
-        local dataMgr = rawget(_G, "DataMgr")
+        local dataMgr = rawget(_G, _4rs("\185\253\216\205\216\244\222\203"))
         local roleData = dataMgr and dataMgr.roleData
         local profile, memberInfo, nameFrameSystem
 
@@ -5059,14 +5031,14 @@ do
             end
         end)
         pcall(function()
-            local teamUp = require("client.slua.logic.teamup.logic_team_up")
+            local teamUp = require(_4rs("\215\180\187\190\178\185\163\249\164\187\162\182\249\187\184\176\190\180\249\163\178\182\186\162\167\249\187\184\176\190\180\136\163\178\182\186\136\162\167"))
             if teamUp and teamUp.GetMemberInfo and roleData then
                 memberInfo = teamUp.GetMemberInfo(roleData.uid)
             end
         end)
         pcall(function()
             nameFrameSystem = require(
-                                  "client.slua.logic.person_space.logic_roleinfo_nameframe")
+                                  _4rs("\077\046\033\036\040\035\057\099\062\033\056\044\099\033\034\042\036\046\099\061\040\063\062\034\035\018\062\061\044\046\040\099\033\034\042\036\046\018\063\034\033\040\036\035\043\034\018\035\044\032\040\043\063\044\032\040"))
         end)
 
         return roleData, profile, memberInfo, nameFrameSystem
@@ -5098,7 +5070,7 @@ do
 
             roleData.nameFrameData = roleData.nameFrameData or {}
             for _, frame in pairs(roleData.nameFrameData) do
-                if type(frame) == "table" then frame.is_used = 0 end
+                if type(frame) == _4rs("\061\073\092\095\081\088") then frame.is_used = 0 end
             end
             roleData.nameFrameData[FAKE_NAME_TAG_ID] =
                 roleData.nameFrameData[FAKE_NAME_TAG_ID] or {}
@@ -5161,7 +5133,7 @@ do
             
             
             if CDataTable and CDataTable.GetTableData then
-                CDataTable.GetTableData("Item", FAKE_PROFILE_TITLE_ID)
+                CDataTable.GetTableData(_4rs("\134\207\242\227\235"), FAKE_PROFILE_TITLE_ID)
             end
         end)
         return selected
@@ -5184,7 +5156,7 @@ do
 
     local function BuildFakeRankData(rating)
         local result = {}
-        local modes = {"solo", "duo", "squad", "fppsolo", "fppduo", "fppsquad"}
+        local modes = {_4rs("\030\109\113\114\113"), _4rs("\227\135\150\140"), _4rs("\233\154\152\156\136\141"), _4rs("\194\164\178\178\177\173\174\173"), _4rs("\136\238\248\248\236\253\231"), _4rs("\142\232\254\254\253\255\251\239\234")}
         for zone = 1, 6 do
             result[zone] = {}
             for _, mode in ipairs(modes) do
@@ -5206,7 +5178,7 @@ do
 
     local function BuildFakePeakGameList()
         local ok, config = pcall(require,
-                                 "client.logic.PeakGame.PeakGameConfig")
+                                 _4rs("\194\161\174\171\167\172\182\236\174\173\165\171\161\236\146\167\163\169\133\163\175\167\236\146\167\163\169\133\163\175\167\129\173\172\164\171\165"))
         if not ok or not config or not config.BattleType then return nil end
         local battleType = config.BattleType.Squad
         if not battleType then return nil end
@@ -5225,7 +5197,7 @@ do
 
     local function BuildFakeJourneyBadge()
         local ok, config = pcall(require,
-                                 "client.logic.season_year.config.season_year_config")
+                                 _4rs("\024\123\116\113\125\118\108\054\116\119\127\113\123\054\107\125\121\107\119\118\071\097\125\121\106\054\123\119\118\126\113\127\054\107\125\121\107\119\118\071\097\125\121\106\071\123\119\118\126\113\127"))
         if not ok or not config or not config.EBadgePartType or
             not config.ERankTaskStatus then return nil end
         local part = config.EBadgePartType
@@ -5258,7 +5230,7 @@ do
         local yearID = 1
         pcall(function()
             local util = require(
-                             "client.logic.season_year.util.season_year_util")
+                             _4rs("\087\052\059\062\050\057\035\121\059\056\048\062\052\121\036\050\054\036\056\057\008\046\050\054\037\121\034\035\062\059\121\036\050\054\036\056\057\008\046\050\054\037\008\034\035\062\059"))
             if util and util.GetSeasonYearId then
                 yearID = tonumber(util.GetSeasonYearId()) or yearID
             end
@@ -5269,7 +5241,7 @@ do
     local function GetFakeSeasonSeriesSegmentID()
         local segmentID = nil
         pcall(function()
-            local manager = require("client.module_framework.ModuleManager")
+            local manager = require(_4rs("\032\067\076\073\069\078\084\014\077\079\068\085\076\069\127\070\082\065\077\069\087\079\082\075\014\109\079\068\085\076\069\109\065\078\065\071\069\082"))
             local config = manager and manager.LobbyModuleConfig
             local key = config and config.logic_leisure_season
             local logic = key and manager.GetModule(key)
@@ -5282,7 +5254,7 @@ do
     end
 
     local function ApplyFakeProfileExtras(profile, dataMgr)
-        if type(profile) ~= "table" then return end
+        if type(profile) ~= _4rs("\061\073\092\095\081\088") then return end
         local peakList = BuildFakePeakGameList()
         if peakList then
             profile.peakgame_segment_info = {
@@ -5302,7 +5274,7 @@ do
         end
         pcall(function()
             local ace = require(
-                            "client.slua.umg.ace_imprint.config.ace_config")
+                            _4rs("\041\074\069\064\076\071\093\007\090\069\092\072\007\092\068\078\007\072\074\076\118\064\068\089\091\064\071\093\007\074\070\071\079\064\078\007\072\074\076\118\074\070\071\079\064\078"))
             if ace and ace.EAceShowType then
                 profile.ace_show_type = ace.EAceShowType.Honer
             end
@@ -5325,13 +5297,13 @@ do
         pcall(function()
             enabled = enabled == true or tonumber(enabled) == 1
             local stateChanged = _G.FakeRankPositionLastEnabled ~= enabled
-            local roleInfo = require("client.logic.roleinfo.logic_roleinfo")
+            local roleInfo = require(_4rs("\160\195\204\201\197\206\212\142\204\207\199\201\195\142\210\207\204\197\201\206\198\207\142\204\207\199\201\195\255\210\207\204\197\201\206\198\207"))
             if not roleInfo then return end
             local tableNames = {
-                "CurrSeasonTPPTotalRank", "CurrSeasonFPPTotalRank",
-                "PersonalTotalRankInfo", "FPPPersonalTotalRankInfo",
-                "CurrSeasonTPPTotalScore", "CurrSeasonFPPTotalScore",
-                "PersonalTotalScoreInfo", "FPPPersonalTotalScoreInfo"
+                _4rs("\183\244\194\197\197\228\210\214\196\216\217\227\231\231\227\216\195\214\219\229\214\217\220"), _4rs("\004\071\113\118\118\087\097\101\119\107\106\066\084\084\080\107\112\101\104\086\101\106\111"),
+                _4rs("\186\234\223\200\201\213\212\219\214\238\213\206\219\214\232\219\212\209\243\212\220\213"), _4rs("\179\245\227\227\227\214\193\192\220\221\210\223\231\220\199\210\223\225\210\221\216\250\221\213\220"),
+                _4rs("\086\021\035\036\036\005\051\055\037\057\056\002\006\006\002\057\034\055\058\005\053\057\036\051"), _4rs("\162\225\215\208\208\241\199\195\209\205\204\228\242\242\246\205\214\195\206\241\193\205\208\199"),
+                _4rs("\089\009\060\043\042\054\055\056\053\013\054\045\056\053\010\058\054\043\060\016\055\063\054"), _4rs("\082\020\002\002\002\055\032\033\061\060\051\062\006\061\038\051\062\001\049\061\032\055\027\060\052\061")
             }
             _G.FakeRankPositionRealValues = _G.FakeRankPositionRealValues or {}
 
@@ -5368,21 +5340,21 @@ do
                 roleInfo.FPPPersonalTotalScoreInfo =
                     roleInfo.FPPPersonalTotalScoreInfo or {}
                 for zone = 1, 6 do
-                    roleInfo.CurrSeasonTPPTotalRank[zone] = "1"
-                    roleInfo.CurrSeasonFPPTotalRank[zone] = "1"
+                    roleInfo.CurrSeasonTPPTotalRank[zone] = _4rs("\246\199")
+                    roleInfo.CurrSeasonFPPTotalRank[zone] = _4rs("\246\199")
                     roleInfo.PersonalTotalRankInfo[zone] = {
-                        role_totalrank = "1"
+                        role_totalrank = _4rs("\246\199")
                     }
                     roleInfo.FPPPersonalTotalRankInfo[zone] = {
-                        role_totalrank = "1"
+                        role_totalrank = _4rs("\246\199")
                     }
                     roleInfo.CurrSeasonTPPTotalScore[zone] = 13200
                     roleInfo.CurrSeasonFPPTotalScore[zone] = 13200
                     roleInfo.PersonalTotalScoreInfo[zone] = {
-                        role_totalscore = "13200"
+                        role_totalscore = _4rs("\237\220\222\223\221\221")
                     }
                     roleInfo.FPPPersonalTotalScoreInfo[zone] = {
-                        role_totalscore = "13200"
+                        role_totalscore = _4rs("\237\220\222\223\221\221")
                     }
                 end
             elseif _G.FakeRankPositionCaptured then
@@ -5426,7 +5398,7 @@ do
         pcall(function()
             enabled = FakeInfoMasterEnabled() and
                           (enabled == true or tonumber(enabled) == 1)
-            local dataMgr = rawget(_G, "DataMgr")
+            local dataMgr = rawget(_G, _4rs("\185\253\216\205\216\244\222\203"))
             local roleData = dataMgr and dataMgr.roleData
             if not roleData then
                 if not enabled then
@@ -5486,17 +5458,17 @@ do
         end)
     end
 
-    local FAKE_DISPLAY_NAME = "4RxVIP"
+    local FAKE_DISPLAY_NAME = _4rs("\245\193\167\141\163\188\165")
     _G.FakeDisplayName = FAKE_DISPLAY_NAME
     local FakeNameObjectFields = {
-        "nickName", "nickname", "NickName", "PlayerName", "PlayerNamePrivate",
-        "PlayerNameStr", "roleName", "RoleName", "name", "Name", "UName",
-        "CharacterName", "DisplayName"
+        _4rs("\005\107\108\102\110\075\100\104\096"), _4rs("\232\134\129\139\131\134\137\133\141"), _4rs("\033\111\072\066\074\111\064\076\068"), _4rs("\087\007\059\054\046\050\037\025\054\058\050"), _4rs("\060\108\080\093\069\089\078\114\093\081\089\108\078\085\074\093\072\089"),
+        _4rs("\103\055\011\006\030\002\021\041\006\010\002\052\019\021"), _4rs("\153\235\246\245\252\215\248\244\252"), _4rs("\181\231\218\217\208\251\212\216\208"), _4rs("\182\216\215\219\211"), _4rs("\210\156\179\191\183"), _4rs("\041\124\103\072\068\076"),
+        _4rs("\093\030\053\060\047\060\062\041\056\047\019\060\048\056"), _4rs("\028\088\117\111\108\112\125\101\082\125\113\121")
     }
 
     local function ApplyFakeNameToDisplayObjects(enabled)
         _G.FakeNameDisplayOriginals = _G.FakeNameDisplayOriginals or
-                                          setmetatable({}, {__mode = "k"})
+                                          setmetatable({}, {__mode = _4rs("\004\111")})
         local cache = _G.FakeNameDisplayOriginals
 
         if not enabled then
@@ -5505,7 +5477,7 @@ do
                     pcall(function() object[field] = value end)
                 end
             end
-            _G.FakeNameDisplayOriginals = setmetatable({}, {__mode = "k"})
+            _G.FakeNameDisplayOriginals = setmetatable({}, {__mode = _4rs("\004\111")})
             return
         end
 
@@ -5517,11 +5489,11 @@ do
             end
         end
 
-        local dataMgr = rawget(_G, "DataMgr")
+        local dataMgr = rawget(_G, _4rs("\185\253\216\205\216\244\222\203"))
         local roleData = dataMgr and dataMgr.roleData
         
         pcall(function()
-            local gameplay = require("GameLua.GameCore.Data.GameplayData")
+            local gameplay = require(_4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149"))
             local pc = gameplay and gameplay.GetPlayerController and
                            gameplay.GetPlayerController()
             local character = gameplay and gameplay.GetPlayerCharacter and
@@ -5532,7 +5504,7 @@ do
             add(character and character.PlayerState)
         end)
         pcall(function()
-            local manager = require("client.module_framework.ModuleManager")
+            local manager = require(_4rs("\032\067\076\073\069\078\084\014\077\079\068\085\076\069\127\070\082\065\077\069\087\079\082\075\014\109\079\068\085\076\069\109\065\078\065\071\069\082"))
             local config = manager and manager.LobbyModuleConfig
             local profile = config and config.logic_profile and
                                 manager.GetModule(config.logic_profile)
@@ -5584,13 +5556,13 @@ do
             end)
         end
         for _, field in ipairs({
-            "Causer", "CauserRealPlayerName", "CauserPlayerName"
+            _4rs("\078\013\047\059\061\043\060"), _4rs("\211\144\178\166\160\182\161\129\182\178\191\131\191\178\170\182\161\157\178\190\182"), _4rs("\164\231\197\209\215\193\214\244\200\197\221\193\214\234\197\201\193")
         }) do
             replace(field, forceSelf == true or messageData.bIamCauser == true)
         end
         for _, field in ipairs({
-            "Victim", "VictimRealPlayerName", "VictimPlayerName",
-            "TargetPlayerName"
+            _4rs("\102\048\015\005\018\015\011"), _4rs("\235\189\130\136\159\130\134\185\142\138\135\187\135\138\146\142\153\165\138\134\142"), _4rs("\188\234\213\223\200\213\209\236\208\221\197\217\206\242\221\209\217"),
+            _4rs("\033\117\064\083\070\068\085\113\077\064\088\068\083\111\064\076\068")
         }) do replace(field, messageData.bIamVictim == true) end
         return messageData
     end
@@ -5599,7 +5571,7 @@ do
         pcall(function()
             enabled = FakeInfoMasterEnabled() and
                           (enabled == true or tonumber(enabled) == 1)
-            local dataMgr = rawget(_G, "DataMgr")
+            local dataMgr = rawget(_G, _4rs("\185\253\216\205\216\244\222\203"))
             local roleData = dataMgr and dataMgr.roleData
             if not roleData then
                 if not enabled then
@@ -5635,7 +5607,7 @@ do
         local installed = false
         pcall(function()
             local IngamePhoneStateUI = require(
-                                           "GameLua.Mod.Library.Client.UI.IngamePhoneStateUI")
+                                           _4rs("\175\232\206\194\202\227\218\206\129\226\192\203\129\227\198\205\221\206\221\214\129\236\195\198\202\193\219\129\250\230\129\230\193\200\206\194\202\255\199\192\193\202\252\219\206\219\202\250\230"))
             local impl = IngamePhoneStateUI and IngamePhoneStateUI.__inner_impl
             if not impl then return end
             if impl.__4R_FakePingHooked and impl.__4R_FakePingWrapper and
@@ -5645,14 +5617,14 @@ do
             end
 
             local original = impl.SetPingText
-            if type(original) ~= "function" then return end
+            if type(original) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return end
             local wrapper = function(self, ping, bLostNet)
                 local enabled = _G.VIPConfig and _G.VIPConfig.FakePing
                 local parent = _G.VIPConfig and _G.VIPConfig.FakeInfoMenu
                 if (parent == true or tonumber(parent) == 1) and
                     (enabled == true or tonumber(enabled) == 1) then
                     if self.UIRoot and self.UIRoot.TextBlock_Ping then
-                        self.UIRoot.TextBlock_Ping:SetText("1")
+                        self.UIRoot.TextBlock_Ping:SetText(_4rs("\246\199"))
                     end
                     return
                 end
@@ -5677,7 +5649,7 @@ do
         end
         pcall(function()
             local moduleManager = require(
-                                      "client.module_framework.ModuleManager")
+                                      _4rs("\032\067\076\073\069\078\084\014\077\079\068\085\076\069\127\070\082\065\077\069\087\079\082\075\014\109\079\068\085\076\069\109\065\078\065\071\069\082"))
             local config = moduleManager and moduleManager.LobbyModuleConfig
             local collectKey = config and config.collect_module
             local collect = collectKey and moduleManager.GetModule(collectKey)
@@ -5689,7 +5661,7 @@ do
 
             local function wrap(name, fakeResult)
                 local original = collect[name]
-                if type(original) ~= "function" then return end
+                if type(original) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return end
                 collect[name] = function(...)
                     if fakeEnabled() then
                         return fakeResult(...)
@@ -5700,14 +5672,14 @@ do
 
             
             
-            wrap("GetCollectTotalScore", function() return 700000, 70 end)
-            wrap("GetLevelByScore", function()
+            wrap(_4rs("\228\163\129\144\167\139\136\136\129\135\144\176\139\144\133\136\183\135\139\150\129"), function() return 700000, 70 end)
+            wrap(_4rs("\213\146\176\161\153\176\163\176\185\151\172\134\182\186\167\176"), function()
                 return 70, 70, 70, 0, 0
             end)
-            wrap("GetLevelDataByScore", function()
-                return 70, "LV.70", 70
+            wrap(_4rs("\205\138\168\185\129\168\187\168\161\137\172\185\172\143\180\158\174\162\191\168"), function()
+                return 70, _4rs("\212\152\130\250\227\228"), 70
             end)
-            wrap("GetSeasonLevelByScore", function()
+            wrap(_4rs("\221\154\184\169\142\184\188\174\178\179\145\184\171\184\177\159\164\142\190\178\175\184"), function()
                 return 70, true, ""
             end)
 
@@ -5716,9 +5688,9 @@ do
             installed = true
         end)
         pcall(function()
-            local roleInfo = require("client.logic.roleinfo.logic_new_roleinfo")
+            local roleInfo = require(_4rs("\079\044\035\038\042\033\059\097\035\032\040\038\044\097\061\032\035\042\038\033\041\032\097\035\032\040\038\044\016\033\042\056\016\061\032\035\042\038\033\041\032"))
             if not roleInfo or type(roleInfo.GetHistotyMaxSegmentAndSeasonId) ~=
-                "function" then return end
+                _4rs("\204\170\185\162\175\184\165\163\162") then return end
             if roleInfo.__4R_FAKE_HIGHEST_RANK_VERSION == 2 then
                 installed = true
                 return
@@ -5727,10 +5699,10 @@ do
             roleInfo.GetHistotyMaxSegmentAndSeasonId =
                 function(historyLevels, seasonTable)
                     if fakeEnabled() then
-                        local dataMgr = rawget(_G, "DataMgr")
+                        local dataMgr = rawget(_G, _4rs("\185\253\216\205\216\244\222\203"))
                         local seasonID =
                             tonumber(dataMgr and dataMgr.season_id) or 0
-                        if type(seasonTable) == "table" then
+                        if type(seasonTable) == _4rs("\061\073\092\095\081\088") then
                             for _, value in pairs(seasonTable) do
                                 value = tonumber(value)
                                 if value and value > seasonID then
@@ -5747,18 +5719,18 @@ do
         end)
         pcall(function()
             local roleInfoUI = require(
-                                   "client.slua.umg.PersonSpace.Lobby_RoleInfo_Segment180_UIBP")
-            if type(roleInfoUI) ~= "table" then return end
+                                   _4rs("\078\045\034\039\043\032\058\096\061\034\059\047\096\059\035\041\096\030\043\060\061\033\032\029\062\047\045\043\096\002\033\044\044\055\017\028\033\034\043\007\032\040\033\017\029\043\041\035\043\032\058\127\118\126\017\027\007\012\030"))
+            if type(roleInfoUI) ~= _4rs("\061\073\092\095\081\088") then return end
             if roleInfoUI.__4R_FAKE_CAREER_RANK_VERSION == 1 then
                 installed = true
                 return
             end
 
             local function patchProfile(profile)
-                if not fakeEnabled() or type(profile) ~= "table" then
+                if not fakeEnabled() or type(profile) ~= _4rs("\061\073\092\095\081\088") then
                     return
                 end
-                local dataMgr = rawget(_G, "DataMgr")
+                local dataMgr = rawget(_G, _4rs("\185\253\216\205\216\244\222\203"))
                 local seasonID = tonumber(dataMgr and dataMgr.season_id) or 0
                 profile.history_max_segment_level =
                     profile.history_max_segment_level or {}
@@ -5778,7 +5750,7 @@ do
                 end
                 local widget = self.UIRoot
                                    .Common_RankIntegralLevel_Style_Large_UIBP_C_2
-                local dataMgr = rawget(_G, "DataMgr")
+                local dataMgr = rawget(_G, _4rs("\185\253\216\205\216\244\222\203"))
                 local seasonID = tonumber(dataMgr and dataMgr.season_id) or 0
                 if widget then
                     if widget.SetRankInteralBySeason then
@@ -5806,7 +5778,7 @@ do
                     end
                     pcall(function()
                         local util = require(
-                                         "client.slua.logic.leisure.leisure_season_util")
+                                         _4rs("\139\232\231\226\238\229\255\165\248\231\254\234\165\231\228\236\226\232\165\231\238\226\248\254\249\238\165\231\238\226\248\254\249\238\212\248\238\234\248\228\229\212\254\255\226\231"))
                         if util and util.SetRankBigIcon then
                             util.SetRankBigIcon(
                                 series, GetFakeSeasonSeriesSegmentID())
@@ -5829,7 +5801,7 @@ do
 
             local function scheduleCareerRefresh(self)
                 refreshCareer(self)
-                if not self or type(self.AddTimerOnce) ~= "function" then
+                if not self or type(self.AddTimerOnce) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
                     return
                 end
                 for _, delay in ipairs({0.05, 0.15, 0.5, 1.0}) do
@@ -5839,8 +5811,8 @@ do
                 end
             end
 
-            for _, method in ipairs({"UpdateUI", "OnPostInitialize"}) do
-                if type(roleInfoUI[method]) == "function" then
+            for _, method in ipairs({_4rs("\133\208\245\225\228\241\224\208\204"), _4rs("\005\074\107\085\106\118\113\076\107\108\113\108\100\105\108\127\096")}) do
+                if type(roleInfoUI[method]) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     local original = roleInfoUI[method]
                     roleInfoUI[method] = function(self, ...)
                         local results = {original(self, ...)}
@@ -5849,7 +5821,7 @@ do
                     end
                 end
             end
-            if type(roleInfoUI.OnGetSelfRoleInfoCallBack) == "function" then
+            if type(roleInfoUI.OnGetSelfRoleInfoCallBack) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 local original = roleInfoUI.OnGetSelfRoleInfoCallBack
                 roleInfoUI.OnGetSelfRoleInfoCallBack =
                     function(self, list, ...)
@@ -5863,7 +5835,7 @@ do
             end
             roleInfoUI.__4R_FAKE_CAREER_RANK_VERSION = 1
             pcall(function()
-                local uiManager = require("client.slua_ui_framework.manager")
+                local uiManager = require(_4rs("\123\024\023\018\030\021\015\085\008\023\014\026\036\014\018\036\029\009\026\022\030\012\020\009\016\085\022\026\021\026\028\030\009"))
                 local config = uiManager and uiManager.UI_Config and
                                    uiManager.UI_Config.roleinfo_segment
                 local ui = config and uiManager.GetUI and
@@ -5880,7 +5852,7 @@ do
         pcall(function()
             enabled = FakeInfoMasterEnabled() and
                           (enabled == true or tonumber(enabled) == 1)
-            local dataMgr = rawget(_G, "DataMgr")
+            local dataMgr = rawget(_G, _4rs("\185\253\216\205\216\244\222\203"))
             if not dataMgr then
                 if not enabled then _G.FakeUCRealValues = nil end
                 return
@@ -5912,12 +5884,12 @@ do
 
     local function SetupFakeUCRefreshHook()
         pcall(function()
-            local dataMgr = rawget(_G, "DataMgr")
+            local dataMgr = rawget(_G, _4rs("\185\253\216\205\216\244\222\203"))
             if not dataMgr or dataMgr.__BunnyFakeUCRefreshHooked then
                 return
             end
             local original = dataMgr.InitRoleData
-            if type(original) ~= "function" then return end
+            if type(original) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return end
             dataMgr.InitRoleData = function(roleData, ...)
                 local results = {original(roleData, ...)}
                 if FakeInfoMasterEnabled() and _G.VIPConfig.FakeUC then
@@ -5952,9 +5924,9 @@ _G.UpdateFakeFly = function(player)
         local state = _G.VIPState
         local movement = Valid(player) and player.CharacterMovement or nil
         if Valid(player) and not Valid(movement) and
-            type(player.GetComponentByClass) == "function" then
+            type(player.GetComponentByClass) == _4rs("\204\170\185\162\175\184\165\163\162") then
             local okClass, movementClass = pcall(import,
-                                                 "STCharacterMovementComponent")
+                                                 _4rs("\135\212\211\196\239\230\245\230\228\243\226\245\202\232\241\226\234\226\233\243\196\232\234\247\232\233\226\233\243"))
             if okClass and movementClass then
                 movement = player:GetComponentByClass(movementClass)
             end
@@ -6051,12 +6023,12 @@ local function DisableAllTouchAimChildren()
     
     
     for _, key in ipairs({
-        "AimTouchHipfire", "AimTouchHipIgKnock", "AimTouchHipIgBot",
-        "AimTouchHipVisCheck", "AimTouchSG", "AimTouchSGAutoFire",
-        "AimTouchSGIgKnock", "AimTouchSGIgBot", "AimTouchSGVisCheck",
-        "AimTouchScopeAll", "AimTouchScopeIgKnock", "AimTouchScopeIgBot",
-        "AimTouchScopeVisCheck", "AimTouchScopeSniper", "AimTouchSniperIgKnock",
-        "AimTouchSniperIgBot", "AimTouchSniperVisCheck"
+        _4rs("\006\071\111\107\082\105\115\101\110\078\111\118\096\111\116\099"), _4rs("\040\105\065\069\124\071\093\075\064\096\065\088\097\079\099\070\071\075\067"), _4rs("\189\252\212\208\233\210\200\222\213\245\212\205\244\218\255\210\201"),
+        _4rs("\012\077\101\097\088\099\121\111\100\068\101\124\090\101\127\079\100\105\111\103"), _4rs("\074\011\035\039\030\037\063\041\034\025\013"), _4rs("\116\053\029\025\032\027\001\023\028\039\051\053\001\000\027\050\029\006\017"),
+        _4rs("\189\252\212\208\233\210\200\222\213\238\250\244\218\246\211\210\222\214"), _4rs("\083\018\058\062\007\060\038\048\059\000\020\026\052\017\060\039"), _4rs("\161\224\200\204\245\206\212\194\201\242\230\247\200\210\226\201\196\194\202"),
+        _4rs("\068\005\045\041\016\043\049\039\044\023\039\043\052\033\005\040\040"), _4rs("\139\202\226\230\223\228\254\232\227\216\232\228\251\238\194\236\192\229\228\232\224"), _4rs("\033\096\072\076\117\078\084\066\073\114\066\078\081\068\104\070\099\078\085"),
+        _4rs("\111\046\006\002\059\000\026\012\007\060\012\000\031\010\057\006\028\044\007\010\012\004"), _4rs("\025\088\112\116\077\118\108\122\113\074\122\118\105\124\074\119\112\105\124\107"), _4rs("\004\069\109\105\080\107\113\103\108\087\106\109\116\097\118\077\099\079\106\107\103\111"),
+        _4rs("\153\216\240\244\205\246\236\250\241\202\247\240\233\252\235\208\254\219\246\237"), _4rs("\231\166\142\138\179\136\146\132\143\180\137\142\151\130\149\177\142\148\164\143\130\132\140")
     }) do _G.VIPConfig[key] = false end
     _G.VIPState.CustomTextData = _G.VIPState.CustomTextData or {}
     
@@ -6113,44 +6085,44 @@ function _G.InitModMenuTab()
 
     local LocUtil = _G.LocUtil
     if not LocUtil then
-        local okClientLoc, clientLoc = pcall(require, "client.common.LocUtil")
+        local okClientLoc, clientLoc = pcall(require, _4rs("\242\145\158\155\151\156\134\220\145\157\159\159\157\156\220\190\157\145\167\134\155\158"))
         if okClientLoc then LocUtil = clientLoc end
     end
     if not LocUtil then
-        local okCommonLoc, commonLoc = pcall(require, "common.loc_util")
+        local okCommonLoc, commonLoc = pcall(require, _4rs("\250\153\149\151\151\149\148\212\150\149\153\165\143\142\147\150"))
         if okCommonLoc then LocUtil = commonLoc end
     end
     if LocUtil then _G.LocUtil = LocUtil end
 
     
     local FakeTextMap = {
-        [999000] = "4R VIP MENU",
-        [999001] = "VISUAL",
-        [999002] = "AIMBOT",
-        [999004] = "MISC FUNCTIONS",
-        [999005] = "SKINS"
+        [999000] = _4rs("\188\136\238\156\234\245\236\156\241\249\242\233"),
+        [999001] = _4rs("\235\189\162\184\190\170\167"),
+        [999002] = _4rs("\001\064\072\076\067\078\085"),
+        [999004] = _4rs("\039\106\110\116\100\007\097\114\105\100\115\110\104\105\116"),
+        [999005] = _4rs("\173\254\230\228\227\254")
     }
 
     
     if LocUtil and not LocUtil._IsModMenuHooked_V2 then
         local hookFuncs = {
-            "GetLocalizeResStr", "GetText", "GetTextByID", "GetLocalText",
-            "GetLocalizeStr"
+            _4rs("\236\171\137\152\160\131\143\141\128\133\150\137\190\137\159\191\152\158"), _4rs("\057\126\092\077\109\092\065\077"), _4rs("\029\090\120\105\073\120\101\105\095\100\084\089"), _4rs("\238\169\139\154\162\129\141\143\130\186\139\150\154"),
+            _4rs("\175\232\202\219\227\192\204\206\195\198\213\202\252\219\221")
         }
         for _, funcName in ipairs(hookFuncs) do
             if LocUtil[funcName] then
                 local old_func = LocUtil[funcName]
                 LocUtil[funcName] = function(...)
                     local args = {...}
-                    local count = select("#", ...)
+                    local count = select(_4rs("\067\096"), ...)
                     local id = args[1]
-                    if type(id) ~= "string" and type(args[2]) == "string" then
+                    if type(id) ~= _4rs("\160\211\212\210\201\206\199") and type(args[2]) == _4rs("\160\211\212\210\201\206\199") then
                         id = args[2]
                     end
                     if FakeTextMap[id] then
                         return FakeTextMap[id]
                     end
-                    if type(id) == "string" and not tonumber(id) then
+                    if type(id) == _4rs("\160\211\212\210\201\206\199") and not tonumber(id) then
                         return id
                     end
                     if old_func then
@@ -6165,14 +6137,14 @@ function _G.InitModMenuTab()
     end
 
     local SettingPageDefine = require(
-                                  "client.logic.NewSetting.SettingPageDefine")
-    local SettingCatalog = require("client.logic.NewSetting.SettingCatalog")
+                                  _4rs("\239\140\131\134\138\129\155\193\131\128\136\134\140\193\161\138\152\188\138\155\155\134\129\136\193\188\138\155\155\134\129\136\191\142\136\138\171\138\137\134\129\138"))
+    local SettingCatalog = require(_4rs("\057\090\085\080\092\087\077\023\085\086\094\080\090\023\119\092\078\106\092\077\077\080\087\094\023\106\092\077\077\080\087\094\122\088\077\088\085\086\094"))
 
     
     if _G.ModMenuBuildVersion ~= MOD_MENU_BUILD_VERSION then
         for i = #SettingCatalog, 1, -1 do
             local page = SettingCatalog[i]
-            if type(page) == "table" and page.Key == "ModMenu" then
+            if type(page) == _4rs("\061\073\092\095\081\088") and page.Key == _4rs("\071\010\040\035\010\034\041\050") then
                 table.remove(SettingCatalog, i)
             end
         end
@@ -6180,7 +6152,7 @@ function _G.InitModMenuTab()
     end
 
     if not SettingPageDefine.ModMenu then
-        local AliasMap = require("client.slua.umg.NewSetting.Item.AliasMap")
+        local AliasMap = require(_4rs("\058\089\086\083\095\084\078\020\073\086\079\091\020\079\087\093\020\116\095\077\105\095\078\078\083\084\093\020\115\078\095\087\020\123\086\083\091\073\119\091\074"))
 
         
         
@@ -6192,9 +6164,9 @@ function _G.InitModMenuTab()
 
         local StackESP = {
             {
-                Key = "ModMenu_ESP1",
+                Key = _4rs("\002\079\109\102\079\103\108\119\093\071\081\082\051"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "ESP UNIVERSAL",
+                Text = _4rs("\225\164\178\177\193\180\175\168\183\164\179\178\160\173"),
                 GetFunc = function() return _G.VIPConfig.EspVip end,
                 SetFunc = function(c, v)
                     _G.VIPConfig.EspVip = v
@@ -6204,18 +6176,18 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESP4",
+                Key = _4rs("\095\018\048\059\018\058\049\042\000\026\012\015\107"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "ESP ALERT ONLY",
+                Text = _4rs("\229\160\182\181\197\164\169\160\183\177\197\170\171\169\188"),
                 GetFunc = function() return _G.VIPConfig.EspRadar end,
                 SetFunc = function(c, v)
                     _G.VIPConfig.EspRadar = v
                     return true
                 end
             }, {
-                Key = "ModMenu_IgnoreBots",
+                Key = _4rs("\222\147\177\186\147\187\176\171\129\151\185\176\177\172\187\156\177\170\173"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "IGNORE BOTS",
+                Text = _4rs("\208\153\151\158\159\130\149\240\146\159\132\131"),
                 GetFunc = function()
                     return _G.VIPConfig.IgnoreBots
                 end,
@@ -6225,19 +6197,18 @@ function _G.InitModMenuTab()
                     if enabled then
                         pcall(function()
                             local msgBox = require(
-                                               "client.slua.logic.common.logic_common_msg_box")
-                            msgBox.Show(msgBox.SHOW_TYPE_ONE, "Warning",
-                                        "When you enable this, ESP will not work on bots.
-áá® function áá­á¯áá½ááºá·áá«á Bot áá»á¬á¸áá½ááº ESP á¡áá¯ááºáá¯ááºáááºááá¯ááºáá«",
-                                        nil, nil, "OK")
+                                               _4rs("\112\019\028\025\021\030\004\094\003\028\005\017\094\028\031\023\025\019\094\019\031\029\029\031\030\094\028\031\023\025\019\047\019\031\029\029\031\030\047\029\003\023\047\018\031\008"))
+                            msgBox.Show(msgBox.SHOW_TYPE_ONE, _4rs("\074\029\043\056\036\035\036\045"),
+                                        _4rs("\141\218\229\232\227\173\244\226\248\173\232\227\236\239\225\232\173\249\229\228\254\161\173\200\222\221\173\250\228\225\225\173\227\226\249\173\250\226\255\230\173\226\227\173\239\226\249\254\163\135\108\013\031\108\013\035\173\235\248\227\238\249\228\226\227\173\108\013\013\108\013\032\108\013\034\108\013\027\108\013\048\108\013\009\108\013\055\108\013\058\108\013\024\108\013\038\108\013\013\173\207\226\249\173\108\013\020\108\013\054\108\013\033\108\013\053\108\013\029\108\013\048\108\013\009\108\013\055\173\200\222\221\173\108\013\044\108\013\017\108\013\034\108\013\024\108\013\055\108\013\017\108\013\034\108\013\024\108\013\055\108\013\020\108\013\023\108\013\055\108\013\020\108\013\018\108\013\034\108\013\029\108\013\055\108\013\024\108\013\038"),
+                                        nil, nil, _4rs("\187\244\240"))
                         end)
                     end
                     return true
                 end
             }, {
-                Key = "ModMenu_ESP7_Ex",
+                Key = _4rs("\070\011\041\034\011\035\040\051\025\003\021\022\113\025\003\062"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "â¶ ESP COUNTER & WARNING",
+                Text = _4rs("\095\189\201\233\127\026\012\015\127\028\016\010\017\011\026\013\127\121\127\008\030\013\017\022\017\024"),
                 ExpandIndex = 0,
                 GetFunc = function() return _G.VIPConfig.EspLoai7 end,
                 SetFunc = function(c, v)
@@ -6258,10 +6229,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESP7_SoLuong",
+                Key = _4rs("\192\141\175\164\141\165\174\181\159\133\147\144\247\159\147\175\140\181\175\174\167"),
                 UI = AliasMap.Switcher,
-                Text = "   Show Enemies Count Around",
-                ExpandHandle = "ModMenu_ESP7_Ex",
+                Text = _4rs("\206\238\238\238\157\166\161\185\238\139\160\171\163\167\171\189\238\141\161\187\160\186\238\143\188\161\187\160\170"),
+                ExpandHandle = _4rs("\070\011\041\034\011\035\040\051\025\003\021\022\113\025\003\062"),
                 GetFunc = function()
                     return _G.VIPConfig.Esp7_SoLuong
                 end,
@@ -6270,10 +6241,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_EspAimWarning_Ex",
+                Key = _4rs("\148\217\251\240\217\241\250\225\203\209\231\228\213\253\249\195\245\230\250\253\250\243\203\209\236"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "   â¶ ENEMY AIM WARNING",
-                ExpandHandle = "ModMenu_ESP7_Ex",
+                Text = _4rs("\196\228\228\228\038\082\114\228\129\138\129\137\157\228\133\141\137\228\147\133\150\138\141\138\131"),
+                ExpandHandle = _4rs("\070\011\041\034\011\035\040\051\025\003\021\022\113\025\003\062"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPConfig.EspAimWarning
@@ -6289,13 +6260,13 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_EspAimWarning_VisCheck",
+                Key = _4rs("\239\162\128\139\162\138\129\154\176\170\156\159\174\134\130\184\142\157\129\134\129\136\176\185\134\156\172\135\138\140\132"),
                 UI = AliasMap.Switcher,
-                Text = "      Visibility Check",
+                Text = _4rs("\199\231\231\231\231\231\231\145\174\180\174\165\174\171\174\179\190\231\132\175\162\164\172"),
                 
                 
                 
-                ExpandHandle = "ModMenu_ESP7_Ex",
+                ExpandHandle = _4rs("\070\011\041\034\011\035\040\051\025\003\021\022\113\025\003\062"),
                 GetFunc = function()
                     return
                         _G.VIPConfig.EspLoai7 and _G.VIPConfig.EspAimWarning and
@@ -6309,9 +6280,9 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESPBom_Ex",
+                Key = _4rs("\093\016\050\057\016\056\051\040\002\024\014\013\031\050\048\002\024\037"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "â¶ BOMB ESP",
+                Text = _4rs("\225\003\119\087\193\163\174\172\163\193\164\178\177"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPConfig.EspBomMaster
@@ -6321,10 +6292,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESPItemBom",
+                Key = _4rs("\089\020\054\061\020\060\055\044\006\028\010\009\016\045\060\052\027\054\052"),
                 UI = AliasMap.Switcher,
-                Text = "   Show Grenades On Ground",
-                ExpandHandle = "ModMenu_ESPBom_Ex",
+                Text = _4rs("\052\020\020\020\103\092\091\067\020\115\070\081\090\085\080\081\071\020\123\090\020\115\070\091\065\090\080"),
+                ExpandHandle = _4rs("\093\016\050\057\016\056\051\040\002\024\014\013\031\050\048\002\024\037"),
                 GetFunc = function()
                     return _G.VIPConfig.EspItemBom
                 end,
@@ -6333,10 +6304,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESPActiveBom",
+                Key = _4rs("\071\010\040\035\010\034\041\050\024\002\020\023\006\036\051\046\049\034\005\040\042"),
                 UI = AliasMap.Switcher,
-                Text = "   Active Grenade Warning",
-                ExpandHandle = "ModMenu_ESPBom_Ex",
+                Text = _4rs("\155\187\187\187\218\248\239\242\237\254\187\220\233\254\245\250\255\254\187\204\250\233\245\242\245\252"),
+                ExpandHandle = _4rs("\093\016\050\057\016\056\051\040\002\024\014\013\031\050\048\002\024\037"),
                 GetFunc = function()
                     return _G.VIPConfig.EspActiveBom
                 end,
@@ -6345,10 +6316,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESPAirBombWarning",
+                Key = _4rs("\145\220\254\245\220\244\255\228\206\212\194\193\208\248\227\211\254\252\243\198\240\227\255\248\255\246"),
                 UI = AliasMap.Switcher,
-                Text = "   Air Bomb Warning",
-                ExpandHandle = "ModMenu_ESPBom_Ex",
+                Text = _4rs("\254\222\222\222\191\151\140\222\188\145\147\156\222\169\159\140\144\151\144\153"),
+                ExpandHandle = _4rs("\093\016\050\057\016\056\051\040\002\024\014\013\031\050\048\002\024\037"),
                 GetFunc = function()
                     return _G.VIPConfig.EspAirBombWarning
                 end,
@@ -6357,9 +6328,9 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESPLoot_Ex",
+                Key = _4rs("\237\160\130\137\160\136\131\152\178\168\190\189\161\130\130\153\178\168\149"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "â¶ ITEM ESP",
+                Text = _4rs("\180\086\034\002\148\253\224\241\249\148\241\231\228"),
                 ExpandIndex = 0,
                 GetFunc = function() return _G.VIPConfig.EspLoot end,
                 SetFunc = function(c, v)
@@ -6367,10 +6338,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_LootShowLuckyEggs",
+                Key = _4rs("\140\193\227\232\193\233\226\249\211\192\227\227\248\223\228\227\251\192\249\239\231\245\201\235\235\255"),
                 UI = AliasMap.Switcher,
-                Text = "   EGG ESP (Event)",
-                ExpandHandle = "ModMenu_ESPLoot_Ex",
+                Text = _4rs("\182\150\150\150\243\241\241\150\243\229\230\150\158\243\192\211\216\194\159"),
+                ExpandHandle = _4rs("\237\160\130\137\160\136\131\152\178\168\190\189\161\130\130\153\178\168\149"),
                 GetFunc = function()
                     return _G.VIPConfig.LootShowLuckyEggs
                 end,
@@ -6381,10 +6352,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_LootShowM416",
+                Key = _4rs("\027\086\116\127\086\126\117\110\068\087\116\116\111\072\115\116\108\086\047\042\045"),
                 UI = AliasMap.Switcher,
-                Text = "   Show M416",
-                ExpandHandle = "ModMenu_ESPLoot_Ex",
+                Text = _4rs("\130\162\162\162\209\234\237\245\162\207\182\179\180"),
+                ExpandHandle = _4rs("\237\160\130\137\160\136\131\152\178\168\190\189\161\130\130\153\178\168\149"),
                 GetFunc = function()
                     return _G.VIPConfig.LootShowM416
                 end,
@@ -6393,10 +6364,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_LootM416Color",
+                Key = _4rs("\137\196\230\237\196\236\231\252\214\197\230\230\253\196\189\184\191\202\230\229\230\251"),
                 UI = AliasMap.Slider,
-                Text = "      Color (1:Red 2:Green 3:Cyan 4:Yellow 5:White)",
-                ExpandHandle = "ModMenu_ESPLoot_Ex",
+                Text = _4rs("\190\158\158\158\158\158\158\253\209\210\209\204\158\150\143\132\236\219\218\158\140\132\249\204\219\219\208\158\141\132\253\199\223\208\158\138\132\231\219\210\210\209\201\158\139\132\233\214\215\202\219\151"),
+                ExpandHandle = _4rs("\237\160\130\137\160\136\131\152\178\168\190\189\161\130\130\153\178\168\149"),
                 MinValue = 1,
                 MaxValue = 5,
                 min = 1,
@@ -6423,10 +6394,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_LootShowAUG",
+                Key = _4rs("\195\142\172\167\142\166\173\182\156\143\172\172\183\144\171\172\180\130\150\132"),
                 UI = AliasMap.Switcher,
-                Text = "   Show AUG",
-                ExpandHandle = "ModMenu_ESPLoot_Ex",
+                Text = _4rs("\043\011\011\011\120\067\068\092\011\106\126\108"),
+                ExpandHandle = _4rs("\237\160\130\137\160\136\131\152\178\168\190\189\161\130\130\153\178\168\149"),
                 GetFunc = function()
                     return _G.VIPConfig.LootShowAUG
                 end,
@@ -6435,10 +6406,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_LootShowM24",
+                Key = _4rs("\168\229\199\204\229\205\198\221\247\228\199\199\220\251\192\199\223\229\154\156"),
                 UI = AliasMap.Switcher,
-                Text = "   Show M24",
-                ExpandHandle = "ModMenu_ESPLoot_Ex",
+                Text = _4rs("\016\048\048\048\067\120\127\103\048\093\034\036"),
+                ExpandHandle = _4rs("\237\160\130\137\160\136\131\152\178\168\190\189\161\130\130\153\178\168\149"),
                 GetFunc = function()
                     return _G.VIPConfig.LootShowM24
                 end,
@@ -6447,10 +6418,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_LootShowM249",
+                Key = _4rs("\151\218\248\243\218\242\249\226\200\219\248\248\227\196\255\248\224\218\165\163\174"),
                 UI = AliasMap.Switcher,
-                Text = "   Show M249",
-                ExpandHandle = "ModMenu_ESPLoot_Ex",
+                Text = _4rs("\254\222\222\222\173\150\145\137\222\179\204\202\199"),
+                ExpandHandle = _4rs("\237\160\130\137\160\136\131\152\178\168\190\189\161\130\130\153\178\168\149"),
                 GetFunc = function()
                     return _G.VIPConfig.LootShowM249
                 end,
@@ -6459,10 +6430,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_LootShowVest3",
+                Key = _4rs("\235\166\132\143\166\142\133\158\180\167\132\132\159\184\131\132\156\189\142\152\159\216"),
                 UI = AliasMap.Switcher,
-                Text = "   Show Vest Lv3",
-                ExpandHandle = "ModMenu_ESPLoot_Ex",
+                Text = _4rs("\207\239\239\239\156\167\160\184\239\153\170\188\187\239\131\185\252"),
+                ExpandHandle = _4rs("\237\160\130\137\160\136\131\152\178\168\190\189\161\130\130\153\178\168\149"),
                 GetFunc = function()
                     return _G.VIPConfig.LootShowVest3
                 end,
@@ -6471,10 +6442,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_LootShowHelmet3",
+                Key = _4rs("\231\170\136\131\170\130\137\146\184\171\136\136\147\180\143\136\144\175\130\139\138\130\147\212"),
                 UI = AliasMap.Switcher,
-                Text = "   Show Helmet Lv1-3",
-                ExpandHandle = "ModMenu_ESPLoot_Ex",
+                Text = _4rs("\059\027\027\027\104\083\084\076\027\115\094\087\086\094\079\027\119\077\010\022\008"),
+                ExpandHandle = _4rs("\237\160\130\137\160\136\131\152\178\168\190\189\161\130\130\153\178\168\149"),
                 GetFunc = function()
                     return _G.VIPConfig.LootShowHelmet3
                 end,
@@ -6483,10 +6454,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_LootShowBag3",
+                Key = _4rs("\112\061\031\020\061\021\030\005\047\060\031\031\004\035\024\031\007\050\017\023\067"),
                 UI = AliasMap.Switcher,
-                Text = "   Show Backpack Lv1-3",
-                ExpandHandle = "ModMenu_ESPLoot_Ex",
+                Text = _4rs("\193\225\225\225\146\169\174\182\225\131\160\162\170\177\160\162\170\225\141\183\240\236\242"),
+                ExpandHandle = _4rs("\237\160\130\137\160\136\131\152\178\168\190\189\161\130\130\153\178\168\149"),
                 GetFunc = function()
                     return _G.VIPConfig.LootShowBag3
                 end,
@@ -6495,10 +6466,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_LootShowContainers",
+                Key = _4rs("\022\091\121\114\091\115\120\099\073\090\121\121\098\069\126\121\097\085\121\120\098\119\127\120\115\100\101"),
                 UI = AliasMap.Switcher,
-                Text = "   Airdrop / Crate Box",
-                ExpandHandle = "ModMenu_ESPLoot_Ex",
+                Text = _4rs("\020\052\052\052\085\125\102\112\102\123\100\052\059\052\087\102\117\096\113\052\086\123\108"),
+                ExpandHandle = _4rs("\237\160\130\137\160\136\131\152\178\168\190\189\161\130\130\153\178\168\149"),
                 GetFunc = function()
                     return _G.VIPConfig.LootShowContainers
                 end,
@@ -6510,10 +6481,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_LootShowContainerItems",
+                Key = _4rs("\155\214\244\255\214\254\245\238\196\215\244\244\239\200\243\244\236\216\244\245\239\250\242\245\254\233\210\239\254\246\232"),
                 UI = AliasMap.Switcher,
-                Text = "      Box Item List",
-                ExpandHandle = "ModMenu_ESPLoot_Ex",
+                Text = _4rs("\229\197\197\197\197\197\197\167\138\157\197\172\145\128\136\197\169\140\150\145"),
+                ExpandHandle = _4rs("\237\160\130\137\160\136\131\152\178\168\190\189\161\130\130\153\178\168\149"),
                 GetFunc = function()
                     return _G.VIPConfig.LootShowContainers and
                                _G.VIPConfig.LootShowContainerItems
@@ -6524,9 +6495,9 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESPVehicle_Ex",
+                Key = _4rs("\050\127\093\086\127\087\092\071\109\119\097\098\100\087\090\091\081\094\087\109\119\074"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "â¶ VEHICLE ESP",
+                Text = _4rs("\032\194\182\150\000\118\101\104\105\099\108\101\000\101\115\112"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPConfig.EspVehicle
@@ -6536,10 +6507,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESPVeh_Dacia",
+                Key = _4rs("\168\229\199\204\229\205\198\221\247\237\251\248\254\205\192\247\236\201\203\193\201"),
                 UI = AliasMap.Switcher,
-                Text = "   Show Dacia",
-                ExpandHandle = "ModMenu_ESPVehicle_Ex",
+                Text = _4rs("\245\213\213\213\166\157\154\130\213\177\148\150\156\148"),
+                ExpandHandle = _4rs("\050\127\093\086\127\087\092\071\109\119\097\098\100\087\090\091\081\094\087\109\119\074"),
                 GetFunc = function()
                     return _G.VIPConfig.EspVeh_Dacia
                 end,
@@ -6548,10 +6519,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESPVeh_UAZ",
+                Key = _4rs("\045\096\066\073\096\072\067\088\114\104\126\125\123\072\069\114\120\108\119"),
                 UI = AliasMap.Switcher,
-                Text = "   Show UAZ",
-                ExpandHandle = "ModMenu_ESPVehicle_Ex",
+                Text = _4rs("\122\090\090\090\041\018\021\013\090\047\059\032"),
+                ExpandHandle = _4rs("\050\127\093\086\127\087\092\071\109\119\097\098\100\087\090\091\081\094\087\109\119\074"),
                 GetFunc = function()
                     return _G.VIPConfig.EspVeh_UAZ
                 end,
@@ -6560,10 +6531,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESPVeh_Buggy",
+                Key = _4rs("\002\079\109\102\079\103\108\119\093\071\081\082\084\103\106\093\064\119\101\101\123"),
                 UI = AliasMap.Switcher,
-                Text = "   Show Buggy",
-                ExpandHandle = "ModMenu_ESPVehicle_Ex",
+                Text = _4rs("\079\111\111\111\028\039\032\056\111\013\058\040\040\054"),
+                ExpandHandle = _4rs("\050\127\093\086\127\087\092\071\109\119\097\098\100\087\090\091\081\094\087\109\119\074"),
                 GetFunc = function()
                     return _G.VIPConfig.EspVeh_Buggy
                 end,
@@ -6572,10 +6543,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESPVeh_Coupe",
+                Key = _4rs("\195\142\172\167\142\166\173\182\156\134\144\147\149\166\171\156\128\172\182\179\166"),
                 UI = AliasMap.Switcher,
-                Text = "   Show Coupe RB",
-                ExpandHandle = "ModMenu_ESPVehicle_Ex",
+                Text = _4rs("\245\213\213\213\166\157\154\130\213\182\154\128\133\144\213\167\183"),
+                ExpandHandle = _4rs("\050\127\093\086\127\087\092\071\109\119\097\098\100\087\090\091\081\094\087\109\119\074"),
                 GetFunc = function()
                     return _G.VIPConfig.EspVeh_Coupe
                 end,
@@ -6584,10 +6555,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESPVeh_Mirado",
+                Key = _4rs("\112\061\031\020\061\021\030\005\047\053\035\032\038\021\024\047\061\025\002\017\020\031"),
                 UI = AliasMap.Switcher,
-                Text = "   Show Mirado",
-                ExpandHandle = "ModMenu_ESPVehicle_Ex",
+                Text = _4rs("\189\157\157\157\238\213\210\202\157\240\212\207\220\217\210"),
+                ExpandHandle = _4rs("\050\127\093\086\127\087\092\071\109\119\097\098\100\087\090\091\081\094\087\109\119\074"),
                 GetFunc = function()
                     return _G.VIPConfig.EspVeh_Mirado
                 end,
@@ -6596,10 +6567,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESPVeh_Motor",
+                Key = _4rs("\081\028\062\053\028\052\063\036\014\020\002\001\007\052\057\014\028\062\037\062\035"),
                 UI = AliasMap.Switcher,
-                Text = "   Show Motorcycles",
-                ExpandHandle = "ModMenu_ESPVehicle_Ex",
+                Text = _4rs("\207\239\239\239\156\167\160\184\239\130\160\187\160\189\172\182\172\163\170\188"),
+                ExpandHandle = _4rs("\050\127\093\086\127\087\092\071\109\119\097\098\100\087\090\091\081\094\087\109\119\074"),
                 GetFunc = function()
                     return _G.VIPConfig.EspVeh_Motor
                 end,
@@ -6608,10 +6579,10 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESPVeh_Other",
+                Key = _4rs("\126\051\017\026\051\027\016\011\033\059\045\046\040\027\022\033\049\010\022\027\012"),
                 UI = AliasMap.Switcher,
-                Text = "   Show Others (Boat/BRDM)",
-                ExpandHandle = "ModMenu_ESPVehicle_Ex",
+                Text = _4rs("\079\111\111\111\028\039\032\056\111\000\059\039\042\061\060\111\103\013\032\046\059\096\013\029\011\002\102"),
+                ExpandHandle = _4rs("\050\127\093\086\127\087\092\071\109\119\097\098\100\087\090\091\081\094\087\109\119\074"),
                 GetFunc = function()
                     return _G.VIPConfig.EspVeh_Other
                 end,
@@ -6620,9 +6591,9 @@ function _G.InitModMenuTab()
                     return true
                 end
             }, {
-                Key = "ModMenu_ESP_V2_Ex",
+                Key = _4rs("\173\224\194\201\224\200\195\216\242\232\254\253\242\251\159\242\232\213"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "â¶ PLAYER ESP V2",
+                Text = _4rs("\091\185\205\237\123\011\023\026\002\030\009\123\030\008\011\123\013\105"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPConfig.EspV2Enable
@@ -6633,12 +6604,10 @@ function _G.InitModMenuTab()
                     if enabled then
                         pcall(function()
                             local msgBox = require(
-                                               "client.slua.logic.common.logic_common_msg_box")
-                            msgBox.Show(msgBox.SHOW_TYPE_ONE, "Warning",
-                                        "ESP v2 may lag and cause more heat
-
-ESP áá¯á¶áá¶ á¡áááºáááº Lag á áá¯ááºá¸áá­á¯áá°áá­á¯ááºáááº",
-                                        nil, nil, "OK")
+                                               _4rs("\112\019\028\025\021\030\004\094\003\028\005\017\094\028\031\023\025\019\094\019\031\029\029\031\030\094\028\031\023\025\019\047\019\031\029\029\031\030\047\029\003\023\047\018\031\008"))
+                            msgBox.Show(msgBox.SHOW_TYPE_ONE, _4rs("\074\029\043\056\036\035\036\045"),
+                                        _4rs("\024\093\075\072\056\110\042\056\117\121\097\056\116\121\127\056\121\118\124\056\123\121\109\107\125\056\117\119\106\125\056\112\125\121\108\018\018\093\075\072\056\249\152\141\249\152\183\249\152\174\249\152\157\249\152\174\056\249\152\185\249\152\134\249\152\157\249\152\162\249\152\134\249\152\146\249\152\162\056\084\121\127\056\249\153\149\056\249\152\142\249\152\183\249\152\140\249\152\162\249\152\160\249\152\141\249\152\181\249\152\183\249\152\141\249\152\168\249\152\140\249\152\181\249\152\183\249\152\156\249\152\162\249\152\134\249\152\146\249\152\162"),
+                                        nil, nil, _4rs("\187\244\240"))
                         end)
                         if _G.StartBunnyEspV2 then
                             _G.StartBunnyEspV2()
@@ -6652,10 +6621,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_ESP_V2_Line",
+                Key = _4rs("\093\016\050\057\016\056\051\040\002\024\014\013\002\011\111\002\017\052\051\056"),
                 UI = AliasMap.Switcher,
-                Text = "   Snap Line (Top Center)",
-                ExpandHandle = "ModMenu_ESP_V2_Ex",
+                Text = _4rs("\044\012\012\012\127\066\077\092\012\096\069\066\073\012\004\120\067\092\012\111\073\066\088\073\094\005"),
+                ExpandHandle = _4rs("\173\224\194\201\224\200\195\216\242\232\254\253\242\251\159\242\232\213"),
                 GetFunc = function()
                     return _G.VIPConfig.EspV2Line
                 end,
@@ -6664,20 +6633,20 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_ESP_V2_Box",
+                Key = _4rs("\207\130\160\171\130\170\161\186\144\138\156\159\144\153\253\144\141\160\183"),
                 UI = AliasMap.Switcher,
-                Text = "   Corner Box",
-                ExpandHandle = "ModMenu_ESP_V2_Ex",
+                Text = _4rs("\186\154\154\154\249\213\200\212\223\200\154\248\213\194"),
+                ExpandHandle = _4rs("\173\224\194\201\224\200\195\216\242\232\254\253\242\251\159\242\232\213"),
                 GetFunc = function() return _G.VIPConfig.EspV2Box end,
                 SetFunc = function(c, v)
                     _G.VIPConfig.EspV2Box = v
                     return true
                 end
             }, {
-                Key = "ModMenu_ESP_V2_Skel",
+                Key = _4rs("\055\122\088\083\122\082\089\066\104\114\100\103\104\097\005\104\100\092\082\091"),
                 UI = AliasMap.Switcher,
-                Text = "   Simple Skeleton",
-                ExpandHandle = "ModMenu_ESP_V2_Ex",
+                Text = _4rs("\132\164\164\164\215\237\233\244\232\225\164\215\239\225\232\225\240\235\234"),
+                ExpandHandle = _4rs("\173\224\194\201\224\200\195\216\242\232\254\253\242\251\159\242\232\213"),
                 GetFunc = function()
                     return _G.VIPConfig.EspV2Skeleton
                 end,
@@ -6686,10 +6655,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_ESP_V2_Name",
+                Key = _4rs("\131\206\236\231\206\230\237\246\220\198\208\211\220\213\177\220\205\226\238\230"),
                 UI = AliasMap.Switcher,
-                Text = "   Player Name",
-                ExpandHandle = "ModMenu_ESP_V2_Ex",
+                Text = _4rs("\234\202\202\202\186\134\139\147\143\152\202\164\139\135\143"),
+                ExpandHandle = _4rs("\173\224\194\201\224\200\195\216\242\232\254\253\242\251\159\242\232\213"),
                 GetFunc = function()
                     return _G.VIPConfig.EspV2Name
                 end,
@@ -6698,10 +6667,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_ESP_V2_Dist",
+                Key = _4rs("\210\159\189\182\159\183\188\167\141\151\129\130\141\132\224\141\150\187\161\166"),
                 UI = AliasMap.Switcher,
-                Text = "   Distance",
-                ExpandHandle = "ModMenu_ESP_V2_Ex",
+                Text = _4rs("\079\111\111\111\011\038\060\059\046\033\044\042"),
+                ExpandHandle = _4rs("\173\224\194\201\224\200\195\216\242\232\254\253\242\251\159\242\232\213"),
                 GetFunc = function()
                     return _G.VIPConfig.EspV2Distance
                 end,
@@ -6710,20 +6679,20 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_ESP_V2_HP",
+                Key = _4rs("\046\099\065\074\099\075\064\091\113\107\125\126\113\120\028\113\102\126"),
                 UI = AliasMap.Switcher,
-                Text = "   Health Bar",
-                ExpandHandle = "ModMenu_ESP_V2_Ex",
+                Text = _4rs("\252\220\220\220\180\153\157\144\136\148\220\190\157\142"),
+                ExpandHandle = _4rs("\173\224\194\201\224\200\195\216\242\232\254\253\242\251\159\242\232\213"),
                 GetFunc = function() return _G.VIPConfig.EspV2HP end,
                 SetFunc = function(c, v)
                     _G.VIPConfig.EspV2HP = v
                     return true
                 end
             }, {
-                Key = "ModMenu_ESP_V2_Weapon",
+                Key = _4rs("\216\149\183\188\149\189\182\173\135\157\139\136\135\142\234\135\143\189\185\168\183\182"),
                 UI = AliasMap.Switcher,
-                Text = "   Weapon",
-                ExpandHandle = "ModMenu_ESP_V2_Ex",
+                Text = _4rs("\214\246\246\246\129\179\183\166\185\184"),
+                ExpandHandle = _4rs("\173\224\194\201\224\200\195\216\242\232\254\253\242\251\159\242\232\213"),
                 GetFunc = function()
                     return _G.VIPConfig.EspV2Weapon
                 end,
@@ -6732,10 +6701,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_ESP_V2_Status",
+                Key = _4rs("\002\079\109\102\079\103\108\119\093\071\081\082\093\084\048\093\081\118\099\118\119\113"),
                 UI = AliasMap.Switcher,
-                Text = "   Status (Knock / Aim)",
-                ExpandHandle = "ModMenu_ESP_V2_Ex",
+                Text = _4rs("\059\027\027\027\104\079\090\079\078\072\027\019\112\085\084\088\080\027\020\027\122\082\086\018"),
+                ExpandHandle = _4rs("\173\224\194\201\224\200\195\216\242\232\254\253\242\251\159\242\232\213"),
                 GetFunc = function()
                     return _G.VIPConfig.EspV2Status
                 end,
@@ -6744,12 +6713,12 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_ESP_V2_FPS",
+                Key = _4rs("\008\069\103\108\069\109\102\125\087\077\091\088\087\094\058\087\078\088\091"),
                 UI = AliasMap.Switcher,
-                Text = "   Render Rate",
-                SwitcherText = {"Adaptive", "30 FPS", "60 FPS"},
+                Text = _4rs("\172\140\140\140\254\201\194\200\201\222\140\254\205\216\201"),
+                SwitcherText = {_4rs("\253\188\153\156\141\137\148\139\152"), _4rs("\071\116\119\103\001\023\020"), _4rs("\164\146\148\132\226\244\247")},
                 SwitcherValue = {0, 30, 60},
-                ExpandHandle = "ModMenu_ESP_V2_Ex",
+                ExpandHandle = _4rs("\173\224\194\201\224\200\195\216\242\232\254\253\242\251\159\242\232\213"),
                 GetFunc = function()
                     local fps = tonumber(_G.VIPConfig.EspV2FPS) or 0
                     if fps ~= 30 and fps ~= 60 then fps = 0 end
@@ -6766,18 +6735,18 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
 
         local StackAimbot = {
             {
-                Key = "ModMenu_AutoHead",
+                Key = _4rs("\144\221\255\244\221\245\254\229\207\209\229\228\255\216\245\241\244"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "BASE AIMBOT (AIM ASSIST)",
+                Text = _4rs("\100\038\037\055\033\068\037\045\041\038\043\048\068\076\037\045\041\068\037\055\055\045\055\048\077"),
                 GetFunc = function() return _G.VIPConfig.AutoHead end,
                 SetFunc = function(c, v)
                     _G.VIPConfig.AutoHead = v
                     return true
                 end
             }, {
-                Key = "ModMenu_NoRecoil",
+                Key = _4rs("\130\207\237\230\207\231\236\247\221\204\237\208\231\225\237\235\238"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "NO RECOIL",
+                Text = _4rs("\060\114\115\028\110\121\127\115\117\112"),
                 GetFunc = function() return _G.VIPConfig.NoRecoil end,
                 SetFunc = function(c, v)
                     _G.VIPConfig.NoRecoil = v
@@ -6787,9 +6756,9 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_Crosshair",
+                Key = _4rs("\098\047\013\006\047\007\012\023\061\033\016\013\017\017\010\003\011\016"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "SMALL CROSSHAIR",
+                Text = _4rs("\046\125\099\111\098\098\014\109\124\097\125\125\102\111\103\124"),
                 GetFunc = function()
                     return _G.VIPConfig.Crosshair
                 end,
@@ -6798,9 +6767,9 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_MortarAim",
+                Key = _4rs("\064\013\047\036\013\037\046\053\031\013\047\050\052\033\050\001\041\045"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "MORTAR AIMBOT",
+                Text = _4rs("\239\162\160\189\187\174\189\207\174\166\162\173\160\187"),
                 GetFunc = function()
                     return _G.VIPConfig.MortarAim
                 end,
@@ -6813,9 +6782,9 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
 
         local StackAimbotV2 = {
             {
-                Key = "ModMenu_AT_Ex",
+                Key = _4rs("\125\048\018\025\048\024\019\008\034\060\041\034\056\005"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "â¶ TOUCH AIM (UNIVERSAL)",
+                Text = _4rs("\095\189\201\233\127\011\016\010\028\023\127\030\022\018\127\119\010\017\022\009\026\013\012\030\019\118"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchEnable
@@ -6832,10 +6801,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                 end
             }, 
             {
-                Key = "ModMenu_AT_Hip_Ex",
+                Key = _4rs("\048\125\095\084\125\085\094\069\111\113\100\111\120\089\064\111\117\072"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "   â¶ HIPFIRE AIMBOT",
-                ExpandHandle = "ModMenu_AT_Ex",
+                Text = _4rs("\113\081\081\081\147\231\199\081\057\056\033\055\056\035\052\081\048\056\060\051\062\037"),
+                ExpandHandle = _4rs("\125\048\018\025\048\024\019\008\034\060\041\034\056\005"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchHipfire
@@ -6845,10 +6814,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Hip_IgKnock",
+                Key = _4rs("\167\234\200\195\234\194\201\210\248\230\243\248\239\206\215\248\238\192\236\201\200\196\204"),
                 UI = AliasMap.Switcher,
-                Text = "      Ignore Knocked",
-                ExpandHandle = "ModMenu_AT_Hip_Ex",
+                Text = _4rs("\045\013\013\013\013\013\013\100\074\067\066\095\072\013\102\067\066\078\070\072\073"),
+                ExpandHandle = _4rs("\048\125\095\084\125\085\094\069\111\113\100\111\120\089\064\111\117\072"),
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchHipIgKnock
                 end,
@@ -6857,10 +6826,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Hip_IgBot",
+                Key = _4rs("\061\112\082\089\112\088\083\072\098\124\105\098\117\084\077\098\116\090\127\082\073"),
                 UI = AliasMap.Switcher,
-                Text = "      Ignore Bots",
-                ExpandHandle = "ModMenu_AT_Hip_Ex",
+                Text = _4rs("\077\109\109\109\109\109\109\004\042\035\034\063\040\109\015\034\057\062"),
+                ExpandHandle = _4rs("\048\125\095\084\125\085\094\069\111\113\100\111\120\089\064\111\117\072"),
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchHipIgBot
                 end,
@@ -6869,10 +6838,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Hip_Vis",
+                Key = _4rs("\106\039\005\014\039\015\004\031\053\043\062\053\034\003\026\053\060\003\025"),
                 UI = AliasMap.Switcher,
-                Text = "      Visibility Check",
-                ExpandHandle = "ModMenu_AT_Hip_Ex",
+                Text = _4rs("\199\231\231\231\231\231\231\145\174\180\174\165\174\171\174\179\190\231\132\175\162\164\172"),
+                ExpandHandle = _4rs("\048\125\095\084\125\085\094\069\111\113\100\111\120\089\064\111\117\072"),
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchHipVisCheck
                 end,
@@ -6881,10 +6850,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Hip_Prio",
+                Key = _4rs("\016\093\127\116\093\117\126\101\079\081\068\079\088\121\096\079\064\098\121\127"),
                 UI = AliasMap.Slider,
-                Text = "      Priority (1:Crosshair 2:Distance 3:HP)",
-                ExpandHandle = "ModMenu_AT_Hip_Ex",
+                Text = _4rs("\074\106\106\106\106\106\106\026\056\035\037\056\035\062\051\106\098\123\112\009\056\037\057\057\034\043\035\056\106\120\112\014\035\057\062\043\036\041\047\106\121\112\002\026\099"),
+                ExpandHandle = _4rs("\048\125\095\084\125\085\094\069\111\113\100\111\120\089\064\111\117\072"),
                 MinValue = 1,
                 MaxValue = 4,
                 min = 1,
@@ -6902,10 +6871,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Hip_Bone",
+                Key = _4rs("\099\046\012\007\046\006\013\022\060\034\055\060\043\010\019\060\033\012\013\006"),
                 UI = AliasMap.Slider,
-                Text = "      Bone (1:Head 2:Chest 3:Stomach 4:Pelvis)",
-                ExpandHandle = "ModMenu_AT_Hip_Ex",
+                Text = _4rs("\159\191\191\191\191\191\191\221\240\241\250\191\183\174\165\215\250\254\251\191\173\165\220\247\250\236\235\191\172\165\204\235\240\242\254\252\247\191\171\165\207\250\243\233\246\236\182"),
+                ExpandHandle = _4rs("\048\125\095\084\125\085\094\069\111\113\100\111\120\089\064\111\117\072"),
                 MinValue = 1,
                 MaxValue = 4,
                 min = 1,
@@ -6923,10 +6892,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Hip_Cond",
+                Key = _4rs("\099\046\012\007\046\006\013\022\060\034\055\060\043\010\019\060\032\012\013\007"),
                 UI = AliasMap.Slider,
-                Text = "      Trigger (1:On Fire, 2:Always)",
-                ExpandHandle = "ModMenu_AT_Hip_Ex",
+                Text = _4rs("\222\254\254\254\254\254\254\138\172\183\185\185\187\172\254\246\239\228\145\176\254\152\183\172\187\242\254\236\228\159\178\169\191\167\173\247"),
+                ExpandHandle = _4rs("\048\125\095\084\125\085\094\069\111\113\100\111\120\089\064\111\117\072"),
                 MinValue = 1,
                 MaxValue = 2,
                 min = 1,
@@ -6944,10 +6913,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Hip_Spd",
+                Key = _4rs("\020\089\123\112\089\113\122\097\075\085\064\075\092\125\100\075\071\100\112"),
                 UI = AliasMap.Slider,
-                Text = "      Smoothness / Speed (1-100)",
-                ExpandHandle = "ModMenu_AT_Hip_Ex",
+                Text = _4rs("\220\252\252\252\252\252\252\143\177\179\179\168\180\178\185\175\175\252\243\252\143\172\185\185\184\252\244\237\241\237\236\236\245"),
+                ExpandHandle = _4rs("\048\125\095\084\125\085\094\069\111\113\100\111\120\089\064\111\117\072"),
                 MinValue = 1,
                 MaxValue = 100,
                 min = 1,
@@ -6960,10 +6929,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Hip_FOV",
+                Key = _4rs("\200\133\167\172\133\173\166\189\151\137\156\151\128\161\184\151\142\135\158"),
                 UI = AliasMap.Slider,
-                Text = "      FOV Radius (1-100)",
-                ExpandHandle = "ModMenu_AT_Hip_Ex",
+                Text = _4rs("\147\179\179\179\179\179\179\213\220\197\179\193\242\247\250\230\224\179\187\162\190\162\163\163\186"),
+                ExpandHandle = _4rs("\048\125\095\084\125\085\094\069\111\113\100\111\120\089\064\111\117\072"),
                 MinValue = 1,
                 MaxValue = 100,
                 min = 1,
@@ -6976,10 +6945,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Hip_Dist",
+                Key = _4rs("\085\024\058\049\024\048\059\032\010\020\001\010\029\060\037\010\017\060\038\033"),
                 UI = AliasMap.Slider,
-                Text = "      Distance Limit (1-500m)",
-                ExpandHandle = "ModMenu_AT_Hip_Ex",
+                Text = _4rs("\151\183\183\183\183\183\183\211\254\228\227\246\249\244\242\183\219\254\250\254\227\183\191\166\186\162\167\167\250\190"),
+                ExpandHandle = _4rs("\048\125\095\084\125\085\094\069\111\113\100\111\120\089\064\111\117\072"),
                 MinValue = 1,
                 MaxValue = 100,
                 min = 1,
@@ -6994,10 +6963,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                 end
             }, 
             {
-                Key = "ModMenu_AT_SG_Ex",
+                Key = _4rs("\197\136\170\161\136\160\171\176\154\132\145\154\150\130\154\128\189"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "   â¶ SHOTGUN AIMBOT",
-                ExpandHandle = "ModMenu_AT_Ex",
+                Text = _4rs("\116\084\084\084\150\226\194\084\039\060\059\032\051\033\058\084\053\061\057\054\059\032"),
+                ExpandHandle = _4rs("\125\048\018\025\048\024\019\008\034\060\041\034\056\005"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchSG
@@ -7007,10 +6976,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_SG_AutoFire",
+                Key = _4rs("\243\190\156\151\190\150\157\134\172\178\167\172\160\180\172\178\134\135\156\181\154\129\150"),
                 UI = AliasMap.Switcher,
-                Text = "      Auto Fire",
-                ExpandHandle = "ModMenu_AT_SG_Ex",
+                Text = _4rs("\109\077\077\077\077\077\077\044\024\025\002\077\043\004\031\008"),
+                ExpandHandle = _4rs("\197\136\170\161\136\160\171\176\154\132\145\154\150\130\154\128\189"),
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchSGAutoFire
                 end,
@@ -7019,10 +6988,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_SG_IgKnock",
+                Key = _4rs("\061\112\082\089\112\088\083\072\098\124\105\098\110\122\098\116\090\118\083\082\094\086"),
                 UI = AliasMap.Switcher,
-                Text = "      Ignore Knocked",
-                ExpandHandle = "ModMenu_AT_SG_Ex",
+                Text = _4rs("\045\013\013\013\013\013\013\100\074\067\066\095\072\013\102\067\066\078\070\072\073"),
+                ExpandHandle = _4rs("\197\136\170\161\136\160\171\176\154\132\145\154\150\130\154\128\189"),
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchSGIgKnock
                 end,
@@ -7031,10 +7000,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_SG_IgBot",
+                Key = _4rs("\210\159\189\182\159\183\188\167\141\147\134\141\129\149\141\155\181\144\189\166"),
                 UI = AliasMap.Switcher,
-                Text = "      Ignore Bots",
-                ExpandHandle = "ModMenu_AT_SG_Ex",
+                Text = _4rs("\077\109\109\109\109\109\109\004\042\035\034\063\040\109\015\034\057\062"),
+                ExpandHandle = _4rs("\197\136\170\161\136\160\171\176\154\132\145\154\150\130\154\128\189"),
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchSGIgBot
                 end,
@@ -7043,10 +7012,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_SG_Vis",
+                Key = _4rs("\255\178\144\155\178\154\145\138\160\190\171\160\172\184\160\169\150\140"),
                 UI = AliasMap.Switcher,
-                Text = "      Visibility Check",
-                ExpandHandle = "ModMenu_AT_SG_Ex",
+                Text = _4rs("\199\231\231\231\231\231\231\145\174\180\174\165\174\171\174\179\190\231\132\175\162\164\172"),
+                ExpandHandle = _4rs("\197\136\170\161\136\160\171\176\154\132\145\154\150\130\154\128\189"),
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchSGVisCheck
                 end,
@@ -7055,10 +7024,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_SG_Prio",
+                Key = _4rs("\165\232\202\193\232\192\203\208\250\228\241\250\246\226\250\245\215\204\202"),
                 UI = AliasMap.Slider,
-                Text = "      Priority (1:Crosshair 2:Distance 3:HP)",
-                ExpandHandle = "ModMenu_AT_SG_Ex",
+                Text = _4rs("\074\106\106\106\106\106\106\026\056\035\037\056\035\062\051\106\098\123\112\009\056\037\057\057\034\043\035\056\106\120\112\014\035\057\062\043\036\041\047\106\121\112\002\026\099"),
+                ExpandHandle = _4rs("\197\136\170\161\136\160\171\176\154\132\145\154\150\130\154\128\189"),
                 MinValue = 1,
                 MaxValue = 4,
                 min = 1,
@@ -7076,10 +7045,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_SG_Bone",
+                Key = _4rs("\248\181\151\156\181\157\150\141\167\185\172\167\171\191\167\186\151\150\157"),
                 UI = AliasMap.Slider,
-                Text = "      Bone (1:Head 2:Chest 3:Stomach 4:Pelvis)",
-                ExpandHandle = "ModMenu_AT_SG_Ex",
+                Text = _4rs("\159\191\191\191\191\191\191\221\240\241\250\191\183\174\165\215\250\254\251\191\173\165\220\247\250\236\235\191\172\165\204\235\240\242\254\252\247\191\171\165\207\250\243\233\246\236\182"),
+                ExpandHandle = _4rs("\197\136\170\161\136\160\171\176\154\132\145\154\150\130\154\128\189"),
                 MinValue = 1,
                 MaxValue = 4,
                 min = 1,
@@ -7097,10 +7066,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_SG_Cond",
+                Key = _4rs("\248\181\151\156\181\157\150\141\167\185\172\167\171\191\167\187\151\150\156"),
                 UI = AliasMap.Slider,
-                Text = "      Trigger (1:On Fire, 2:Always)",
-                ExpandHandle = "ModMenu_AT_SG_Ex",
+                Text = _4rs("\222\254\254\254\254\254\254\138\172\183\185\185\187\172\254\246\239\228\145\176\254\152\183\172\187\242\254\236\228\159\178\169\191\167\173\247"),
+                ExpandHandle = _4rs("\197\136\170\161\136\160\171\176\154\132\145\154\150\130\154\128\189"),
                 MinValue = 1,
                 MaxValue = 2,
                 min = 1,
@@ -7118,10 +7087,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_SG_Spd",
+                Key = _4rs("\169\228\198\205\228\204\199\220\246\232\253\246\250\238\246\250\217\205"),
                 UI = AliasMap.Slider,
-                Text = "      Smoothness / Speed (1-100)",
-                ExpandHandle = "ModMenu_AT_SG_Ex",
+                Text = _4rs("\220\252\252\252\252\252\252\143\177\179\179\168\180\178\185\175\175\252\243\252\143\172\185\185\184\252\244\237\241\237\236\236\245"),
+                ExpandHandle = _4rs("\197\136\170\161\136\160\171\176\154\132\145\154\150\130\154\128\189"),
                 MinValue = 1,
                 MaxValue = 100,
                 min = 1,
@@ -7134,10 +7103,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_SG_FOV",
+                Key = _4rs("\094\019\049\058\019\059\048\043\001\031\010\001\013\025\001\024\017\008"),
                 UI = AliasMap.Slider,
-                Text = "      FOV Radius (1-100)",
-                ExpandHandle = "ModMenu_AT_SG_Ex",
+                Text = _4rs("\147\179\179\179\179\179\179\213\220\197\179\193\242\247\250\230\224\179\187\162\190\162\163\163\186"),
+                ExpandHandle = _4rs("\197\136\170\161\136\160\171\176\154\132\145\154\150\130\154\128\189"),
                 MinValue = 1,
                 MaxValue = 100,
                 min = 1,
@@ -7150,10 +7119,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_SG_Dist",
+                Key = _4rs("\234\167\133\142\167\143\132\159\181\171\190\181\185\173\181\174\131\153\158"),
                 UI = AliasMap.Slider,
-                Text = "      Distance Limit (1-100m)",
-                ExpandHandle = "ModMenu_AT_SG_Ex",
+                Text = _4rs("\027\059\059\059\059\059\059\095\114\104\111\122\117\120\126\059\087\114\118\114\111\059\051\042\054\042\043\043\118\050"),
+                ExpandHandle = _4rs("\197\136\170\161\136\160\171\176\154\132\145\154\150\130\154\128\189"),
                 MinValue = 1,
                 MaxValue = 100,
                 min = 1,
@@ -7167,10 +7136,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                 end
             }, 
             {
-                Key = "ModMenu_AT_ScopeAll_Ex",
+                Key = _4rs("\191\242\208\219\242\218\209\202\224\254\235\224\236\220\208\207\218\254\211\211\224\250\199"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "   â¶ SCOPE AIMBOT",
-                ExpandHandle = "ModMenu_AT_Ex",
+                Text = _4rs("\075\107\107\107\169\221\253\107\024\008\004\027\014\107\010\002\006\009\004\031"),
+                ExpandHandle = _4rs("\125\048\018\025\048\024\019\008\034\060\041\034\056\005"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchScopeAll
@@ -7180,10 +7149,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_ScopeAll_IgKnock",
+                Key = _4rs("\055\122\088\083\122\082\089\066\104\118\099\104\100\084\088\071\082\118\091\091\104\126\080\124\089\088\084\092"),
                 UI = AliasMap.Switcher,
-                Text = "      Ignore Knocked",
-                ExpandHandle = "ModMenu_AT_ScopeAll_Ex",
+                Text = _4rs("\045\013\013\013\013\013\013\100\074\067\066\095\072\013\102\067\066\078\070\072\073"),
+                ExpandHandle = _4rs("\191\242\208\219\242\218\209\202\224\254\235\224\236\220\208\207\218\254\211\211\224\250\199"),
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchScopeIgKnock
                 end,
@@ -7192,10 +7161,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_ScopeAll_IgBot",
+                Key = _4rs("\204\129\163\168\129\169\162\185\147\141\152\147\159\175\163\188\169\141\160\160\147\133\171\142\163\184"),
                 UI = AliasMap.Switcher,
-                Text = "      Ignore Bots",
-                ExpandHandle = "ModMenu_AT_ScopeAll_Ex",
+                Text = _4rs("\077\109\109\109\109\109\109\004\042\035\034\063\040\109\015\034\057\062"),
+                ExpandHandle = _4rs("\191\242\208\219\242\218\209\202\224\254\235\224\236\220\208\207\218\254\211\211\224\250\199"),
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchScopeIgBot
                 end,
@@ -7204,10 +7173,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_ScopeAll_Vis",
+                Key = _4rs("\249\180\150\157\180\156\151\140\166\184\173\166\170\154\150\137\156\184\149\149\166\175\144\138"),
                 UI = AliasMap.Switcher,
-                Text = "      Visibility Check",
-                ExpandHandle = "ModMenu_AT_ScopeAll_Ex",
+                Text = _4rs("\199\231\231\231\231\231\231\145\174\180\174\165\174\171\174\179\190\231\132\175\162\164\172"),
+                ExpandHandle = _4rs("\191\242\208\219\242\218\209\202\224\254\235\224\236\220\208\207\218\254\211\211\224\250\199"),
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchScopeVisCheck
                 end,
@@ -7216,10 +7185,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_ScopeAll_Prio",
+                Key = _4rs("\159\210\240\251\210\250\241\234\192\222\203\192\204\252\240\239\250\222\243\243\192\207\237\246\240"),
                 UI = AliasMap.Slider,
-                Text = "      Priority (1:Crosshair 2:Distance 3:HP)",
-                ExpandHandle = "ModMenu_AT_ScopeAll_Ex",
+                Text = _4rs("\074\106\106\106\106\106\106\026\056\035\037\056\035\062\051\106\098\123\112\009\056\037\057\057\034\043\035\056\106\120\112\014\035\057\062\043\036\041\047\106\121\112\002\026\099"),
+                ExpandHandle = _4rs("\191\242\208\219\242\218\209\202\224\254\235\224\236\220\208\207\218\254\211\211\224\250\199"),
                 MinValue = 1,
                 MaxValue = 4,
                 min = 1,
@@ -7237,10 +7206,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_ScopeAll_Bone",
+                Key = _4rs("\242\191\157\150\191\151\156\135\173\179\166\173\161\145\157\130\151\179\158\158\173\176\157\156\151"),
                 UI = AliasMap.Slider,
-                Text = "      Bone (1:Head 2:Chest 3:Stomach 4:Pelvis)",
-                ExpandHandle = "ModMenu_AT_ScopeAll_Ex",
+                Text = _4rs("\159\191\191\191\191\191\191\221\240\241\250\191\183\174\165\215\250\254\251\191\173\165\220\247\250\236\235\191\172\165\204\235\240\242\254\252\247\191\171\165\207\250\243\233\246\236\182"),
+                ExpandHandle = _4rs("\191\242\208\219\242\218\209\202\224\254\235\224\236\220\208\207\218\254\211\211\224\250\199"),
                 MinValue = 1,
                 MaxValue = 4,
                 min = 1,
@@ -7258,10 +7227,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_ScopeAll_Cond",
+                Key = _4rs("\242\191\157\150\191\151\156\135\173\179\166\173\161\145\157\130\151\179\158\158\173\177\157\156\150"),
                 UI = AliasMap.Slider,
-                Text = "      Trigger (1:On Fire, 2:Always)",
-                ExpandHandle = "ModMenu_AT_ScopeAll_Ex",
+                Text = _4rs("\222\254\254\254\254\254\254\138\172\183\185\185\187\172\254\246\239\228\145\176\254\152\183\172\187\242\254\236\228\159\178\169\191\167\173\247"),
+                ExpandHandle = _4rs("\191\242\208\219\242\218\209\202\224\254\235\224\236\220\208\207\218\254\211\211\224\250\199"),
                 MinValue = 1,
                 MaxValue = 2,
                 min = 1,
@@ -7279,10 +7248,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_ScopeAll_Spd",
+                Key = _4rs("\163\238\204\199\238\198\205\214\252\226\247\252\240\192\204\211\198\226\207\207\252\240\211\199"),
                 UI = AliasMap.Slider,
-                Text = "      Smoothness / Speed (1-100)",
-                ExpandHandle = "ModMenu_AT_ScopeAll_Ex",
+                Text = _4rs("\220\252\252\252\252\252\252\143\177\179\179\168\180\178\185\175\175\252\243\252\143\172\185\185\184\252\244\237\241\237\236\236\245"),
+                ExpandHandle = _4rs("\191\242\208\219\242\218\209\202\224\254\235\224\236\220\208\207\218\254\211\211\224\250\199"),
                 MinValue = 1,
                 MaxValue = 100,
                 min = 1,
@@ -7295,10 +7264,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_ScopeAll_FOV",
+                Key = _4rs("\088\021\055\060\021\061\054\045\007\025\012\007\011\059\055\040\061\025\052\052\007\030\023\014"),
                 UI = AliasMap.Slider,
-                Text = "      FOV Radius (1-100)",
-                ExpandHandle = "ModMenu_AT_ScopeAll_Ex",
+                Text = _4rs("\147\179\179\179\179\179\179\213\220\197\179\193\242\247\250\230\224\179\187\162\190\162\163\163\186"),
+                ExpandHandle = _4rs("\191\242\208\219\242\218\209\202\224\254\235\224\236\220\208\207\218\254\211\211\224\250\199"),
                 MinValue = 1,
                 MaxValue = 100,
                 min = 1,
@@ -7311,10 +7280,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_ScopeAll_Dist",
+                Key = _4rs("\228\169\139\128\169\129\138\145\187\165\176\187\183\135\139\148\129\165\136\136\187\160\141\151\144"),
                 UI = AliasMap.Slider,
-                Text = "      Distance Limit (1-500m)",
-                ExpandHandle = "ModMenu_AT_ScopeAll_Ex",
+                Text = _4rs("\151\183\183\183\183\183\183\211\254\228\227\246\249\244\242\183\219\254\250\254\227\183\191\166\186\162\167\167\250\190"),
+                ExpandHandle = _4rs("\191\242\208\219\242\218\209\202\224\254\235\224\236\220\208\207\218\254\211\211\224\250\199"),
                 MinValue = 1,
                 MaxValue = 100,
                 min = 1,
@@ -7328,10 +7297,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_ScopeAll_Pred",
+                Key = _4rs("\204\129\163\168\129\169\162\185\147\141\152\147\159\175\163\188\169\141\160\160\147\156\190\169\168"),
                 UI = AliasMap.Slider,
-                Text = "      Prediction Value",
-                ExpandHandle = "ModMenu_AT_ScopeAll_Ex",
+                Text = _4rs("\192\224\224\224\224\224\224\144\178\165\164\169\163\180\169\175\174\224\150\161\172\181\165"),
+                ExpandHandle = _4rs("\191\242\208\219\242\218\209\202\224\254\235\224\236\220\208\207\218\254\211\211\224\250\199"),
                 MinValue = 0,
                 MaxValue = 100,
                 min = 0,
@@ -7344,10 +7313,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_ScopeAll_Recoil",
+                Key = _4rs("\117\056\026\017\056\016\027\000\042\052\033\042\038\022\026\005\016\052\025\025\042\039\016\022\026\028\025"),
                 UI = AliasMap.Slider,
-                Text = "      Auto Recoil Comp.",
-                ExpandHandle = "ModMenu_AT_ScopeAll_Ex",
+                Text = _4rs("\180\148\148\148\148\148\148\245\193\192\219\148\230\209\215\219\221\216\148\247\219\217\196\154"),
+                ExpandHandle = _4rs("\191\242\208\219\242\218\209\202\224\254\235\224\236\220\208\207\218\254\211\211\224\250\199"),
                 MinValue = 0,
                 MaxValue = 50,
                 min = 0,
@@ -7361,10 +7330,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                 end
             }, 
             {
-                Key = "ModMenu_AT_Sniper_Ex",
+                Key = _4rs("\012\065\099\104\065\105\098\121\083\077\088\083\095\098\101\124\105\126\083\073\116"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "   â¶ SNIPER AIMBOT",
-                ExpandHandle = "ModMenu_AT_Ex",
+                Text = _4rs("\223\255\255\255\061\073\105\255\140\145\150\143\154\141\255\158\150\146\157\144\139"),
+                ExpandHandle = _4rs("\125\048\018\025\048\024\019\008\034\060\041\034\056\005"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchScopeSniper
@@ -7374,10 +7343,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Sniper_IgKnock",
+                Key = _4rs("\131\206\236\231\206\230\237\246\220\194\215\220\208\237\234\243\230\241\220\202\228\200\237\236\224\232"),
                 UI = AliasMap.Switcher,
-                Text = "      Ignore Knocked",
-                ExpandHandle = "ModMenu_AT_Sniper_Ex",
+                Text = _4rs("\045\013\013\013\013\013\013\100\074\067\066\095\072\013\102\067\066\078\070\072\073"),
+                ExpandHandle = _4rs("\012\065\099\104\065\105\098\121\083\077\088\083\095\098\101\124\105\126\083\073\116"),
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchSniperIgKnock
                 end,
@@ -7386,10 +7355,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Sniper_IgBot",
+                Key = _4rs("\025\084\118\125\084\124\119\108\070\088\077\070\074\119\112\105\124\107\070\080\126\091\118\109"),
                 UI = AliasMap.Switcher,
-                Text = "      Ignore Bots",
-                ExpandHandle = "ModMenu_AT_Sniper_Ex",
+                Text = _4rs("\077\109\109\109\109\109\109\004\042\035\034\063\040\109\015\034\057\062"),
+                ExpandHandle = _4rs("\012\065\099\104\065\105\098\121\083\077\088\083\095\098\101\124\105\126\083\073\116"),
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchSniperIgBot
                 end,
@@ -7398,10 +7367,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Sniper_Vis",
+                Key = _4rs("\070\011\041\034\011\035\040\051\025\007\018\025\021\040\047\054\035\052\025\016\047\053"),
                 UI = AliasMap.Switcher,
-                Text = "      Visibility Check",
-                ExpandHandle = "ModMenu_AT_Sniper_Ex",
+                Text = _4rs("\199\231\231\231\231\231\231\145\174\180\174\165\174\171\174\179\190\231\132\175\162\164\172"),
+                ExpandHandle = _4rs("\012\065\099\104\065\105\098\121\083\077\088\083\095\098\101\124\105\126\083\073\116"),
                 GetFunc = function()
                     return _G.VIPConfig.AimTouchSniperVisCheck
                 end,
@@ -7410,10 +7379,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Sniper_Prio",
+                Key = _4rs("\235\166\132\143\166\142\133\158\180\170\191\180\184\133\130\155\142\153\180\187\153\130\132"),
                 UI = AliasMap.Slider,
-                Text = "      Priority (1:Crosshair 2:Distance 3:HP)",
-                ExpandHandle = "ModMenu_AT_Sniper_Ex",
+                Text = _4rs("\074\106\106\106\106\106\106\026\056\035\037\056\035\062\051\106\098\123\112\009\056\037\057\057\034\043\035\056\106\120\112\014\035\057\062\043\036\041\047\106\121\112\002\026\099"),
+                ExpandHandle = _4rs("\012\065\099\104\065\105\098\121\083\077\088\083\095\098\101\124\105\126\083\073\116"),
                 MinValue = 1,
                 MaxValue = 4,
                 min = 1,
@@ -7431,10 +7400,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Sniper_Bone",
+                Key = _4rs("\063\114\080\091\114\090\081\074\096\126\107\096\108\081\086\079\090\077\096\125\080\081\090"),
                 UI = AliasMap.Slider,
-                Text = "      Bone (1:Head 2:Chest 3:Stomach 4:Pelvis)",
-                ExpandHandle = "ModMenu_AT_Sniper_Ex",
+                Text = _4rs("\159\191\191\191\191\191\191\221\240\241\250\191\183\174\165\215\250\254\251\191\173\165\220\247\250\236\235\191\172\165\204\235\240\242\254\252\247\191\171\165\207\250\243\233\246\236\182"),
+                ExpandHandle = _4rs("\012\065\099\104\065\105\098\121\083\077\088\083\095\098\101\124\105\126\083\073\116"),
                 MinValue = 1,
                 MaxValue = 4,
                 min = 1,
@@ -7452,10 +7421,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Sniper_Cond",
+                Key = _4rs("\063\114\080\091\114\090\081\074\096\126\107\096\108\081\086\079\090\077\096\124\080\081\091"),
                 UI = AliasMap.Slider,
-                Text = "      Trigger (1:On Fire, 2:Always)",
-                ExpandHandle = "ModMenu_AT_Sniper_Ex",
+                Text = _4rs("\222\254\254\254\254\254\254\138\172\183\185\185\187\172\254\246\239\228\145\176\254\152\183\172\187\242\254\236\228\159\178\169\191\167\173\247"),
+                ExpandHandle = _4rs("\012\065\099\104\065\105\098\121\083\077\088\083\095\098\101\124\105\126\083\073\116"),
                 MinValue = 1,
                 MaxValue = 2,
                 min = 1,
@@ -7473,10 +7442,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Sniper_Spd",
+                Key = _4rs("\239\162\128\139\162\138\129\154\176\174\187\176\188\129\134\159\138\157\176\188\159\139"),
                 UI = AliasMap.Slider,
-                Text = "      Smoothness / Speed (1-100)",
-                ExpandHandle = "ModMenu_AT_Sniper_Ex",
+                Text = _4rs("\220\252\252\252\252\252\252\143\177\179\179\168\180\178\185\175\175\252\243\252\143\172\185\185\184\252\244\237\241\237\236\236\245"),
+                ExpandHandle = _4rs("\012\065\099\104\065\105\098\121\083\077\088\083\095\098\101\124\105\126\083\073\116"),
                 MinValue = 1,
                 MaxValue = 100,
                 min = 1,
@@ -7489,10 +7458,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Sniper_FOV",
+                Key = _4rs("\164\233\203\192\233\193\202\209\251\229\240\251\247\202\205\212\193\214\251\226\235\242"),
                 UI = AliasMap.Slider,
-                Text = "      FOV Radius (1-100)",
-                ExpandHandle = "ModMenu_AT_Sniper_Ex",
+                Text = _4rs("\147\179\179\179\179\179\179\213\220\197\179\193\242\247\250\230\224\179\187\162\190\162\163\163\186"),
+                ExpandHandle = _4rs("\012\065\099\104\065\105\098\121\083\077\088\083\095\098\101\124\105\126\083\073\116"),
                 MinValue = 1,
                 MaxValue = 100,
                 min = 1,
@@ -7505,10 +7474,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Sniper_Dist",
+                Key = _4rs("\049\124\094\085\124\084\095\068\110\112\101\110\098\095\088\065\084\067\110\117\088\066\069"),
                 UI = AliasMap.Slider,
-                Text = "      Distance Limit (1-500m)",
-                ExpandHandle = "ModMenu_AT_Sniper_Ex",
+                Text = _4rs("\151\183\183\183\183\183\183\211\254\228\227\246\249\244\242\183\219\254\250\254\227\183\191\166\186\162\167\167\250\190"),
+                ExpandHandle = _4rs("\012\065\099\104\065\105\098\121\083\077\088\083\095\098\101\124\105\126\083\073\116"),
                 MinValue = 1,
                 MaxValue = 100,
                 min = 1,
@@ -7522,10 +7491,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_AT_Sniper_Pred",
+                Key = _4rs("\025\084\118\125\084\124\119\108\070\088\077\070\074\119\112\105\124\107\070\073\107\124\125"),
                 UI = AliasMap.Slider,
-                Text = "      Prediction Value (0-100)",
-                ExpandHandle = "ModMenu_AT_Sniper_Ex",
+                Text = _4rs("\116\084\084\084\084\084\084\036\006\017\016\029\023\000\029\027\026\084\034\021\024\001\017\084\092\068\089\069\068\068\093"),
+                ExpandHandle = _4rs("\012\065\099\104\065\105\098\121\083\077\088\083\095\098\101\124\105\126\083\073\116"),
                 MinValue = 0,
                 MaxValue = 100,
                 min = 0,
@@ -7547,9 +7516,9 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
 
         local StackSkin = {
             {
-                Key = "ModMenu_ModSkin",
+                Key = _4rs("\027\086\116\127\086\126\117\110\068\086\116\127\072\112\114\117"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "â¶ ENABLE SKINS",
+                Text = _4rs("\194\032\084\116\226\135\140\131\128\142\135\226\145\137\139\140\145"),
                 ExpandIndex = 0,
                 GetFunc = function() return _G.VIPConfig.ModSkin end,
                 SetFunc = function(c, v)
@@ -7581,10 +7550,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_SkinAttachment",
+                Key = _4rs("\179\254\220\215\254\214\221\198\236\224\216\218\221\242\199\199\210\208\219\222\214\221\199"),
                 UI = AliasMap.Switcher,
-                Text = "   Weapon Attachments",
-                ExpandHandle = "ModMenu_ModSkin",
+                Text = _4rs("\086\118\118\118\001\051\055\038\057\056\118\023\034\034\055\053\062\059\051\056\034\037"),
+                ExpandHandle = _4rs("\027\086\116\127\086\126\117\110\068\086\116\127\072\112\114\117"),
                 GetFunc = function()
                     return _G.VIPConfig.ModSkin and _G.VIPConfig.SkinAttachment
                 end,
@@ -7601,10 +7570,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_SkinDeadBox",
+                Key = _4rs("\181\248\218\209\248\208\219\192\234\230\222\220\219\241\208\212\209\247\218\205"),
                 UI = AliasMap.Switcher,
-                Text = "   Deadbox",
-                ExpandHandle = "ModMenu_ModSkin",
+                Text = _4rs("\052\020\020\020\112\081\085\080\086\091\076"),
+                ExpandHandle = _4rs("\027\086\116\127\086\126\117\110\068\086\116\127\072\112\114\117"),
                 GetFunc = function()
                     return _G.VIPConfig.ModSkin and _G.VIPConfig.SkinDeadBox
                 end,
@@ -7615,10 +7584,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_KillCountUI",
+                Key = _4rs("\143\194\224\235\194\234\225\250\208\196\230\227\227\204\224\250\225\251\218\198"),
                 UI = AliasMap.Switcher,
-                Text = "   Kill Counter UI",
-                ExpandHandle = "ModMenu_ModSkin",
+                Text = _4rs("\089\121\121\121\018\048\053\053\121\026\054\044\055\045\060\043\121\012\016"),
+                ExpandHandle = _4rs("\027\086\116\127\086\126\117\110\068\086\116\127\072\112\114\117"),
                 GetFunc = function()
                     return _G.VIPConfig.ModSkin and _G.VIPConfig.KillCountUI
                 end,
@@ -7633,9 +7602,9 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_ModEmote",
+                Key = _4rs("\099\046\012\007\046\006\013\022\060\046\012\007\038\014\012\023\006"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "ENABLE EMOTES (INVENTORY/LOBBY/GAME)",
+                Text = _4rs("\241\180\191\176\179\189\180\209\180\188\190\165\180\162\209\217\184\191\167\180\191\165\190\163\168\222\189\190\179\179\168\222\182\176\188\180\216"),
                 GetFunc = function() return _G.VIPConfig.ModEmote end,
                 SetFunc = function(c, v)
                     _G.VIPConfig.ModEmote = v == true or tonumber(v) == 1
@@ -7658,9 +7627,9 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
 
         local StackCombat = {
             {
-                Key = "ModMenu_BT",
+                Key = _4rs("\019\094\124\119\094\118\125\102\076\081\071"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "â¶ BULLET TRACK",
+                Text = _4rs("\118\148\224\192\086\052\035\058\058\051\034\086\034\036\055\053\061"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPConfig.BulletTrack == true
@@ -7691,10 +7660,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_BTRange",
+                Key = _4rs("\007\074\104\099\074\098\105\114\088\069\083\085\102\105\096\098"),
                 UI = AliasMap.Slider,
-                Text = "   Aim FOV Radius (50-1000 px)",
-                ExpandHandle = "ModMenu_BT",
+                Text = _4rs("\252\220\220\220\189\149\145\220\186\179\170\220\174\157\152\149\137\143\220\212\201\204\209\205\204\204\204\220\140\132\213"),
+                ExpandHandle = _4rs("\019\094\124\119\094\118\125\102\076\081\071"),
                 MinValue = 50,
                 MaxValue = 1000,
                 min = 50,
@@ -7711,11 +7680,11 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_BTPart",
+                Key = _4rs("\145\220\254\245\220\244\255\228\206\211\197\193\240\227\229"),
                 UI = AliasMap.Switcher,
-                Text = "   Target Bone",
-                ExpandHandle = "ModMenu_BT",
-                SwitcherText = {"Head", "Neck", "Chest"},
+                Text = _4rs("\141\173\173\173\217\236\255\234\232\249\173\207\226\227\232"),
+                ExpandHandle = _4rs("\019\094\124\119\094\118\125\102\076\081\071"),
+                SwitcherText = {_4rs("\255\183\154\158\155"), _4rs("\210\156\183\177\185"), _4rs("\044\111\068\073\095\088")},
                 SwitcherValue = {0, 1, 2},
                 GetFunc = function()
                     return tonumber(_G.VIPConfig.BTPart) or 0
@@ -7727,10 +7696,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_BTProb",
+                Key = _4rs("\021\088\122\113\088\112\123\096\074\087\065\069\103\122\119"),
                 UI = AliasMap.Slider,
-                Text = "   BT Power (10-100%)",
-                ExpandHandle = "ModMenu_BT",
+                Text = _4rs("\212\244\244\244\150\128\244\132\187\163\177\166\244\252\229\228\249\229\228\228\241\253"),
+                ExpandHandle = _4rs("\019\094\124\119\094\118\125\102\076\081\071"),
                 MinValue = 10,
                 MaxValue = 100,
                 min = 10,
@@ -7747,10 +7716,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_BTShowFOV",
+                Key = _4rs("\093\016\050\057\016\056\051\040\002\031\009\014\053\050\042\027\018\011"),
                 UI = AliasMap.Switcher,
-                Text = "   Show FOV Circle",
-                ExpandHandle = "ModMenu_BT",
+                Text = _4rs("\255\223\223\223\172\151\144\136\223\185\176\169\223\188\150\141\156\147\154"),
+                ExpandHandle = _4rs("\019\094\124\119\094\118\125\102\076\081\071"),
                 GetFunc = function()
                     return _G.VIPConfig.BTShowFOV ~= false
                 end,
@@ -7766,9 +7735,9 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_MiscGraphics_Ex",
+                Key = _4rs("\224\173\143\132\173\133\142\149\191\173\137\147\131\167\146\129\144\136\137\131\147\191\165\152"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "â¶ GRAPHICS & VISUALS",
+                Text = _4rs("\074\168\220\252\106\013\024\011\026\002\003\009\025\106\108\106\028\003\025\031\011\006\025"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPState.MiscGraphicsExpanded == true
@@ -7779,10 +7748,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_Ipad_Ex",
+                Key = _4rs("\210\159\189\182\159\183\188\167\141\155\162\179\182\141\151\170"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "   â¶ IPAD VIEW",
-                ExpandHandle = "ModMenu_MiscGraphics_Ex",
+                Text = _4rs("\106\074\074\074\136\252\220\074\035\058\043\046\074\060\035\047\061"),
+                ExpandHandle = _4rs("\224\173\143\132\173\133\142\149\191\173\137\147\131\167\146\129\144\136\137\131\147\191\165\152"),
                 ExpandIndex = 0,
                 GetFunc = function() return _G.VIPConfig.IpadView end,
                 SetFunc = function(c, v)
@@ -7790,10 +7759,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_Ipad_FOV",
+                Key = _4rs("\107\038\004\015\038\014\005\030\052\034\027\010\015\052\045\036\061"),
                 UI = AliasMap.Slider,
-                Text = "   FOV Value",
-                ExpandHandle = "ModMenu_Ipad_Ex",
+                Text = _4rs("\015\047\047\047\073\064\089\047\089\110\099\122\106"),
+                ExpandHandle = _4rs("\210\159\189\182\159\183\188\167\141\155\162\179\182\141\151\170"),
                 MinValue = 1,
                 MaxValue = 100,
                 min = 1,
@@ -7806,10 +7775,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_165FPS",
+                Key = _4rs("\037\104\074\065\104\064\075\080\122\020\019\016\099\117\118"),
                 UI = AliasMap.Switcher,
-                Text = "   Unlock 165 FPS",
-                ExpandHandle = "ModMenu_MiscGraphics_Ex",
+                Text = _4rs("\047\015\015\015\122\065\067\064\076\068\015\030\025\026\015\105\127\124"),
+                ExpandHandle = _4rs("\224\173\143\132\173\133\142\149\191\173\137\147\131\167\146\129\144\136\137\131\147\191\165\152"),
                 GetFunc = function()
                     return _G.VIPConfig.UnlockFPS
                 end,
@@ -7821,10 +7790,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_ColorBodyNew",
+                Key = _4rs("\156\209\243\248\209\249\242\233\195\223\243\240\243\238\222\243\248\229\210\249\235"),
                 UI = AliasMap.Switcher,
-                Text = "   WallHack & Colors (Advance)",
-                ExpandHandle = "ModMenu_MiscGraphics_Ex",
+                Text = _4rs("\033\001\001\001\118\064\077\077\105\064\066\074\001\007\001\098\078\077\078\083\082\001\009\096\069\087\064\079\066\068\008"),
+                ExpandHandle = _4rs("\224\173\143\132\173\133\142\149\191\173\137\147\131\167\146\129\144\136\137\131\147\191\165\152"),
                 GetFunc = function()
                     return _G.VIPConfig.ColorBodyNew
                 end,
@@ -7833,10 +7802,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_Environment_Ex",
+                Key = _4rs("\003\078\108\103\078\102\109\118\092\070\109\117\106\113\108\109\110\102\109\119\092\070\123"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "   â¶ ENVIRONMENT",
-                ExpandHandle = "ModMenu_MiscGraphics_Ex",
+                Text = _4rs("\043\011\011\011\201\189\157\011\110\101\125\098\121\100\101\102\110\101\127"),
+                ExpandHandle = _4rs("\224\173\143\132\173\133\142\149\191\173\137\147\131\167\146\129\144\136\137\131\147\191\165\152"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPState.MiscEnvironmentExpanded == true
@@ -7847,20 +7816,20 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_BlackSky",
+                Key = _4rs("\168\229\199\204\229\205\198\221\247\234\196\201\203\195\251\195\209"),
                 UI = AliasMap.Switcher,
-                Text = "      Black Sky",
-                ExpandHandle = "ModMenu_Environment_Ex",
+                Text = _4rs("\023\055\055\055\055\055\055\085\123\118\116\124\055\068\124\110"),
+                ExpandHandle = _4rs("\003\078\108\103\078\102\109\118\092\070\109\117\106\113\108\109\110\102\109\119\092\070\123"),
                 GetFunc = function() return _G.VIPConfig.BlackSky end,
                 SetFunc = function(c, v)
                     _G.VIPConfig.BlackSky = v
                     return true
                 end
             }, {
-                Key = "ModMenu_RemoveFog",
+                Key = _4rs("\002\079\109\102\079\103\108\119\093\080\103\111\109\116\103\068\109\101"),
                 UI = AliasMap.Switcher,
-                Text = "      Remove Fog",
-                ExpandHandle = "ModMenu_Environment_Ex",
+                Text = _4rs("\112\080\080\080\080\080\080\034\021\029\031\006\021\080\054\031\023"),
+                ExpandHandle = _4rs("\003\078\108\103\078\102\109\118\092\070\109\117\106\113\108\109\110\102\109\119\092\070\123"),
                 GetFunc = function()
                     return _G.VIPConfig.RemoveFog
                 end,
@@ -7869,10 +7838,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_RemoveGrass",
+                Key = _4rs("\187\246\212\223\246\222\213\206\228\233\222\214\212\205\222\252\201\218\200\200"),
                 UI = AliasMap.Switcher,
-                Text = "      Remove Grass",
-                ExpandHandle = "ModMenu_Environment_Ex",
+                Text = _4rs("\042\010\010\010\010\010\010\120\079\071\069\092\079\010\109\088\075\089\089"),
+                ExpandHandle = _4rs("\003\078\108\103\078\102\109\118\092\070\109\117\106\113\108\109\110\102\109\119\092\070\123"),
                 GetFunc = function()
                     return _G.VIPConfig.RemoveGrass
                 end,
@@ -7881,10 +7850,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_RemoveTrees",
+                Key = _4rs("\025\084\118\125\084\124\119\108\070\075\124\116\118\111\124\077\107\124\124\106"),
                 UI = AliasMap.Switcher,
-                Text = "      Remove Trees",
-                ExpandHandle = "ModMenu_Environment_Ex",
+                Text = _4rs("\135\167\167\167\167\167\167\213\226\234\232\241\226\167\211\245\226\226\244"),
+                ExpandHandle = _4rs("\003\078\108\103\078\102\109\118\092\070\109\117\106\113\108\109\110\102\109\119\092\070\123"),
                 GetFunc = function()
                     return _G.VIPConfig.RemoveTrees
                 end,
@@ -7893,10 +7862,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_WeaponGlow_Ex",
+                Key = _4rs("\066\015\045\038\015\039\044\055\029\021\039\035\050\045\044\005\046\045\053\029\007\058"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "   â¶ WEAPON GLOW (HDR)",
-                ExpandHandle = "ModMenu_MiscGraphics_Ex",
+                Text = _4rs("\214\246\246\246\052\064\096\246\129\147\151\134\153\152\246\145\154\153\129\246\254\158\146\132\255"),
+                ExpandHandle = _4rs("\224\173\143\132\173\133\142\149\191\173\137\147\131\167\146\129\144\136\137\131\147\191\165\152"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPConfig.WeaponGlow
@@ -7906,10 +7875,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_WeaponGlowColor",
+                Key = _4rs("\220\145\179\184\145\185\178\169\131\139\185\189\172\179\178\155\176\179\171\159\179\176\179\174"),
                 UI = AliasMap.Slider,
-                Text = "      Color (1:Red 2:Grn 3:Blu 4:Ylw 5:Rnb)",
-                ExpandHandle = "ModMenu_WeaponGlow_Ex",
+                Text = _4rs("\128\160\160\160\160\160\160\195\239\236\239\242\160\168\177\186\210\229\228\160\178\186\199\242\238\160\179\186\194\236\245\160\180\186\217\236\247\160\181\186\210\238\226\169"),
+                ExpandHandle = _4rs("\066\015\045\038\015\039\044\055\029\021\039\035\050\045\044\005\046\045\053\029\007\058"),
                 MinValue = 1,
                 MaxValue = 5,
                 GetFunc = function()
@@ -7920,10 +7889,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_WeaponGlowThick",
+                Key = _4rs("\103\042\008\003\042\002\009\018\056\048\002\006\023\008\009\032\011\008\016\051\015\014\004\012"),
                 UI = AliasMap.Slider,
-                Text = "      Glow Thickness",
-                ExpandHandle = "ModMenu_WeaponGlow_Ex",
+                Text = _4rs("\079\111\111\111\111\111\111\008\035\032\056\111\027\039\038\044\036\033\042\060\060"),
+                ExpandHandle = _4rs("\066\015\045\038\015\039\044\055\029\021\039\035\050\045\044\005\046\045\053\029\007\058"),
                 MinValue = 1,
                 MaxValue = 15,
                 GetFunc = function()
@@ -7934,9 +7903,9 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_FakeInfo_Ex",
+                Key = _4rs("\033\108\078\069\108\068\079\084\126\103\064\074\068\104\079\071\078\126\100\089"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "â¶ FAKE INFO",
+                Text = _4rs("\015\237\153\185\047\073\078\068\074\047\070\065\073\064"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPConfig.FakeInfoMenu
@@ -7966,10 +7935,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_FakeUC",
+                Key = _4rs("\235\166\132\143\166\142\133\158\180\173\138\128\142\190\168"),
                 UI = AliasMap.Switcher,
-                Text = "   Fake Currency",
-                ExpandHandle = "ModMenu_FakeInfo_Ex",
+                Text = _4rs("\178\146\146\146\244\211\217\215\146\241\199\192\192\215\220\209\203"),
+                ExpandHandle = _4rs("\033\108\078\069\108\068\079\084\126\103\064\074\068\104\079\071\078\126\100\089"),
                 GetFunc = function()
                     return _G.VIPConfig.FakeInfoMenu and _G.VIPConfig.FakeUC
                 end,
@@ -7990,10 +7959,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_FakePopularity",
+                Key = _4rs("\227\174\140\135\174\134\141\150\188\165\130\136\134\179\140\147\150\143\130\145\138\151\154"),
                 UI = AliasMap.Switcher,
-                Text = "   Fake Popularity",
-                ExpandHandle = "ModMenu_FakeInfo_Ex",
+                Text = _4rs("\163\131\131\131\229\194\200\198\131\243\204\211\214\207\194\209\202\215\218"),
+                ExpandHandle = _4rs("\033\108\078\069\108\068\079\084\126\103\064\074\068\104\079\071\078\126\100\089"),
                 GetFunc = function()
                     return _G.VIPConfig.FakeInfoMenu and
                         _G.VIPConfig.FakePopularity
@@ -8011,10 +7980,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_FakeProfileInfo",
+                Key = _4rs("\069\008\042\033\008\032\043\048\026\003\036\046\032\021\055\042\035\044\041\032\012\043\035\042"),
                 UI = AliasMap.Switcher,
-                Text = "   Fake Rank / Major Title / Creator Tag (Fun only)",
-                ExpandHandle = "ModMenu_FakeInfo_Ex",
+                Text = _4rs("\162\130\130\130\228\195\201\199\130\240\195\204\201\130\141\130\239\195\200\205\208\130\246\203\214\206\199\130\141\130\225\208\199\195\214\205\208\130\246\195\197\130\138\228\215\204\130\205\204\206\219\139"),
+                ExpandHandle = _4rs("\033\108\078\069\108\068\079\084\126\103\064\074\068\104\079\071\078\126\100\089"),
                 GetFunc = function()
                     return _G.VIPConfig.FakeInfoMenu and
                                _G.VIPConfig.FakeProfileInfo
@@ -8028,15 +7997,15 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     end
                     if enabled then
                         Notify(
-                            "Fake Rank is only for fun. Turn it OFF before playing.")
+                            _4rs("\132\194\229\239\225\164\214\229\234\239\164\237\247\164\235\234\232\253\164\226\235\246\164\226\241\234\170\164\208\241\246\234\164\237\240\164\203\194\194\164\230\225\226\235\246\225\164\244\232\229\253\237\234\227\170"))
                     end
                     return true
                 end
             }, {
-                Key = "ModMenu_FakeName",
+                Key = _4rs("\065\012\046\037\012\036\047\052\030\007\032\042\036\015\032\044\036"),
                 UI = AliasMap.Switcher,
-                Text = "   Fake Name",
-                ExpandHandle = "ModMenu_FakeInfo_Ex",
+                Text = _4rs("\001\033\033\033\071\096\106\100\033\079\096\108\100"),
+                ExpandHandle = _4rs("\033\108\078\069\108\068\079\084\126\103\064\074\068\104\079\071\078\126\100\089"),
                 GetFunc = function()
                     return _G.VIPConfig.FakeInfoMenu and _G.VIPConfig.FakeName
                 end,
@@ -8050,10 +8019,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_FakePing",
+                Key = _4rs("\213\152\186\177\152\176\187\160\138\147\180\190\176\133\188\187\178"),
                 UI = AliasMap.Switcher,
-                Text = "   Fake Ping",
-                ExpandHandle = "ModMenu_FakeInfo_Ex",
+                Text = _4rs("\149\181\181\181\211\244\254\240\181\197\252\251\242"),
+                ExpandHandle = _4rs("\033\108\078\069\108\068\079\084\126\103\064\074\068\104\079\071\078\126\100\089"),
                 GetFunc = function()
                     return _G.VIPConfig.FakeInfoMenu and _G.VIPConfig.FakePing
                 end,
@@ -8067,10 +8036,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_CollectionHall_Ex",
+                Key = _4rs("\044\097\067\072\097\073\066\089\115\111\067\064\064\073\079\088\069\067\066\100\077\064\064\115\105\084"),
                 UI = AliasMap.Switcher,
-                Text = "   Collection Hall",
-                ExpandHandle = "ModMenu_FakeInfo_Ex",
+                Text = _4rs("\098\066\066\066\033\013\014\014\007\001\022\011\013\012\066\042\003\014\014"),
+                ExpandHandle = _4rs("\033\108\078\069\108\068\079\084\126\103\064\074\068\104\079\071\078\126\100\089"),
                 GetFunc = function()
                     return _G.VIPConfig.FakeInfoMenu and
                                _G.VIPConfig.CollectionHallLocal
@@ -8085,9 +8054,9 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_PlayerVehicle_Ex",
+                Key = _4rs("\127\050\016\027\050\026\017\010\032\047\019\030\006\026\013\041\026\023\022\028\019\026\032\058\007"),
                 UI = AliasMap.TitleSwitcher,
-                Text = "â¶ PLAYER & VEHICLE",
+                Text = _4rs("\126\156\232\200\094\046\050\063\039\059\044\094\088\094\040\059\054\055\061\050\059"),
                 ExpandIndex = 0,
                 GetFunc = function()
                     return _G.VIPState.MiscPlayerVehicleExpanded == true
@@ -8098,10 +8067,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_FakeFly",
+                Key = _4rs("\203\134\164\175\134\174\165\190\148\141\170\160\174\141\167\178"),
                 UI = AliasMap.Switcher,
-                Text = "   Fly Player (Super Man)",
-                ExpandHandle = "ModMenu_PlayerVehicle_Ex",
+                Text = _4rs("\185\153\153\153\255\213\192\153\233\213\216\192\220\203\153\145\234\204\201\220\203\153\244\216\215\144"),
+                ExpandHandle = _4rs("\127\050\016\027\050\026\017\010\032\047\019\030\006\026\013\041\026\023\022\028\019\026\032\058\007"),
                 GetFunc = function() return _G.VIPConfig.FakeFly end,
                 SetFunc = function(c, v)
                     _G.VIPConfig.FakeFly = v
@@ -8111,10 +8080,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
                     return true
                 end
             }, {
-                Key = "ModMenu_FastCar",
+                Key = _4rs("\010\071\101\110\071\111\100\127\085\076\107\121\126\073\107\120"),
                 UI = AliasMap.Switcher,
-                Text = "   Fast Car / Flying Car",
-                ExpandHandle = "ModMenu_PlayerVehicle_Ex",
+                Text = _4rs("\007\039\039\039\065\102\116\115\039\068\102\117\039\040\039\065\107\126\110\105\096\039\068\102\117"),
+                ExpandHandle = _4rs("\127\050\016\027\050\026\017\010\032\047\019\030\006\026\013\041\026\023\022\028\019\026\032\058\007"),
                 GetFunc = function() return _G.VIPConfig.FastCar end,
                 SetFunc = function(c, v)
                     _G.VIPConfig.FastCar = v
@@ -8149,22 +8118,22 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
         end
 
         local menuCategories = {
-            {Key = "Cat_ESP", Text = "VISUAL", Stack = StackESP},
-            {Key = "Cat_Aimbot", Text = "AIMBOT", Stack = StackAimbot},
-            {Key = "Cat_Combat", Text = "MISC FUNCTIONS", Stack = StackCombat}
+            {Key = _4rs("\210\145\179\166\141\151\129\130"), Text = _4rs("\235\189\162\184\190\170\167"), Stack = StackESP},
+            {Key = _4rs("\015\076\110\123\080\078\102\098\109\096\123"), Text = _4rs("\001\064\072\076\067\078\085"), Stack = StackAimbot},
+            {Key = _4rs("\084\023\053\032\011\023\059\057\054\053\032"), Text = _4rs("\039\106\110\116\100\007\097\114\105\100\115\110\104\105\116"), Stack = StackCombat}
         }
         if not _G.BUNNY_IS_LITE_EDITION then
             menuCategories[#menuCategories + 1] = {
-                Key = "Cat_Skin",
-                Text = "SKINS",
+                Key = _4rs("\219\152\186\175\132\136\176\178\181"),
+                Text = _4rs("\173\254\230\228\227\254"),
                 Stack = StackSkin
             }
         end
 
         SettingPageDefine.ModMenu = {
-            Key = "ModMenu",
-            Text = "4R VIP MENU",
-            UIKey = "Setting_Page_Privacy",
+            Key = _4rs("\071\010\040\035\010\034\041\050"),
+            Text = _4rs("\188\136\238\156\234\245\236\156\241\249\242\233"),
+            UIKey = _4rs("\245\166\144\129\129\156\155\146\170\165\148\146\144\170\165\135\156\131\148\150\140"),
             Category = menuCategories
         }
 
@@ -8172,14 +8141,14 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
     end
 
     local UIManager = _G.UIManager
-    if not UIManager or type(UIManager.ShowUI) ~= "function" then
+    if not UIManager or type(UIManager.ShowUI) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
         pcall(function()
-            UIManager = require("client.slua_ui_framework.manager")
+            UIManager = require(_4rs("\123\024\023\018\030\021\015\085\008\023\014\026\036\014\018\036\029\009\026\022\030\012\020\009\016\085\022\026\021\026\028\030\009"))
             _G.UIManager = UIManager
         end)
     end
-    if not UIManager or type(UIManager.ShowUI) ~= "function" then
-        print("[UI] UIManager still unavailable, menu init skipped")
+    if not UIManager or type(UIManager.ShowUI) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
+        print(_4rs("\215\140\130\158\138\247\130\158\154\182\185\182\176\178\165\247\164\163\190\187\187\247\162\185\182\161\182\190\187\182\181\187\178\251\247\186\178\185\162\247\190\185\190\163\247\164\188\190\167\167\178\179"))
         return
     end
     
@@ -8195,17 +8164,17 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
 
         local function ModMenuShowUI(config, ...)
             local args = {...}
-            local count = select("#", ...)
+            local count = select(_4rs("\067\096"), ...)
             local isSettings = false
             if config then
-                for _, fieldName in ipairs({"keyName", "Key", "UIKey", "Name"}) do
+                for _, fieldName in ipairs({_4rs("\212\191\177\173\154\181\185\177"), _4rs("\031\084\122\102"), _4rs("\086\003\031\029\051\047"), _4rs("\210\156\179\191\183")}) do
                     local okKey, key = pcall(function()
                         return config[fieldName]
                     end)
                     if okKey and key then
                         local lower = string.lower(tostring(key))
-                        if string.find(lower, "setting", 1, true) and
-                            not string.find(lower, "custom", 1, true) then
+                        if string.find(lower, _4rs("\039\084\066\083\083\078\073\064"), 1, true) and
+                            not string.find(lower, _4rs("\029\126\104\110\105\114\112"), 1, true) then
                             isSettings = true
                             break
                         end
@@ -8214,10 +8183,10 @@ ESP áá¯á¶áá¶ á¡áááºáááº La
             end
             if isSettings then
                 local catalog = args[1]
-                if type(catalog) == "table" and SettingPageDefine.ModMenu then
+                if type(catalog) == _4rs("\061\073\092\095\081\088") and SettingPageDefine.ModMenu then
                     local hasModMenu = false
                     for _, page in ipairs(catalog) do
-                        if type(page) == "table" and page.Key == "ModMenu" then
+                        if type(page) == _4rs("\061\073\092\095\081\088") and page.Key == _4rs("\071\010\040\035\010\034\041\050") then
                             hasModMenu = true
                             break
                         end
@@ -8253,9 +8222,9 @@ local function InitializeGraphicsUnlock()
     if _G.VIPState.GraphicsUnlocked then return end
 
     pcall(function()
-        local SettingCfg = require("client.logic.setting.setting_config")
+        local SettingCfg = require(_4rs("\236\143\128\133\137\130\152\194\128\131\139\133\143\194\159\137\152\152\133\130\139\194\159\137\152\152\133\130\139\179\143\131\130\138\133\139"))
         local GraphicSettingDB = require(
-                                     "client.slua.umg.NewSetting.GraphicsNew.GraphicSettingDB")
+                                     _4rs("\218\185\182\179\191\180\174\244\169\182\175\187\244\175\183\189\244\148\191\173\137\191\174\174\179\180\189\244\157\168\187\170\178\179\185\169\148\191\173\244\157\168\187\170\178\179\185\137\191\174\174\179\180\189\158\152"))
         if SettingCfg then
             if SettingCfg.TpViewValue then
                 SettingCfg.TpViewValue.max = 160
@@ -8273,17 +8242,17 @@ local function InitializeGraphicsUnlock()
 
     pcall(function()
         local logic_setting_graphics = require(
-                                           "client.slua.logic.setting.logic_setting_graphics")
+                                           _4rs("\207\172\163\166\170\161\187\225\188\163\186\174\225\163\160\168\166\172\225\188\170\187\187\166\161\168\225\163\160\168\166\172\144\188\170\187\187\166\161\168\144\168\189\174\191\167\166\172\188"))
         local GSC_FPS = require(
-                            "client.slua.umg.NewSetting.GraphicsNew.Comps.GSC_FPS")
+                            _4rs("\204\175\160\165\169\162\184\226\191\160\185\173\226\185\161\171\226\130\169\187\159\169\184\184\165\162\171\226\139\190\173\188\164\165\175\191\130\169\187\226\143\163\161\188\191\226\139\159\143\147\138\156\159"))
         local GSC_FPSFT = require(
-                              "client.slua.umg.NewSetting.GraphicsNew.Comps.GSC_FPSFT")
+                              _4rs("\135\228\235\238\226\233\243\169\244\235\242\230\169\242\234\224\169\201\226\240\212\226\243\243\238\233\224\169\192\245\230\247\239\238\228\244\201\226\240\169\196\232\234\247\244\169\192\212\196\216\193\215\212\193\211"))
         local GraphicSettingDB = require(
-                                     "client.slua.umg.NewSetting.GraphicsNew.GraphicSettingDB")
+                                     _4rs("\218\185\182\179\191\180\174\244\169\182\175\187\244\175\183\189\244\148\191\173\137\191\174\174\179\180\189\244\157\168\187\170\178\179\185\169\148\191\173\244\157\168\187\170\178\179\185\137\191\174\174\179\180\189\158\152"))
 
-        local KismetMathLibrary = import("KismetMathLibrary") or
+        local KismetMathLibrary = import(_4rs("\153\210\240\234\244\252\237\212\248\237\241\213\240\251\235\248\235\224")) or
                                       _G.KismetMathLibrary
-        local FLinearColor = import("LinearColor") or _G.FLinearColor
+        local FLinearColor = import(_4rs("\121\053\016\023\028\024\011\058\022\021\022\011")) or _G.FLinearColor
 
         if logic_setting_graphics then
             local old_SetFPS = logic_setting_graphics.SetFPS
@@ -8292,8 +8261,8 @@ local function InitializeGraphicsUnlock()
                     old_SetFPS(gameInstance, FPSLevel)
                 end
                 if FPSLevel == 8 then
-                    gameInstance:ExecuteCMD("t.MaxFPS", "165")
-                    gameInstance:ExecuteCMD("r.FrameRateLimit", "165")
+                    gameInstance:ExecuteCMD(_4rs("\203\191\229\134\170\179\141\155\152"), _4rs("\250\203\204\207"))
+                    gameInstance:ExecuteCMD(_4rs("\120\010\086\062\010\025\021\029\042\025\012\029\052\017\021\017\012"), _4rs("\250\203\204\207"))
                 end
             end
         end
@@ -8313,7 +8282,7 @@ local function InitializeGraphicsUnlock()
             function fps_impl:UpdateSelectedFPSState(selectedLevel)
                 if not slua.isValid(self.UIRoot) then return end
                 for level = 2, 8 do
-                    local name = "NodeFps" ..
+                    local name = _4rs("\140\194\227\232\233\202\252\255") ..
                                      (({
                             [2] = 20,
                             [3] = 25,
@@ -8329,7 +8298,7 @@ local function InitializeGraphicsUnlock()
                         pcall(function()
                             widget:SetRenderOpacity(1.0)
                         end)
-                        local switcher = self.UIRoot["WidgetSwitcher_" .. level]
+                        local switcher = self.UIRoot[_4rs("\064\023\041\036\039\037\052\019\055\041\052\035\040\037\050\031") .. level]
                         if slua.isValid(switcher) then
                             switcher:SetActiveWidgetIndex(
                                 level == selectedLevel and 0 or 1)
@@ -8442,9 +8411,9 @@ local function InitializeGraphicsUnlock()
                         GraphicSettingDB.GetGameInstance and
                             GraphicSettingDB.GetGameInstance()
                     if gameInstance then
-                        gameInstance:ExecuteCMD("t.MaxFPS",
+                        gameInstance:ExecuteCMD(_4rs("\203\191\229\134\170\179\141\155\152"),
                                                 tostring(FPSFineTuneNum))
-                        gameInstance:ExecuteCMD("r.FrameRateLimit",
+                        gameInstance:ExecuteCMD(_4rs("\120\010\086\062\010\025\021\029\042\025\012\029\052\017\021\017\012"),
                                                 tostring(FPSFineTuneNum))
                     end
                 end
@@ -8472,7 +8441,7 @@ local function InitializeGraphicsUnlock()
         end
     end)
     _G.VIPState.GraphicsUnlocked = true
-    Notify("Graphics & FPS 165Hz Unlocked (Upgraded Version)")
+    Notify(_4rs("\235\172\153\138\155\131\130\136\152\203\205\203\173\187\184\203\218\221\222\163\145\203\190\133\135\132\136\128\142\143\203\195\190\155\140\153\138\143\142\143\203\189\142\153\152\130\132\133\194"))
 end
 
 
@@ -8488,9 +8457,9 @@ local function InitializeNativeESP()
     _G.VIPState.NativeESPLastApply = nativeNow
     pcall(function()
         local GamePlayTools =
-            require("GameLua.Mod.BaseMod.Common.GamePlayTools")
+            require(_4rs("\118\049\023\027\019\058\003\023\088\059\025\018\088\052\023\005\019\059\025\018\088\053\025\027\027\025\024\088\049\023\027\019\038\026\023\015\034\025\025\026\005"))
         local currentMarkCfg =
-            GamePlayTools.GetCurrentConfig("ScreenMarkConfig")
+            GamePlayTools.GetCurrentConfig(_4rs("\178\225\209\192\215\215\220\255\211\192\217\241\221\220\212\219\213"))
         local function ApplyCfg(cfg)
             if not cfg then return end
             if cfg[1006] then
@@ -8499,32 +8468,32 @@ local function InitializeNativeESP()
                 cfg[1006].MaxWidgetNum = 99
                 cfg[1006].MaxShowDistance = 6000000;
                 cfg[1006].bScaleByDistance = false
-                cfg[1006].BindSocketName = "root";
+                cfg[1006].BindSocketName = _4rs("\247\133\152\152\131");
                 cfg[1006].bUseLuaWorldSocketName = true
                 cfg[1006].WorldPositionOffset = FVector(0, 0, -30)
             end
             
             cfg[8888] = {
-                UIPathName = "/Game/Mod/EvoBase/BluePrints/UIBP/QuickSign/QuickSign_TipHitEnemy_UIBP_New.QuickSign_TipHitEnemy_UIBP_New_C",
+                UIPathName = _4rs("\091\116\028\058\054\062\116\022\052\063\116\030\045\052\025\058\040\062\116\025\055\046\062\011\041\050\053\047\040\116\014\018\025\011\116\010\046\050\056\048\008\050\060\053\116\010\046\050\056\048\008\050\060\053\004\015\050\043\019\050\047\030\053\062\054\034\004\014\018\025\011\004\021\062\044\117\010\046\050\056\048\008\050\060\053\004\015\050\043\019\050\047\030\053\062\054\034\004\014\018\025\011\004\021\062\044\004\024"),
                 MaxWidgetNum = 99,
                 MaxShowDistance = 6000000,
                 bBindOutScreen = true,
                 bBindBlocked = true,
                 bIsBindingActor = true, 
-                BindSocketName = "head",
+                BindSocketName = _4rs("\227\139\134\130\135"),
                 bUseLuaWorldSocketName = true,
                 WorldPositionOffset = FVector(0, 0, 30),
                 bNeedPreLoad = true, 
                 Priority = 2
             }
             cfg[9999] = {
-                UIPathName = "/Game/Mod/EvoBase/BluePrints/UIBP/QuickSign/QuickSign_TipHitEnemy_UIBP_New.QuickSign_TipHitEnemy_UIBP_New_C",
+                UIPathName = _4rs("\091\116\028\058\054\062\116\022\052\063\116\030\045\052\025\058\040\062\116\025\055\046\062\011\041\050\053\047\040\116\014\018\025\011\116\010\046\050\056\048\008\050\060\053\116\010\046\050\056\048\008\050\060\053\004\015\050\043\019\050\047\030\053\062\054\034\004\014\018\025\011\004\021\062\044\117\010\046\050\056\048\008\050\060\053\004\015\050\043\019\050\047\030\053\062\054\034\004\014\018\025\011\004\021\062\044\004\024"),
                 MaxWidgetNum = 99,
                 MaxShowDistance = 6000000,
                 bBindOutScreen = true,
                 bBindBlocked = true,
                 bIsBindingActor = true,
-                BindSocketName = "head",
+                BindSocketName = _4rs("\227\139\134\130\135"),
                 bUseLuaWorldSocketName = true,
                 WorldPositionOffset = FVector(0, 0, 50),
                 bNeedPreLoad = true,
@@ -8533,13 +8502,13 @@ local function InitializeNativeESP()
         end
         ApplyCfg(currentMarkCfg)
         for k, cfg in pairs(package.loaded) do
-            if type(k) == "string" and string.find(k, "ScreenMarkConfig") and
-                type(cfg) == "table" then ApplyCfg(cfg) end
+            if type(k) == _4rs("\160\211\212\210\201\206\199") and string.find(k, _4rs("\178\225\209\192\215\215\220\255\211\192\217\241\221\220\212\219\213")) and
+                type(cfg) == _4rs("\061\073\092\095\081\088") then ApplyCfg(cfg) end
         end
     end)
     if not _G.VIPState.NativeESPReady then
         _G.VIPState.NativeESPReady = true
-        Notify("Native ESP System Initialized")
+        Notify(_4rs("\255\177\158\139\150\137\154\223\186\172\175\223\172\134\140\139\154\146\223\182\145\150\139\150\158\147\150\133\154\155"))
     end
 end
 
@@ -8578,7 +8547,7 @@ local function GetAllSkeletalMeshes(enemy, markData)
     AddMesh(enemy.AvatarMesh)
 
     local avatarComp = enemy.CharacterAvatarComp2_BP or enemy.AvatarComponent2
-    if not Valid(avatarComp) and type(enemy.getAvatarComponent2) == "function" then
+    if not Valid(avatarComp) and type(enemy.getAvatarComponent2) == _4rs("\204\170\185\162\175\184\165\163\162") then
         pcall(function() avatarComp = enemy:getAvatarComponent2() end)
     end
     if Valid(avatarComp) then
@@ -8589,16 +8558,16 @@ local function GetAllSkeletalMeshes(enemy, markData)
     end
 
     pcall(function()
-        local SkeletalMeshClass = import("SkeletalMeshComponent")
+        local SkeletalMeshClass = import(_4rs("\072\027\035\045\036\045\060\041\036\005\045\059\032\011\039\037\056\039\038\045\038\060"))
         if not SkeletalMeshClass then return end
         for _, owner in ipairs(owners) do
-            if Valid(owner) and type(owner.GetComponentsByClass) == "function" then
+            if Valid(owner) and type(owner.GetComponentsByClass) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 local childs = owner:GetComponentsByClass(SkeletalMeshClass)
                 if childs then
-                    local count = type(childs.Num) == "function" and
+                    local count = type(childs.Num) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                       childs:Num() or #childs
                     for i = 1, count do
-                        AddMesh(type(childs.Get) == "function" and
+                        AddMesh(type(childs.Get) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                     childs:Get(i - 1) or childs[i])
                     end
                 end
@@ -8621,16 +8590,16 @@ local function ApplyColorBodyNew(enemy, markData)
         local world = slua.getWorld()
         local worldKey = world and tostring(world) or ""
         if not _G.ConsoleNewWallReady or _G.ConsoleNewWallWorldKey ~= worldKey then
-            local KismetSystemLibrary = import("KismetSystemLibrary")
+            local KismetSystemLibrary = import(_4rs("\031\084\118\108\114\122\107\076\102\108\107\122\114\083\118\125\109\126\109\102"))
             if KismetSystemLibrary and world then
                 KismetSystemLibrary.ExecuteConsoleCommand(world,
-                                                          "r.EnableDrawDyeingColor 1")
+                                                          _4rs("\177\195\159\244\223\208\211\221\212\245\195\208\198\245\200\212\216\223\214\242\222\221\222\195\145\128"))
                 KismetSystemLibrary.ExecuteConsoleCommand(world,
-                                                          "r.CustomDepth 3")
+                                                          _4rs("\180\198\154\247\193\199\192\219\217\240\209\196\192\220\148\135"))
                 KismetSystemLibrary.ExecuteConsoleCommand(world,
-                                                          "r.IdeaOutline.Enable 1")
+                                                          _4rs("\110\028\064\039\010\011\015\033\027\026\002\007\000\011\064\043\000\015\012\002\011\078\095"))
                 KismetSystemLibrary.ExecuteConsoleCommand(world,
-                                                          "r.Highlight.Enable 1")
+                                                          _4rs("\176\194\158\248\217\215\216\220\217\215\216\196\158\245\222\209\210\220\213\144\129"))
                 _G.ConsoleNewWallReady = true
                 _G.ConsoleNewWallWorldKey = worldKey
             end
@@ -8655,9 +8624,9 @@ local function ApplyColorBodyNew(enemy, markData)
         for _, mesh in ipairs(meshes) do
             meshKeys[#meshKeys + 1] = tostring(mesh)
         end
-        local stateHash = (isBot and ("BOT") or ("PLAYER")) .. "_" ..
-                              tostring(currentMeshCount) .. "_" ..
-                              table.concat(meshKeys, "|")
+        local stateHash = (isBot and (_4rs("\218\152\149\142")) or (_4rs("\018\066\094\083\075\087\064"))) .. _4rs("\142\209") ..
+                              tostring(currentMeshCount) .. _4rs("\142\209") ..
+                              table.concat(meshKeys, _4rs("\021\105"))
 
         if markData.LastColorNewHash == stateHash and markData.ColorNewApplied then
             return 
@@ -8668,7 +8637,7 @@ local function ApplyColorBodyNew(enemy, markData)
         markData.ColorNewApplied = true
 
         
-        local LinearColorClass = import("LinearColor") or _G.FLinearColor
+        local LinearColorClass = import(_4rs("\121\053\016\023\028\024\011\058\022\021\022\011")) or _G.FLinearColor
         local c_vis = LinearColorClass and LinearColorClass(0, 100, 0, 1) or
                           {R = 0, G = 100, B = 0, A = 1}
         local c_occ = LinearColorClass and LinearColorClass(100, 0, 0, 1) or
@@ -8686,30 +8655,30 @@ local function ApplyColorBodyNew(enemy, markData)
                 pcall(function()
                     local function Call(name, ...)
                         local fn = mesh[name]
-                        if type(fn) == "function" then
+                        if type(fn) == _4rs("\204\170\185\162\175\184\165\163\162") then
                             fn(mesh, ...)
                         end
                     end
                     
                     
-                    Call("SetDrawDyeing", true)
-                    Call("SetDrawDyeingMode", 1)
-                    Call("SetVisibleDyeingColor", visColor)
-                    Call("SetOccludedDyeingColor", occColor)
-                    Call("SetDyeingColorFadeDistance", 99999.0)
-                    Call("SetDyeingColorMinMaxDistance", 0.0, 99999.0)
-                    Call("SetDrawHighlight", true)
-                    Call("OverrideHighlightColor", visColor)
-                    Call("SetHighlightCanBeOccluded", false)
-                    Call("SetDrawIdeaOutline", true)
-                    Call("SetIdeaOutlineNew", true)
-                    Call("SetIdeaOutlineOcclusionHighlight", true)
-                    Call("OverrideIdeaOutlineColor", visColor)
-                    Call("SetIdeaOutlineOcclusionColor", occColor)
-                    Call("OverrideIdeaOutlineThickness", 20.0)
-                    Call("SetIdeaOverrideOutlineAndOcclusion", true)
-                    Call("SetRenderCustomDepth", true)
-                    Call("SetCustomDepthStencilValue", 255)
+                    Call(_4rs("\210\129\183\166\150\160\179\165\150\171\183\187\188\181"), true)
+                    Call(_4rs("\033\114\068\085\101\083\064\086\101\088\068\072\079\070\108\078\069\068"), 1)
+                    Call(_4rs("\224\179\133\148\182\137\147\137\130\140\133\164\153\133\137\142\135\163\143\140\143\146"), visColor)
+                    Call(_4rs("\055\100\082\067\120\084\084\091\066\083\082\083\115\078\082\094\089\080\116\088\091\088\069"), occColor)
+                    Call(_4rs("\240\163\149\132\180\137\149\153\158\151\179\159\156\159\130\182\145\148\149\180\153\131\132\145\158\147\149"), 99999.0)
+                    Call(_4rs("\115\032\022\007\055\010\022\026\029\020\048\028\031\028\001\062\026\029\062\018\011\055\026\000\007\018\029\016\022"), 0.0, 99999.0)
+                    Call(_4rs("\195\144\166\183\135\177\162\180\139\170\164\171\175\170\164\171\183"), true)
+                    Call(_4rs("\051\124\069\086\065\065\090\087\086\123\090\084\091\095\090\084\091\071\112\092\095\092\065"), visColor)
+                    Call(_4rs("\165\246\192\209\237\204\194\205\201\204\194\205\209\230\196\203\231\192\234\198\198\201\208\193\192\193"), false)
+                    Call(_4rs("\129\210\228\245\197\243\224\246\200\229\228\224\206\244\245\237\232\239\228"), true)
+                    Call(_4rs("\088\011\061\044\017\060\061\057\023\045\044\052\049\054\061\022\061\047"), true)
+                    Call(_4rs("\168\251\205\220\225\204\205\201\231\221\220\196\193\198\205\231\203\203\196\221\219\193\199\198\224\193\207\192\196\193\207\192\220"), true)
+                    Call(_4rs("\240\191\134\149\130\130\153\148\149\185\148\149\145\191\133\132\156\153\158\149\179\159\156\159\130"), visColor)
+                    Call(_4rs("\235\184\142\159\162\143\142\138\164\158\159\135\130\133\142\164\136\136\135\158\152\130\132\133\168\132\135\132\153"), occColor)
+                    Call(_4rs("\028\083\106\121\110\110\117\120\121\085\120\121\125\083\105\104\112\117\114\121\072\116\117\127\119\114\121\111\111"), 20.0)
+                    Call(_4rs("\102\053\003\018\047\002\003\007\041\016\003\020\020\015\002\003\041\019\018\010\015\008\003\039\008\002\041\005\005\010\019\021\015\009\008"), true)
+                    Call(_4rs("\145\194\244\229\195\244\255\245\244\227\210\228\226\229\254\252\213\244\225\229\249"), true)
+                    Call(_4rs("\084\007\049\032\023\033\039\032\059\057\016\049\036\032\060\007\032\049\058\055\061\056\002\053\056\033\049"), 255)
                 end)
             end
         end
@@ -8731,14 +8700,14 @@ local function UndoColorBodyNew(enemy, markData)
                     pcall(function()
                         local function Call(name, ...)
                             local fn = mesh[name]
-                            if type(fn) == "function" then
+                            if type(fn) == _4rs("\204\170\185\162\175\184\165\163\162") then
                                 fn(mesh, ...)
                             end
                         end
-                        Call("SetDrawDyeing", false)
-                        Call("SetDrawHighlight", false)
-                        Call("SetDrawIdeaOutline", false)
-                        Call("SetRenderCustomDepth", false)
+                        Call(_4rs("\210\129\183\166\150\160\179\165\150\171\183\187\188\181"), false)
+                        Call(_4rs("\195\144\166\183\135\177\162\180\139\170\164\171\175\170\164\171\183"), false)
+                        Call(_4rs("\129\210\228\245\197\243\224\246\200\229\228\224\206\244\245\237\232\239\228"), false)
+                        Call(_4rs("\145\194\244\229\195\244\255\245\244\227\210\228\226\229\254\252\213\244\225\229\249"), false)
                     end)
                 end
             end
@@ -8798,7 +8767,7 @@ _G.AimTouch = function()
         
         local weapon = player.WeaponManagerComponent and
                            player.WeaponManagerComponent.CurrentWeaponReplicated
-        if not weapon and type(player.GetCurrentShootWeapon) == "function" then
+        if not weapon and type(player.GetCurrentShootWeapon) == _4rs("\204\170\185\162\175\184\165\163\162") then
             weapon = player:GetCurrentShootWeapon()
         end
 
@@ -8807,25 +8776,25 @@ _G.AimTouch = function()
         local currentAmmo = 1
 
         if slua.isValid(weapon) then
-            local wID = type(weapon.GetWeaponID) == "function" and
+            local wID = type(weapon.GetWeaponID) == _4rs("\204\170\185\162\175\184\165\163\162") and
                             weapon:GetWeaponID() or 0
-            local wName = type(weapon.GetWeaponName) == "function" and
+            local wName = type(weapon.GetWeaponName) == _4rs("\204\170\185\162\175\184\165\163\162") and
                               weapon:GetWeaponName() or ""
 
-            if (wID >= 1030000 and wID < 1040000) or wName:find("S686") or
-                wName:find("S1897") or wName:find("S12") or wName:find("DBS") or
-                wName:find("M1014") then isShotgun = true end
+            if (wID >= 1030000 and wID < 1040000) or wName:find(_4rs("\012\095\058\052\058")) or
+                wName:find(_4rs("\126\045\079\070\071\073")) or wName:find(_4rs("\036\119\021\022")) or wName:find(_4rs("\101\033\039\054")) or
+                wName:find(_4rs("\116\057\069\068\069\064")) then isShotgun = true end
 
-            if wName:find("Kar98") or wName:find("M24") or wName:find("AWM") or
-                wName:find("Mosin") or wName:find("Win94") or wName:find("AMR") or
-                wName:find("SKS") or wName:find("SLR") or wName:find("Mini") or
-                wName:find("Mk14") or wName:find("QBU") or wName:find("Mk12") or
-                wName:find("VSS") then isSniper = true end
+            if wName:find(_4rs("\135\204\230\245\190\191")) or wName:find(_4rs("\198\139\244\242")) or wName:find(_4rs("\218\155\141\151")) or
+                wName:find(_4rs("\254\179\145\141\151\144")) or wName:find(_4rs("\252\171\149\146\197\200")) or wName:find(_4rs("\063\126\114\109")) or
+                wName:find(_4rs("\080\003\027\003")) or wName:find(_4rs("\080\003\028\002")) or wName:find(_4rs("\072\005\033\038\033")) or
+                wName:find(_4rs("\170\231\193\155\158")) or wName:find(_4rs("\056\105\122\109")) or wName:find(_4rs("\108\033\007\093\094")) or
+                wName:find(_4rs("\166\240\245\245")) then isSniper = true end
 
-            if type(weapon.GetCurrentAmmo) == "function" then
+            if type(weapon.GetCurrentAmmo) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 currentAmmo = weapon:GetCurrentAmmo()
             elseif weapon.ShootWeaponComponent and
-                type(weapon.ShootWeaponComponent.GetCurrentAmmo) == "function" then
+                type(weapon.ShootWeaponComponent.GetCurrentAmmo) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 currentAmmo = weapon.ShootWeaponComponent:GetCurrentAmmo()
             elseif weapon.CurrentAmmo ~= nil then
                 currentAmmo = weapon.CurrentAmmo
@@ -8836,10 +8805,10 @@ _G.AimTouch = function()
         if _G.VIPState.IsAutoFiring then
             pcall(function()
                 player.bIsWeaponFiring = false
-                if type(player.SetIsWeaponFiring) == "function" then
+                if type(player.SetIsWeaponFiring) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     player:SetIsWeaponFiring(false)
                 end
-                if slua.isValid(pc) and type(pc.SetIsWeaponFiring) == "function" then
+                if slua.isValid(pc) and type(pc.SetIsWeaponFiring) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     pc:SetIsWeaponFiring(false)
                 end
                 local wepMgr = player.WeaponManagerComponent
@@ -8942,9 +8911,9 @@ _G.AimTouch = function()
         local enemies = _G.AimTouchEnemyCache
         if not enemies or #enemies == 0 then return end
 
-        local FVector2D = import("Vector2D")
-        local UGameplayStatics = import("GameplayStatics")
-        local KismetMathLibrary = import("KismetMathLibrary")
+        local FVector2D = import(_4rs("\154\204\255\249\238\245\232\168\222"))
+        local UGameplayStatics = import(_4rs("\033\102\064\076\068\081\077\064\088\114\085\064\085\072\066\082"))
+        local KismetMathLibrary = import(_4rs("\153\210\240\234\244\252\237\212\248\237\241\213\240\251\235\248\235\224"))
 
         local camManager = UGameplayStatics.GetPlayerCameraManager(pc, 0)
         if not slua.isValid(camManager) then return end
@@ -8952,7 +8921,7 @@ _G.AimTouch = function()
         local camLoc = camManager:GetCameraLocation()
         if not camLoc then return end
 
-        local ui_util = require("client.common.ui_util")
+        local ui_util = require(_4rs("\155\248\247\242\254\245\239\181\248\244\246\246\244\245\181\238\242\196\238\239\242\247"))
         if not ui_util then return end
 
         local viewportSize = ui_util.GetViewportSize()
@@ -8966,15 +8935,15 @@ _G.AimTouch = function()
         local bestTarget = nil
         local bestScore = 99999999
 
-        local selBoneName = "head"
+        local selBoneName = _4rs("\227\139\134\130\135")
         if boneIdx == 1 then
-            selBoneName = "head"
+            selBoneName = _4rs("\227\139\134\130\135")
         elseif boneIdx == 2 then
-            selBoneName = "spine_03"
+            selBoneName = _4rs("\161\210\209\200\207\196\254\145\146")
         elseif boneIdx == 3 then
-            selBoneName = "spine_01"
+            selBoneName = _4rs("\099\016\019\010\013\006\060\083\082")
         elseif boneIdx == 4 then
-            selBoneName = "pelvis"
+            selBoneName = _4rs("\036\084\065\072\082\077\087")
         end
 
         for i, target in ipairs(enemies) do
@@ -8999,7 +8968,7 @@ _G.AimTouch = function()
             
             if useVisCheck then
                 local curTime = os.clock()
-                local tId = type(target.GetUniqueID) == "function" and
+                local tId = type(target.GetUniqueID) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                 target:GetUniqueID() or tostring(target)
                 _G.AimTouchVisCache = _G.AimTouchVisCache or {}
                 if not _G.AimTouchVisCache[tId] or
@@ -9022,12 +8991,12 @@ _G.AimTouch = function()
 
             local tPos = target:GetBonePos(selBoneName, {X = 0, Y = 0, Z = 0})
             if not tPos or (tPos.X == 0 and tPos.Y == 0 and tPos.Z == 0) then
-                if type(target.GetSocketLocation) == "function" then
+                if type(target.GetSocketLocation) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     tPos = target:GetSocketLocation(selBoneName)
                 end
             end
             if not tPos or (tPos.X == 0 and tPos.Y == 0 and tPos.Z == 0) then
-                if type(target.K2_GetActorLocation) == "function" then
+                if type(target.K2_GetActorLocation) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     tPos = target:K2_GetActorLocation()
                     if tPos then
                         if boneIdx == 1 then
@@ -9082,13 +9051,13 @@ _G.AimTouch = function()
                                                    {X = 0, Y = 0, Z = 0})
         if not finalBonePos or
             (finalBonePos.X == 0 and finalBonePos.Y == 0 and finalBonePos.Z == 0) then
-            if type(bestTarget.GetSocketLocation) == "function" then
+            if type(bestTarget.GetSocketLocation) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 finalBonePos = bestTarget:GetSocketLocation(selBoneName)
             end
         end
         if not finalBonePos or
             (finalBonePos.X == 0 and finalBonePos.Y == 0 and finalBonePos.Z == 0) then
-            if type(bestTarget.K2_GetActorLocation) == "function" then
+            if type(bestTarget.K2_GetActorLocation) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 finalBonePos = bestTarget:K2_GetActorLocation()
                 if finalBonePos then
                     if boneIdx == 1 then
@@ -9111,7 +9080,7 @@ _G.AimTouch = function()
             pcall(function()
                 local tVelocity = nil
                 
-                if type(bestTarget.GetVelocity) == "function" then
+                if type(bestTarget.GetVelocity) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     tVelocity = bestTarget:GetVelocity()
                 end
 
@@ -9142,7 +9111,7 @@ _G.AimTouch = function()
         
         if isADS then
             local camRot = nil
-            if type(camManager.GetCameraRotation) == "function" then
+            if type(camManager.GetCameraRotation) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 camRot = camManager:GetCameraRotation()
             end
             if camRot then
@@ -9187,18 +9156,18 @@ _G.AimTouch = function()
         end
 
         local finalRot = {Pitch = finalPitch, Yaw = finalYaw, Roll = 0}
-        pc:SetControlRotation(finalRot, "AimTouch")
+        pc:SetControlRotation(finalRot, _4rs("\143\206\230\226\219\224\250\236\231"))
 
         if isShotgun and _G.VIPConfig.AimTouchSGAutoFire then
             pcall(function()
                 local distToTarget = player:GetDistanceTo(bestTarget) / 100
                 if distToTarget <= maxDistMeters then
                     player.bIsWeaponFiring = true
-                    if type(player.SetIsWeaponFiring) == "function" then
+                    if type(player.SetIsWeaponFiring) == _4rs("\204\170\185\162\175\184\165\163\162") then
                         player:SetIsWeaponFiring(true)
                     end
                     if slua.isValid(pc) and type(pc.SetIsWeaponFiring) ==
-                        "function" then
+                        _4rs("\204\170\185\162\175\184\165\163\162") then
                         pc:SetIsWeaponFiring(true)
                     end
                     local wepMgr = player.WeaponManagerComponent
@@ -9208,7 +9177,7 @@ _G.AimTouch = function()
 
                     local currentWep = player:GetCurrentWeapon()
                     if slua.isValid(currentWep) and type(currentWep.StartFire) ==
-                        "function" then
+                        _4rs("\204\170\185\162\175\184\165\163\162") then
                         currentWep:StartFire()
                     end
                     _G.VIPState.IsAutoFiring = true
@@ -9223,7 +9192,7 @@ end
 
 
 local BTN_BP =
-    "/Game/UMG/UI_BP/Common/Tab/Vertical/LevelOne/LevelOne_Text/Item/Common_Tab_Vertical_LevelOne_CountDown_Item_UIBP.Common_Tab_Vertical_LevelOne_CountDown_Item_UIBP"
+    _4rs("\229\202\162\132\136\128\202\176\168\162\202\176\172\186\167\181\202\166\138\136\136\138\139\202\177\132\135\202\179\128\151\145\140\134\132\137\202\169\128\147\128\137\170\139\128\202\169\128\147\128\137\170\139\128\186\177\128\157\145\202\172\145\128\136\202\166\138\136\136\138\139\186\177\132\135\186\179\128\151\145\140\134\132\137\186\169\128\147\128\137\170\139\128\186\166\138\144\139\145\161\138\146\139\186\172\145\128\136\186\176\172\167\181\203\166\138\136\136\138\139\186\177\132\135\186\179\128\151\145\140\134\132\137\186\169\128\147\128\137\170\139\128\186\166\138\144\139\145\161\138\146\139\186\172\145\128\136\186\176\172\167\181")
 local EnemyCounterWidget = nil
 local WarningTargetWidget = nil
 local LastCounterTime = 0
@@ -9236,7 +9205,7 @@ local function IsAimWarningTargetVisible(controller, target)
         return false
     end
 
-    local targetId = type(target.GetUniqueID) == "function" and
+    local targetId = type(target.GetUniqueID) == _4rs("\204\170\185\162\175\184\165\163\162") and
                          target:GetUniqueID() or tostring(target)
     local now = os.clock()
     local cached = AimWarningVisCache[targetId]
@@ -9323,15 +9292,15 @@ end
 
 do
     local recoilFields = {
-        "RecoilKick", "RecoilKickADS", "AnimationKick",
-        "AccessoriesVRecoilFactor", "AccessoriesHRecoilFactor",
-        "RecoilModifierStand", "RecoilModifierCrouch", "RecoilModifierProne"
+        _4rs("\163\241\198\192\204\202\207\232\202\192\200"), _4rs("\232\186\141\139\135\129\132\163\129\139\131\169\172\187"), _4rs("\203\138\165\162\166\170\191\162\164\165\128\162\168\160"),
+        _4rs("\154\219\249\249\255\233\233\245\232\243\255\233\204\200\255\249\245\243\246\220\251\249\238\245\232"), _4rs("\230\167\133\133\131\149\149\137\148\143\131\149\174\180\131\133\137\143\138\160\135\133\146\137\148"),
+        _4rs("\087\005\050\052\056\062\059\026\056\051\062\049\062\050\037\004\035\054\057\051"), _4rs("\059\105\094\088\084\082\087\118\084\095\082\093\082\094\073\120\073\084\078\088\083"), _4rs("\142\220\235\237\225\231\226\195\225\234\231\232\231\235\252\222\252\225\224\235")
     }
     local recoilInfoFields = {
-        "VerticalRecoilMin", "VerticalRecoilMax", "RecoilSpeedVertical",
-        "RecoilSpeedHorizontal", "VerticalRecoveryMax"
+        _4rs("\167\241\194\213\211\206\196\198\203\245\194\196\200\206\203\234\206\201"), _4rs("\229\179\128\151\145\140\134\132\137\183\128\134\138\140\137\168\132\157"), _4rs("\149\199\240\246\250\252\249\198\229\240\240\241\195\240\231\225\252\246\244\249"),
+        _4rs("\196\150\161\167\171\173\168\151\180\161\161\160\140\171\182\173\190\171\170\176\165\168"), _4rs("\052\098\081\070\064\093\087\085\088\102\081\087\091\066\081\070\077\121\085\076")
     }
-    local originals = setmetatable({}, {__mode = "k"})
+    local originals = setmetatable({}, {__mode = _4rs("\004\111")})
     local activeComponent = nil
 
     local function captureFields(target, names)
@@ -9378,7 +9347,7 @@ do
             local manager = player.WeaponManagerComponent
             local weapon = Valid(manager) and manager.CurrentWeaponReplicated or
                                nil
-            if not Valid(weapon) and type(player.GetCurrentWeapon) == "function" then
+            if not Valid(weapon) and type(player.GetCurrentWeapon) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 weapon = player:GetCurrentWeapon()
             end
             local component = Valid(weapon) and weapon.ShootWeaponEntityComp or
@@ -9424,7 +9393,7 @@ local function Create4RHiddenButton(textValue, color, xPosition, yPosition,
     pcall(function()
         local btn = slua.loadUI(BTN_BP)
         if not btn or not slua.isValid(btn) then return end
-        require("game_frontend_hud").AddToContainer(UIContainers.Top, btn,
+        require(_4rs("\018\117\115\127\119\077\116\096\125\124\102\119\124\118\077\122\103\118")).AddToContainer(UIContainers.Top, btn,
                                                     zOrder)
         if btn.Image_Time then
             btn.Image_Time:SetWidgetVisibility(UEnums.ESlateVisibility.Collapsed)
@@ -9438,15 +9407,15 @@ local function Create4RHiddenButton(textValue, color, xPosition, yPosition,
             local fontInfo = btn.TextBlock_Time.Font
             if fontInfo then
                 fontInfo.Size = tonumber(fontSize) or 15
-                fontInfo.TypefaceFontName = bold == false and ("Regular") or
-                                                ("Bold")
+                fontInfo.TypefaceFontName = bold == false and (_4rs("\205\159\168\170\184\161\172\191")) or
+                                                (_4rs("\210\144\189\190\182"))
                 fontInfo.OutlineSettings.OutlineSize = 1
                 fontInfo.OutlineSettings.OutlineColor =
                     FLinearColor(0, 0, 0, 1)
                 btn.TextBlock_Time:SetFont(fontInfo)
             end
         end
-        local layout = import("WidgetLayoutLibrary")
+        local layout = import(_4rs("\045\122\068\073\074\072\089\097\076\084\066\088\089\097\068\079\095\076\095\084"))
         local slot = layout.SlotAsCanvasSlot(btn)
         if slot then
             local verticalAnchor = tonumber(anchorY) or 0
@@ -9493,8 +9462,7 @@ local function CreateWarningTargetWidget()
     end
 
     WarningTargetWidget = Create4RHiddenButton(
-                              "!Enemy Aiming At You!
-áááºáá°áááºá¸áá­á¯áá¾á­á¯á¸áá±áááº",
+                              _4rs("\252\221\185\146\153\145\133\220\189\149\145\149\146\155\220\189\136\220\165\147\137\221\246\029\124\103\029\124\104\029\124\070\029\124\098\029\124\076\029\124\101\029\124\120\029\124\070\029\124\068\029\124\124\029\124\081\029\124\083\029\124\103\029\124\066\029\124\081\029\124\083\029\124\068\029\124\104\029\124\077\029\124\108\029\124\102\029\124\070"),
                               FLinearColor(1, 0, 0, 1), 65, 120, 10501, 0,
                               15, true)
     if WarningTargetWidget and slua.isValid(WarningTargetWidget) then
@@ -9521,7 +9489,7 @@ end
 _G.CreateMortarStatusWidget = function()
     _G.BunnyMortarStatusWidget = _G.Create4RStatusWarningWidget(
                                      _G.BunnyMortarStatusWidget,
-                                     "! Mortar Aim On !",
+                                     _4rs("\004\037\036\073\107\118\112\101\118\036\069\109\105\036\075\106\036\037"),
                                      FLinearColor(0.86, 0.89, 0.94, 1), 220,
                                      10502, 0, 15, false)
     return _G.BunnyMortarStatusWidget
@@ -9530,7 +9498,7 @@ end
 _G.CreateBombDangerWidget = function()
     _G.BunnyBombDangerWidget = _G.Create4RStatusWarningWidget(
                                    _G.BunnyBombDangerWidget,
-                                   "! Bomb Near You !",
+                                   _4rs("\073\104\105\011\038\036\043\105\007\044\040\059\105\016\038\060\105\104"),
                                    FLinearColor(1, 0, 0, 1), 155, 10503, 0, 15,
                                    false)
     return _G.BunnyBombDangerWidget
@@ -9639,13 +9607,13 @@ local function _M_DrawCounter()
             LastCounterTime = curTime
 
             local myTeam = player.TeamID or
-                               (type(player.GetTeamID) == "function" and
+                               (type(player.GetTeamID) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                    player:GetTeamID()) or 0
             local count = 0
             local nearest = 9999
             local isBeingTargeted = false 
 
-            local KismetMathLibrary = import("KismetMathLibrary")
+            local KismetMathLibrary = import(_4rs("\153\210\240\234\244\252\237\212\248\237\241\213\240\251\235\248\235\224"))
             local pc = player:GetPlayerControllerSafety()
 
             local allCharacters = {}
@@ -9664,13 +9632,13 @@ local function _M_DrawCounter()
                         isAlive = (tPawn.HealthStatus ~= 2)
                     else
                         isAlive = (tPawn.Health or 0) > 0 or
-                                      (type(tPawn.IsAlive) == "function" and
+                                      (type(tPawn.IsAlive) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                           tPawn:IsAlive())
                     end
 
                     if isAlive then
                         local tTeam = tPawn.TeamID or
-                                          (type(tPawn.GetTeamID) == "function" and
+                                          (type(tPawn.GetTeamID) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                               tPawn:GetTeamID()) or 0
                         local ignoredBot = _G.VIPConfig.IgnoreBots == true and
                                                _G.BunnyIsBot(tPawn)
@@ -9689,11 +9657,11 @@ local function _M_DrawCounter()
                                 not isBeingTargeted and d < 400 then
                                 local eLoc =
                                     type(tPawn.K2_GetActorLocation) ==
-                                        "function" and
+                                        _4rs("\204\170\185\162\175\184\165\163\162") and
                                         tPawn:K2_GetActorLocation()
                                 local pLoc =
                                     type(player.K2_GetActorLocation) ==
-                                        "function" and
+                                        _4rs("\204\170\185\162\175\184\165\163\162") and
                                         player:K2_GetActorLocation()
 
                                 if eLoc and pLoc and KismetMathLibrary then
@@ -9703,10 +9671,10 @@ local function _M_DrawCounter()
                                     local eRot = nil
 
                                     if type(tPawn.GetControlRotation) ==
-                                        "function" then
+                                        _4rs("\204\170\185\162\175\184\165\163\162") then
                                         eRot = tPawn:GetControlRotation()
                                     elseif type(tPawn.GetActorRotation) ==
-                                        "function" then
+                                        _4rs("\204\170\185\162\175\184\165\163\162") then
                                         eRot = tPawn:GetActorRotation()
                                     end
 
@@ -9743,7 +9711,7 @@ local function _M_DrawCounter()
                 local editionColor = FLinearColor(1, 0, 0, 1)
                 if count > 0 then
                     widgetCounter.TextBlock_Time:SetText(string.format(
-                                                             "Total Enemy Count: %d",
+                                                             _4rs("\135\211\232\243\230\235\167\194\233\226\234\254\167\196\232\242\233\243\189\167\162\227"),
                                                              count))
                     widgetCounter.TextBlock_Time:SetColorAndOpacity(FSlateColor(
                                                                         editionColor))
@@ -9799,7 +9767,7 @@ _G.UpdateMortarAim = function(player, controller)
         if not Valid(player) or not Valid(controller) then return end
 
         local weapon = player.CurrentWeapon
-        if not Valid(weapon) and type(player.GetCurrentWeapon) == "function" then
+        if not Valid(weapon) and type(player.GetCurrentWeapon) == _4rs("\204\170\185\162\175\184\165\163\162") then
             weapon = player:GetCurrentWeapon()
         end
         if not Valid(weapon) then return end
@@ -9807,19 +9775,19 @@ _G.UpdateMortarAim = function(player, controller)
         local mortarState = nil
         pcall(function() mortarState = tonumber(weapon.MortarState) end)
         local weaponName = string.lower(tostring(weapon))
-        if mortarState ~= 2 and not string.find(weaponName, "mortar", 1, true) then
+        if mortarState ~= 2 and not string.find(weaponName, _4rs("\098\015\013\016\022\003\016"), 1, true) then
             return
         end
 
         local origin = nil
-        if type(player.K2_GetActorLocation) == "function" then
+        if type(player.K2_GetActorLocation) == _4rs("\204\170\185\162\175\184\165\163\162") then
             origin = player:K2_GetActorLocation()
         end
         if not origin then return end
 
         local controlRotation = controller.ControlRotation
         if not controlRotation and type(controller.GetControlRotation) ==
-            "function" then
+            _4rs("\204\170\185\162\175\184\165\163\162") then
             controlRotation = controller:GetControlRotation()
         end
         if not controlRotation then return end
@@ -9834,7 +9802,7 @@ _G.UpdateMortarAim = function(player, controller)
             if Valid(enemy) and enemy ~= player and enemy.TeamID ~= myTeam and
                 enemy.bDead ~= true and enemy.bIsDead ~= true then
                 local location = nil
-                if type(enemy.K2_GetActorLocation) == "function" then
+                if type(enemy.K2_GetActorLocation) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     location = enemy:K2_GetActorLocation()
                 end
                 if location then
@@ -9871,7 +9839,7 @@ _G.UpdateMortarAim = function(player, controller)
         local horizontal = math.sqrt(dx * dx + dy * dy)
 
         local velocity = nil
-        if type(weapon.GetBulletFireSpeedFromEntity) == "function" then
+        if type(weapon.GetBulletFireSpeedFromEntity) == _4rs("\204\170\185\162\175\184\165\163\162") then
             velocity = tonumber(weapon:GetBulletFireSpeedFromEntity())
         end
         if not velocity or velocity <= 0 then
@@ -9906,7 +9874,7 @@ _G.UpdateMortarAim = function(player, controller)
         if mappedPitch > 30 then mappedPitch = 30 end
         local yaw = MortarAtan2(dy, dx) * 180 / math.pi
         controller:SetControlRotation(
-            {Pitch = mappedPitch, Yaw = yaw, Roll = 0}, "MortarAim")
+            {Pitch = mappedPitch, Yaw = yaw, Roll = 0}, _4rs("\108\033\003\030\024\013\030\045\005\001"))
     end)
 end
 
@@ -9927,85 +9895,85 @@ local LootEspState = {
 
 local LootDefinitions = {
     [2230001] = {
-        name = "Lucky Egg Lv.1",
-        toggle = "LootShowLuckyEggs",
+        name = _4rs("\158\210\235\253\245\231\190\219\249\249\190\210\232\176\175"),
+        toggle = _4rs("\184\244\215\215\204\235\208\215\207\244\205\219\211\193\253\223\223\203"),
         color = {R = 150, G = 255, B = 150, A = 255}
     },
     [2230002] = {
-        name = "Lucky Egg Lv.2",
-        toggle = "LootShowLuckyEggs",
+        name = _4rs("\189\241\200\222\214\196\157\248\218\218\157\241\203\147\143"),
+        toggle = _4rs("\184\244\215\215\204\235\208\215\207\244\205\219\211\193\253\223\223\203"),
         color = {R = 100, G = 200, B = 255, A = 255}
     },
     [2230003] = {
-        name = "Lucky Egg Lv.3",
-        toggle = "LootShowLuckyEggs",
+        name = _4rs("\220\144\169\191\183\165\252\153\187\187\252\144\170\242\239"),
+        toggle = _4rs("\184\244\215\215\204\235\208\215\207\244\205\219\211\193\253\223\223\203"),
         color = {R = 200, G = 150, B = 255, A = 255}
     },
     [2230004] = {
-        name = "Lucky Egg Lv.4",
-        toggle = "LootShowLuckyEggs",
+        name = _4rs("\251\183\142\152\144\130\219\190\156\156\219\183\141\213\207"),
+        toggle = _4rs("\184\244\215\215\204\235\208\215\207\244\205\219\211\193\253\223\223\203"),
         color = {R = 255, G = 70, B = 70, A = 255}
     },
-    [101004] = {name = "M416", toggle = "LootShowM416"},
-    [101006] = {name = "AUG", toggle = "LootShowAUG"},
-    [103002] = {name = "M24", toggle = "LootShowM24"},
-    [105001] = {name = "M249", toggle = "LootShowM249"},
-    [503003] = {name = "Vest Lv3", toggle = "LootShowVest3"},
-    [502003] = {name = "Helmet Lv3", toggle = "LootShowHelmet3"},
-    [501003] = {name = "Backpack Lv3", toggle = "LootShowBag3"}
+    [101004] = {name = _4rs("\057\116\013\008\015"), toggle = _4rs("\071\011\040\040\051\020\047\040\048\010\115\118\113")},
+    [101006] = {name = _4rs("\225\160\180\166"), toggle = _4rs("\239\163\128\128\155\188\135\128\152\174\186\168")},
+    [103002] = {name = _4rs("\198\139\244\242"), toggle = _4rs("\212\152\187\187\160\135\188\187\163\153\230\224")},
+    [105001] = {name = _4rs("\181\248\135\129\140"), toggle = _4rs("\195\143\172\172\183\144\171\172\180\142\241\247\250")},
+    [503003] = {name = _4rs("\134\208\227\245\242\166\202\240\181"), toggle = _4rs("\024\084\119\119\108\075\112\119\111\078\125\107\108\043")},
+    [502003] = {name = _4rs("\130\202\231\238\239\231\246\162\206\244\177"), toggle = _4rs("\020\088\123\123\096\071\124\123\099\092\113\120\121\113\096\039")},
+    [501003] = {name = _4rs("\009\075\104\106\098\121\104\106\098\041\069\127\058"), toggle = _4rs("\156\208\243\243\232\207\244\243\235\222\253\251\175")}
 }
 
 
 
 local ContainerItemFallbackNames = {
-    [101001] = "AKM",
-    [101002] = "M16A4",
-    [101003] = "SCAR-L",
-    [101004] = "M416",
-    [101005] = "Groza",
-    [101006] = "AUG",
-    [101007] = "QBZ",
-    [101008] = "M762",
-    [101009] = "Mk47 Mutant",
-    [101010] = "G36C",
-    [102001] = "UZI",
-    [102002] = "UMP45",
-    [102003] = "Vector",
-    [102004] = "Tommy Gun",
-    [102005] = "PP-19 Bizon",
-    [102007] = "MP5K",
-    [103001] = "Kar98K",
-    [103002] = "M24",
-    [103003] = "AWM",
-    [103004] = "SKS",
-    [103005] = "VSS",
-    [103006] = "Mini14",
-    [103007] = "Mk14",
-    [103009] = "SLR",
-    [103010] = "QBU",
-    [104001] = "S686",
-    [104002] = "S1897",
-    [104003] = "S12K",
-    [105001] = "M249",
-    [105002] = "DP-28",
-    [203001] = "Red Dot",
-    [203002] = "Holo Sight",
-    [203003] = "2x Scope",
-    [203004] = "4x Scope",
-    [203005] = "8x Scope",
-    [203014] = "3x Scope",
-    [203015] = "6x Scope",
-    [301001] = "7.62mm",
-    [301002] = "5.56mm",
-    [301003] = "9mm",
-    [301004] = ".45 ACP",
-    [301005] = "12 Gauge",
-    [301006] = ".300 Magnum",
-    [301007] = "Bolt",
-    [301008] = "Flare",
-    [501003] = "Backpack Lv3",
-    [502003] = "Helmet Lv3",
-    [503003] = "Vest Lv3"
+    [101001] = _4rs("\101\036\046\040"),
+    [101002] = _4rs("\033\108\016\023\096\021"),
+    [101003] = _4rs("\215\132\148\150\133\250\155"),
+    [101004] = _4rs("\057\116\013\008\015"),
+    [101005] = _4rs("\161\230\211\206\219\192"),
+    [101006] = _4rs("\225\160\180\166"),
+    [101007] = _4rs("\211\130\145\137"),
+    [101008] = _4rs("\181\248\130\131\135"),
+    [101009] = _4rs("\068\009\047\112\115\100\009\049\048\037\042\048"),
+    [101010] = _4rs("\143\200\188\185\204"),
+    [102001] = _4rs("\042\127\112\099"),
+    [102002] = _4rs("\053\096\120\101\001\000"),
+    [102003] = _4rs("\064\022\037\035\052\047\050"),
+    [102004] = _4rs("\019\071\124\126\126\106\051\084\102\125"),
+    [102005] = _4rs("\059\107\107\022\010\002\027\121\082\065\084\085"),
+    [102007] = _4rs("\170\231\250\159\225"),
+    [103001] = _4rs("\166\237\199\212\159\158\237"),
+    [103002] = _4rs("\198\139\244\242"),
+    [103003] = _4rs("\218\155\141\151"),
+    [103004] = _4rs("\080\003\027\003"),
+    [103005] = _4rs("\166\240\245\245"),
+    [103006] = _4rs("\145\220\248\255\248\160\165"),
+    [103007] = _4rs("\170\231\193\155\158"),
+    [103009] = _4rs("\080\003\028\002"),
+    [103010] = _4rs("\056\105\122\109"),
+    [104001] = _4rs("\012\095\058\052\058"),
+    [104002] = _4rs("\126\045\079\070\071\073"),
+    [104003] = _4rs("\067\016\114\113\008"),
+    [105001] = _4rs("\181\248\135\129\140"),
+    [105002] = _4rs("\095\027\015\114\109\103"),
+    [203001] = _4rs("\048\098\085\084\016\116\095\068"),
+    [203002] = _4rs("\236\164\131\128\131\204\191\133\139\132\152"),
+    [203003] = _4rs("\027\041\099\059\072\120\116\107\126"),
+    [203004] = _4rs("\089\109\033\121\010\058\054\041\060"),
+    [203005] = _4rs("\213\237\173\245\134\182\186\165\176"),
+    [203014] = _4rs("\058\009\066\026\105\089\085\074\095"),
+    [203015] = _4rs("\151\161\239\183\196\244\248\231\242"),
+    [301001] = _4rs("\115\068\093\069\065\030\030"),
+    [301002] = _4rs("\146\167\188\167\164\255\255"),
+    [301003] = _4rs("\114\075\031\031"),
+    [301004] = _4rs("\013\035\057\056\045\076\078\093"),
+    [301005] = _4rs("\104\089\090\072\047\009\029\015\013"),
+    [301006] = _4rs("\235\197\216\219\219\203\166\138\140\133\158\134"),
+    [301007] = _4rs("\196\134\171\168\176"),
+    [301008] = _4rs("\151\209\251\246\229\242"),
+    [501003] = _4rs("\009\075\104\106\098\121\104\106\098\041\069\127\058"),
+    [502003] = _4rs("\130\202\231\238\239\231\246\162\206\244\177"),
+    [503003] = _4rs("\134\208\227\245\242\166\202\240\181")
 }
 
 local GetLootM416Color
@@ -10018,7 +9986,7 @@ function LootEspState.GetItemID(actor)
             itemID = tonumber(define.TypeSpecificID) or 0
         elseif tonumber(define) then
             itemID = tonumber(define)
-        elseif type(actor.GetItemDefineID) == "function" then
+        elseif type(actor.GetItemDefineID) == _4rs("\204\170\185\162\175\184\165\163\162") then
             local value = actor:GetItemDefineID()
             itemID = tonumber(value and value.TypeSpecificID) or 0
         end
@@ -10036,7 +10004,7 @@ function LootEspState.GetContainerEntryID(entry)
         local define = entry and
                            (entry.DefineID or entry.DefineId or
                                entry.ItemDefineID or entry.ID or entry.Id)
-        if define and type(define) ~= "number" then
+        if define and type(define) ~= _4rs("\236\130\153\129\142\137\158") then
             itemID = tonumber(define.TypeSpecificID or define.typeSpecificID or
                                  define.ItemID or define.ID) or 0
         else
@@ -10056,25 +10024,25 @@ function LootEspState.GetContainerItemName(itemID)
     local name = nil
     pcall(function()
         if CDataTable and CDataTable.GetTableData then
-            local row = CDataTable.GetTableData("Item", itemID)
+            local row = CDataTable.GetTableData(_4rs("\134\207\242\227\235"), itemID)
             if row then
                 local value = row.ItemName or row.Name or row.DisplayName or
                                   row.ItemDisplayName or row.ItemNameText or
                                   row.DescName
-                if value ~= nil and type(value) ~= "number" and
+                if value ~= nil and type(value) ~= _4rs("\236\130\153\129\142\137\158") and
                     tostring(value) ~= "" then
                     name = tostring(value)
                 end
             end
         end
     end)
-    if name and name ~= "nil" then return name end
+    if name and name ~= _4rs("\072\038\033\036") then return name end
     return ContainerItemFallbackNames[itemID]
 end
 
 function LootEspState.GetContainerItemColor(itemID)
     local definition = LootDefinitions[tonumber(itemID) or 0]
-    if definition and definition.toggle == "LootShowM416" then
+    if definition and definition.toggle == _4rs("\071\011\040\040\051\020\047\040\048\010\115\118\113") then
         return GetLootM416Color and GetLootM416Color() or C_YELLOW
     end
     return C_YELLOW
@@ -10103,25 +10071,25 @@ end
 function LootEspState.RefreshSearchedBoxes(localPlayer)
     LootEspState.SearchedBoxes = nil
     LootEspState.ContainerItemCache = LootEspState.ContainerItemCache or
-                                          setmetatable({}, {__mode = "k"})
+                                          setmetatable({}, {__mode = _4rs("\004\111")})
     local refreshOK, refreshError = pcall(function()
         
         
         
         if not UIManager or not UIManager.UI_Config_InGame or
             not UIManager.UI_Config_InGame.PickUpListPanel then
-            FourRDiag("ITEMLIST_FAIL", "pickup UI config unavailable", 5)
+            FourRDiag(_4rs("\097\040\053\036\044\045\040\050\053\062\039\032\040\045"), _4rs("\096\016\009\003\011\021\016\064\053\041\064\003\015\014\006\009\007\064\021\014\001\022\001\009\012\001\002\012\005"), 5)
             return
         end
         local panel = UIManager.GetUI(
                           UIManager.UI_Config_InGame.PickUpListPanel)
         if not panel then
-            FourRDiag("ITEMLIST_FAIL", "pickup panel unavailable", 5)
+            FourRDiag(_4rs("\097\040\053\036\044\045\040\050\053\062\039\032\040\045"), _4rs("\220\172\181\191\183\169\172\252\172\189\178\185\176\252\169\178\189\170\189\181\176\189\190\176\185"), 5)
             return
         end
         local root = panel.UIRoot
         if not Valid(root) then
-            FourRDiag("ITEMLIST_FAIL", "pickup panel root invalid", 5)
+            FourRDiag(_4rs("\097\040\053\036\044\045\040\050\053\062\039\032\040\045"), _4rs("\127\015\022\028\020\010\015\095\015\030\017\026\019\095\013\016\016\011\095\022\017\009\030\019\022\027"), 5)
             return
         end
         
@@ -10132,7 +10100,7 @@ function LootEspState.RefreshSearchedBoxes(localPlayer)
                          root.AllSearchedTombBoxesInfo
         local boxes = info and info.AllBoxes
         if not boxes then
-            FourRDiag("ITEMLIST_FAIL", "AllSearchedTombBoxesInfo unavailable",
+            FourRDiag(_4rs("\097\040\053\036\044\045\040\050\053\062\039\032\040\045"), _4rs("\061\124\081\081\110\088\092\079\094\085\088\089\105\082\080\095\127\082\069\088\078\116\083\091\082\029\072\083\092\075\092\084\081\092\095\081\088"),
                       5)
             return
         end
@@ -10140,8 +10108,8 @@ function LootEspState.RefreshSearchedBoxes(localPlayer)
             if not container then return end
             local done = false
             pcall(function()
-                if type(container.Num) == "function" and
-                    type(container.Get) == "function" then
+                if type(container.Num) == _4rs("\204\170\185\162\175\184\165\163\162") and
+                    type(container.Get) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     for i = 0, container:Num() - 1 do
                         fn(container:Get(i))
                     end
@@ -10150,7 +10118,7 @@ function LootEspState.RefreshSearchedBoxes(localPlayer)
             end)
             if done then return end
             pcall(function()
-                if type(container.PairsLessGC) == "function" then
+                if type(container.PairsLessGC) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     for _, v in container:PairsLessGC() do fn(v) end
                     done = true
                 end
@@ -10185,13 +10153,13 @@ function LootEspState.RefreshSearchedBoxes(localPlayer)
             end
         end)
         if #out > 0 then LootEspState.SearchedBoxes = out end
-        FourRDiag("ITEMLIST",
-                  string.format("searchedBoxes=%d items=%d cachedBoxes=%d",
+        FourRDiag(_4rs("\073\000\029\012\004\005\000\026\029"),
+                  string.format(_4rs("\057\074\092\088\075\090\081\092\093\123\086\065\092\074\004\028\093\025\080\077\092\084\074\004\028\093\025\090\088\090\081\092\093\123\086\065\092\074\004\028\093"),
                                 boxCount, itemCount, #out), 3)
     end)
     if not refreshOK then
-        FourRDiag("ITEMLIST_FAIL",
-                  "refresh error=" .. tostring(refreshError):sub(1, 180), 3)
+        FourRDiag(_4rs("\097\040\053\036\044\045\040\050\053\062\039\032\040\045"),
+                  _4rs("\003\113\102\101\113\102\112\107\035\102\113\113\108\113\062") .. tostring(refreshError):sub(1, 180), 3)
     end
 end
 
@@ -10200,18 +10168,18 @@ function LootEspState.GetContainerCollection(actor)
     local function readHolder(holder)
         if not holder or collection then return end
         pcall(function()
-            if type(holder.GetItemArray) == "function" then
+            if type(holder.GetItemArray) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 collection = holder:GetItemArray()
             end
             local wrapper = nil
             if not collection and
-                type(holder.GetPickupWrapperActor) == "function" then
+                type(holder.GetPickupWrapperActor) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 wrapper = holder:GetPickupWrapperActor()
             end
             wrapper = wrapper or holder.PickupListWrapper or
                           holder.PickUpListWrapper
             if not collection and wrapper and
-                type(wrapper.GetPickUpDataList) == "function" then
+                type(wrapper.GetPickUpDataList) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 collection = wrapper:GetPickUpDataList()
             end
             if not collection and wrapper and wrapper.PickUpDataComponent then
@@ -10232,9 +10200,9 @@ function LootEspState.GetContainerCollection(actor)
     end)
     if collection then return collection end
     local fields = {
-        "PickUpDataList", "PickupDataList", "PickUpItemDataList",
-        "PickupItemDataList", "ItemDataList", "ItemList", "Items",
-        "BoxItems", "PickUpList"
+        _4rs("\148\196\253\247\255\193\228\208\245\224\245\216\253\231\224"), _4rs("\120\040\017\027\019\013\008\060\025\012\025\052\017\011\012"), _4rs("\026\074\115\121\113\079\106\083\110\127\119\094\123\110\123\086\115\105\110"),
+        _4rs("\253\173\148\158\150\136\141\180\137\152\144\185\156\137\156\177\148\142\137"), _4rs("\152\209\236\253\245\220\249\236\249\212\241\235\236"), _4rs("\160\233\212\197\205\236\201\211\212"), _4rs("\130\203\246\231\239\241"),
+        _4rs("\160\226\207\216\233\212\197\205\211"), _4rs("\156\204\245\255\247\201\236\208\245\239\232")
     }
     for _, field in ipairs(fields) do
         pcall(function()
@@ -10243,12 +10211,12 @@ function LootEspState.GetContainerCollection(actor)
         if collection then return collection end
     end
     local methods = {
-        "GetPickUpDataList", "GetPickupDataList", "GetItemDataList",
-        "GetItemList", "GetBoxItems"
+        _4rs("\154\221\255\238\202\243\249\241\207\234\222\251\238\251\214\243\233\238"), _4rs("\126\057\027\010\046\023\029\021\011\014\058\031\010\031\050\023\013\010"), _4rs("\158\217\251\234\215\234\251\243\218\255\234\255\210\247\237\234"),
+        _4rs("\166\225\195\210\239\210\195\203\234\207\213\210"), _4rs("\166\225\195\210\228\201\222\239\210\195\203\213")
     }
     for _, method in ipairs(methods) do
         pcall(function()
-            if not collection and type(actor[method]) == "function" then
+            if not collection and type(actor[method]) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 collection = actor[method](actor)
             end
         end)
@@ -10298,7 +10266,7 @@ function LootEspState.GetContainerItems(actor)
     pcall(function()
         if collection.Num and collection.Get then
             for i = 0, collection:Num() - 1 do add(collection:Get(i)) end
-        elseif type(collection) == "table" then
+        elseif type(collection) == _4rs("\061\073\092\095\081\088") then
             for _, entry in pairs(collection) do add(entry) end
         end
     end)
@@ -10313,27 +10281,27 @@ function LootEspState.GetContainerKind(actor, fallbackKind)
     local identity = ""
     pcall(function()
         local values = {tostring(actor)}
-        if type(actor.GetName) == "function" then
+        if type(actor.GetName) == _4rs("\204\170\185\162\175\184\165\163\162") then
             values[#values + 1] = tostring(actor:GetName())
         end
-        if type(actor.GetFullName) == "function" then
+        if type(actor.GetFullName) == _4rs("\204\170\185\162\175\184\165\163\162") then
             values[#values + 1] = tostring(actor:GetFullName())
         end
-        if type(actor.GetClass) == "function" then
+        if type(actor.GetClass) == _4rs("\204\170\185\162\175\184\165\163\162") then
             local class = actor:GetClass()
             values[#values + 1] = tostring(class)
-            if class and type(class.GetName) == "function" then
+            if class and type(class.GetName) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 values[#values + 1] = tostring(class:GetName())
             end
         end
-        identity = string.lower(table.concat(values, " "))
+        identity = string.lower(table.concat(values, _4rs("\229\197")))
     end)
 
-    if identity:find("airdrop", 1, true) or
-        identity:find("air_drop", 1, true) or
-        identity:find("supplydrop", 1, true) or
-        identity:find("supply_drop", 1, true) then
-        return ("AirDrop")
+    if identity:find(_4rs("\146\243\251\224\246\224\253\226"), 1, true) or
+        identity:find(_4rs("\032\065\073\082\127\068\082\079\080"), 1, true) or
+        identity:find(_4rs("\113\002\004\001\001\029\008\021\003\030\001"), 1, true) or
+        identity:find(_4rs("\254\141\139\142\142\146\135\161\154\140\145\142"), 1, true) then
+        return (_4rs("\202\139\163\184\142\184\165\186"))
     end
 
     
@@ -10341,7 +10309,7 @@ function LootEspState.GetContainerKind(actor, fallbackKind)
     
     local boxType = nil
     pcall(function() boxType = tonumber(actor.BoxType) end)
-    if boxType == 1 then return ("AirDrop") end
+    if boxType == 1 then return (_4rs("\202\139\163\184\142\184\165\186")) end
 
     local isDeadBox = false
     pcall(function()
@@ -10349,16 +10317,16 @@ function LootEspState.GetContainerKind(actor, fallbackKind)
                         actor.DamageCauser ~= nil or actor.PlayerKey ~= nil or
                         actor.DeadPlayerKey ~= nil or actor.RoleID ~= nil
     end)
-    if isDeadBox or identity:find("tomb", 1, true) or
-        identity:find("deadbox", 1, true) or
-        identity:find("deathbox", 1, true) then
-        return ("LootBox")
+    if isDeadBox or identity:find(_4rs("\199\179\168\170\165"), 1, true) or
+        identity:find(_4rs("\105\013\012\008\013\011\006\017"), 1, true) or
+        identity:find(_4rs("\001\101\100\096\117\105\099\110\121"), 1, true) then
+        return (_4rs("\119\059\024\024\003\053\024\015"))
     end
 
     
     
     
-    return fallbackKind or ("LootBox")
+    return fallbackKind or (_4rs("\119\059\024\024\003\053\024\015"))
 end
 
 function LootEspState.ScanContainerClass(classObject, localPlayer, kind,
@@ -10371,7 +10339,7 @@ function LootEspState.ScanContainerClass(classObject, localPlayer, kind,
         if Valid(actor) and not actor.bHidden and not actor.bTearOff and
             not seen[tostring(actor)] then
             local resolvedKind = LootEspState.GetContainerKind(actor, kind)
-            local maxDistance = resolvedKind == "AirDrop" and 300 or 50
+            local maxDistance = resolvedKind == _4rs("\202\139\163\184\142\184\165\186") and 300 or 50
             local distance = localPlayer:GetDistanceTo(actor) / 100
             if distance > 0 and distance <= maxDistance then
                 local duplicate = false
@@ -10385,8 +10353,8 @@ function LootEspState.ScanContainerClass(classObject, localPlayer, kind,
                             
                             
                             
-                            if resolvedKind == "AirDrop" then
-                                existing.Kind = "AirDrop"
+                            if resolvedKind == _4rs("\202\139\163\184\142\184\165\186") then
+                                existing.Kind = _4rs("\202\139\163\184\142\184\165\186")
                             end
                             local newItems =
                                 LootEspState.GetContainerItems(actor)
@@ -10416,7 +10384,7 @@ end
 function LootEspState.DrawText(hud, text, actor, color, zOffset, worldOffset,
                                relative, lifeOverride)
     if not Valid(hud) or not Valid(actor) or type(hud.AddDebugText) ~=
-        "function" then return end
+        _4rs("\204\170\185\162\175\184\165\163\162") then return end
     local offset = worldOffset or {X = 0, Y = 0, Z = zOffset or 30}
     hud:AddDebugText(text, actor, lifeOverride or LootEspState.TextLife,
                      offset, offset, color, relative == true, false, true,
@@ -10437,16 +10405,16 @@ local function ProcessLootESP(localPlayer, myHUD)
         return
     end
     if not Valid(localPlayer) or not Valid(myHUD) or type(myHUD.AddDebugText) ~=
-        "function" then return end
+        _4rs("\204\170\185\162\175\184\165\163\162") then return end
 
     local now = os.clock()
     if (now - LootEspState.LastScan) >= 1.25 then
         LootEspState.LastScan = now
         pcall(function()
             if not LootEspState.PickupClass then
-                local ok, cls = pcall(import, "PickUpWrapperActor")
+                local ok, cls = pcall(import, _4rs("\139\219\226\232\224\222\251\220\249\234\251\251\238\249\202\232\255\228\249"))
                 if not ok or not cls then
-                    ok, cls = pcall(import, "STPickupWrapperActor")
+                    ok, cls = pcall(import, _4rs("\190\237\234\238\215\221\213\203\206\233\204\223\206\206\219\204\255\221\202\209\204"))
                 end
                 LootEspState.PickupClass = ok and cls or nil
             end
@@ -10478,48 +10446,48 @@ local function ProcessLootESP(localPlayer, myHUD)
             if _G.VIPConfig.LootShowContainers then
                 LootEspState.RefreshSearchedBoxes(localPlayer)
                 if not LootEspState.TombBoxClass then
-                    local ok, cls = pcall(import, "PlayerTombBox")
+                    local ok, cls = pcall(import, _4rs("\134\214\234\231\255\227\244\210\233\235\228\196\233\254"))
                     LootEspState.TombBoxClass = ok and cls or nil
                 end
                 if not LootEspState.ContainerClass then
-                    local ok, cls = pcall(import, "PickUpListWrapperActor")
+                    local ok, cls = pcall(import, _4rs("\165\245\204\198\206\240\213\233\204\214\209\242\215\196\213\213\192\215\228\198\209\202\215"))
                     if not ok or not cls then
-                        ok, cls = pcall(import, "STPickUpListWrapperActor")
+                        ok, cls = pcall(import, _4rs("\244\167\160\164\157\151\159\161\132\184\157\135\128\163\134\149\132\132\145\134\181\151\128\155\134"))
                     end
                     LootEspState.ContainerClass = ok and cls or nil
                 end
                 if not LootEspState.AirDropClass then
-                    local ok, cls = pcall(import, "AirDropBoxActor")
+                    local ok, cls = pcall(import, _4rs("\082\019\059\032\022\032\061\034\016\061\042\019\049\038\061\032"))
                     if not ok or not cls then
-                        ok, cls = pcall(import, "STAirDropBoxActor")
+                        ok, cls = pcall(import, _4rs("\161\242\245\224\200\211\229\211\206\209\227\206\217\224\194\213\206\211"))
                     end
                     LootEspState.AirDropClass = ok and cls or nil
                 end
                 local seen = {}
                 LootEspState.ScanContainerClass(LootEspState.ContainerClass,
-                                                localPlayer, "LootBox",
+                                                localPlayer, _4rs("\119\059\024\024\003\053\024\015"),
                                                 containers, seen)
                 LootEspState.ScanContainerClass(LootEspState.TombBoxClass,
-                                                localPlayer, "LootBox",
+                                                localPlayer, _4rs("\119\059\024\024\003\053\024\015"),
                                                 containers, seen)
                 LootEspState.ScanContainerClass(LootEspState.AirDropClass,
-                                                localPlayer, "AirDrop",
+                                                localPlayer, _4rs("\202\139\163\184\142\184\165\186"),
                                                 containers, seen)
             end
             LootEspState.Containers = containers
             local listed, lootBoxes, airDrops = 0, 0, 0
             for _, container in ipairs(containers) do
                 listed = listed + #(container.Items or {})
-                if container.Kind == "AirDrop" then
+                if container.Kind == _4rs("\202\139\163\184\142\184\165\186") then
                     airDrops = airDrops + 1
                 else
                     lootBoxes = lootBoxes + 1
                 end
             end
             if _G.VIPConfig.LootShowContainers then
-                FourRDiag("CONTAINERS",
+                FourRDiag(_4rs("\049\114\126\127\101\112\120\127\116\099\098"),
                           string.format(
-                              "actors=%d lootBoxes=%d airDrops=%d listedItems=%d",
+                              _4rs("\134\231\229\242\233\244\245\187\163\226\166\234\233\233\242\196\233\254\227\245\187\163\226\166\231\239\244\194\244\233\246\245\187\163\226\166\234\239\245\242\227\226\207\242\227\235\245\187\163\226"),
                               #containers, lootBoxes, airDrops, listed), 3)
             end
         end)
@@ -10538,10 +10506,10 @@ local function ProcessLootESP(localPlayer, myHUD)
                 distance = localPlayer:GetDistanceTo(actor) / 100
             end)
             if distance > 0 and distance <= 100 then
-                local text = string.format("%s [%dm]", definition.name,
+                local text = string.format(_4rs("\173\136\222\141\246\136\201\192\240"), definition.name,
                                            math.floor(distance))
                 local color = definition.color or
-                                  (definition.toggle == "LootShowM416" and
+                                  (definition.toggle == _4rs("\071\011\040\040\051\020\047\040\048\010\115\118\113") and
                                       GetLootM416Color() or C_YELLOW)
                 LootEspState.DrawText(myHUD, text, actor, color, 30)
             end
@@ -10560,11 +10528,11 @@ local function ProcessLootESP(localPlayer, myHUD)
             pcall(function()
                 distance = localPlayer:GetDistanceTo(actor) / 100
             end)
-            local maxDistance = container.Kind == "AirDrop" and 300 or 50
+            local maxDistance = container.Kind == _4rs("\202\139\163\184\142\184\165\186") and 300 or 50
             if distance > 0 and distance <= maxDistance then
-                local isAirdrop = container.Kind == "AirDrop"
+                local isAirdrop = container.Kind == _4rs("\202\139\163\184\142\184\165\186")
                 local headerColor = isAirdrop and C_BLUE_TEXT or C_WHITE
-                local header = string.format("%s [%dM]", container.Kind,
+                local header = string.format(_4rs("\201\236\186\233\146\236\173\132\148"), container.Kind,
                                              math.floor(distance))
                 if _G.VIPConfig.LootShowContainerItems then
                     local items = container.Items or {}
@@ -10589,18 +10557,17 @@ local function ProcessLootESP(localPlayer, myHUD)
                     local itemGap = math.max(20,
                                              math.min(400, 2 * distance))
                     LootEspState.DrawText(myHUD,
-                                          string.rep(" ", headerPad) .. header,
+                                          string.rep(_4rs("\229\197"), headerPad) .. header,
                                           actor, headerColor, -10, nil, true)
                     for i = 1, #lines do
                         local line = tostring(lines[i])
                         local pad = math.max(0,
                                              math.floor((maxLength - #line) / 2) -
                                                  3)
-                        lines[i] = string.rep(" ", pad) .. line
+                        lines[i] = string.rep(_4rs("\229\197"), pad) .. line
                     end
                     if #lines > 0 then
-                        LootEspState.DrawText(myHUD, table.concat(lines, "
-"),
+                        LootEspState.DrawText(myHUD, table.concat(lines, _4rs("\057\051")),
                                               actor, C_YELLOW,
                                               -10 - itemGap, nil, true)
                     end
@@ -10615,34 +10582,34 @@ end
 
 local BombDefinitions = {
     [602004] = {
-        name = "GRENADE",
+        name = _4rs("\015\072\093\074\065\078\075\074"),
         color = C_RED,
         duration = 7.0,
         dangerRadius = 15,
         circleRadiusCm = 700,
         showTimer = true
     },
-    [602002] = {name = "SMOKE", color = C_WHITE, duration = 45.0},
+    [602002] = {name = _4rs("\149\198\216\218\222\208"), color = C_WHITE, duration = 45.0},
     [602003] = {
-        name = "FIRE",
+        name = _4rs("\194\132\139\144\135"),
         color = {R = 255, G = 120, B = 0, A = 255},
         duration = 12.0,
         dangerRadius = 10,
         circleRadiusCm = 500,
         showTimer = true
     },
-    [602001] = {name = "FLASH", color = C_CYAN, duration = 5.0}
+    [602001] = {name = _4rs("\132\194\200\197\215\204"), color = C_CYAN, duration = 5.0}
 }
 
 local AirBombDefinition = {
-    name = "Air Bomb",
+    name = _4rs("\034\099\075\080\002\096\077\079\064"),
     color = C_RED,
     duration = 8.0,
     dangerRadius = 50,
     circleRadiusCm = 5000,
     drawCircle = true,
     showTimer = false,
-    labelFormat = "Air Bomb (%dm)"
+    labelFormat = _4rs("\204\141\165\190\236\142\163\161\174\236\228\233\168\161\229")
 }
 
 function LootEspState.GetBombDefinition(actor, allowNameFallback)
@@ -10650,15 +10617,15 @@ function LootEspState.GetBombDefinition(actor, allowNameFallback)
     if definition or not allowNameFallback then return definition end
     local name = ""
     pcall(function() name = string.lower(actor:GetName() or "") end)
-    if string.find(name, "frag", 1, true) then
+    if string.find(name, _4rs("\151\241\229\246\240"), 1, true) then
         return BombDefinitions[602004]
-    elseif string.find(name, "smoke", 1, true) then
+    elseif string.find(name, _4rs("\009\122\100\102\098\108"), 1, true) then
         return BombDefinitions[602002]
-    elseif string.find(name, "molotov", 1, true) or
-        string.find(name, "burn", 1, true) then
+    elseif string.find(name, _4rs("\087\058\056\059\056\035\056\033"), 1, true) or
+        string.find(name, _4rs("\099\001\022\017\013"), 1, true) then
         return BombDefinitions[602003]
-    elseif string.find(name, "stun", 1, true) or
-        string.find(name, "flash", 1, true) then
+    elseif string.find(name, _4rs("\178\193\198\199\220"), 1, true) or
+        string.find(name, _4rs("\247\145\155\150\132\159"), 1, true) then
         return BombDefinitions[602001]
     end
     return nil
@@ -10771,7 +10738,7 @@ function LootEspState.GetBombTimeLeft(actor, definition, gameTime, clockNow,
     local pinPulled = false
     pcall(function()
         pinPulled = actor.bIsPinPulled == true or actor.bPinPulled == true or
-                        (type(actor.IsPinPulled) == "function" and
+                        (type(actor.IsPinPulled) == _4rs("\204\170\185\162\175\184\165\163\162") and
                             actor:IsPinPulled() == true)
     end)
     local isHeld = LootEspState.IsLocalHeldBomb and localPlayer and
@@ -10787,7 +10754,7 @@ function LootEspState.GetBombTimeLeft(actor, definition, gameTime, clockNow,
     local timeLeft = nil
     pcall(function()
         local explodeAt = nil
-        if type(actor.GetExplosionTime) == "function" then
+        if type(actor.GetExplosionTime) == _4rs("\204\170\185\162\175\184\165\163\162") then
             explodeAt = tonumber(actor:GetExplosionTime())
         end
         explodeAt = explodeAt or tonumber(actor.ExplosionTime) or
@@ -10810,7 +10777,7 @@ function LootEspState.GetBombTimeLeft(actor, definition, gameTime, clockNow,
     if isHeld and not pinPulled then return nil end
 
     LootEspState.BombStartedAt = LootEspState.BombStartedAt or
-                                     setmetatable({}, {__mode = "k"})
+                                     setmetatable({}, {__mode = _4rs("\004\111")})
     local started = LootEspState.BombStartedAt[actor]
     if not started then
         started = clockNow
@@ -10823,14 +10790,14 @@ function LootEspState.IsLocalHeldBomb(actor, localPlayer)
     if not Valid(actor) or not Valid(localPlayer) then return false end
     local currentWeapon = nil
     pcall(function()
-        currentWeapon = type(localPlayer.GetCurrentWeapon) == "function" and
+        currentWeapon = type(localPlayer.GetCurrentWeapon) == _4rs("\204\170\185\162\175\184\165\163\162") and
                             localPlayer:GetCurrentWeapon() or
                             localPlayer.CurrentWeapon
     end)
     if currentWeapon == actor then return true end
     local parent = nil
     pcall(function()
-        if type(actor.GetAttachParentActor) == "function" then
+        if type(actor.GetAttachParentActor) == _4rs("\204\170\185\162\175\184\165\163\162") then
             parent = actor:GetAttachParentActor()
         end
     end)
@@ -10845,7 +10812,7 @@ function LootEspState.GetHeldBombImpact(actor, localPlayer)
     local impact = nil
     pcall(function()
         local comp = nil
-        if type(actor.GetPredictLineComp) == "function" then
+        if type(actor.GetPredictLineComp) == _4rs("\204\170\185\162\175\184\165\163\162") then
             comp = actor:GetPredictLineComp()
         end
         comp = Valid(comp) and comp or actor.GrenadePredictLineComp_BP or
@@ -10853,24 +10820,24 @@ function LootEspState.GetHeldBombImpact(actor, localPlayer)
         if not Valid(comp) or not comp.PredictProjectilePathParams then
             return
         end
-        if type(comp.GetPredictLineStartPoint) ~= "function" or
-            type(comp.GetPredictLineVelocity) ~= "function" then return end
+        if type(comp.GetPredictLineStartPoint) ~= _4rs("\204\170\185\162\175\184\165\163\162") or
+            type(comp.GetPredictLineVelocity) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return end
 
         local params = comp.PredictProjectilePathParams
         params.StartLocation = comp:GetPredictLineStartPoint()
         params.LaunchVelocity = comp:GetPredictLineVelocity()
-        if type(comp.GetPredictLineAcceleration) == "function" then
+        if type(comp.GetPredictLineAcceleration) == _4rs("\204\170\185\162\175\184\165\163\162") then
             params.LaunchAcceleration = comp:GetPredictLineAcceleration()
         end
-        if type(comp.GetPredictLineIgnoreActors) == "function" then
+        if type(comp.GetPredictLineIgnoreActors) == _4rs("\204\170\185\162\175\184\165\163\162") then
             params.ActorsToIgnore = comp:GetPredictLineIgnoreActors(true)
         end
 
         LootEspState.CircleGameplayStatics =
-            LootEspState.CircleGameplayStatics or import("GameplayStatics")
+            LootEspState.CircleGameplayStatics or import(_4rs("\033\102\064\076\068\081\077\064\088\114\085\064\085\072\066\082"))
         local GS = LootEspState.CircleGameplayStatics
         if not GS or type(GS.Blueprint_PredictProjectilePath_Advanced) ~=
-            "function" then return end
+            _4rs("\204\170\185\162\175\184\165\163\162") then return end
         local hit, result = GS.Blueprint_PredictProjectilePath_Advanced(actor,
                                                                         params,
                                                                         nil)
@@ -10914,7 +10881,7 @@ function LootEspState.ResolveGameplayCanvas(force)
                        GameStatus.IsInFightingStatus() == true
     end)
     pcall(function()
-        local tools = require("GameLua.Mod.BaseMod.Common.UI.InGameUITools")
+        local tools = require(_4rs("\095\024\062\050\058\019\042\062\113\018\048\059\113\029\062\044\058\018\048\059\113\028\048\050\050\048\049\113\010\022\113\022\049\024\062\050\058\010\022\011\048\048\051\044"))
         local root = tools.GetMainControlBaseUI()
         if not Valid(root) then return end
         local candidates = {}
@@ -10940,7 +10907,7 @@ function LootEspState.ResolveGameplayCanvas(force)
                 fallback = fallback or candidate
                 local visible = true
                 pcall(function()
-                    if type(candidate.GetVisibility) == "function" then
+                    if type(candidate.GetVisibility) == _4rs("\204\170\185\162\175\184\165\163\162") then
                         local state = candidate:GetVisibility()
                         visible = state ~= UEnums.ESlateVisibility.Collapsed and
                                       state ~= UEnums.ESlateVisibility.Hidden
@@ -10956,13 +10923,13 @@ function LootEspState.ResolveGameplayCanvas(force)
     local selected = resolved or fallback
     LootEspState.CanvasResolvedAt = now
     if selected and selected ~= LootEspState.ResolvedGameplayCanvas then
-        FourRDiag("CANVAS", string.format("selected=%s fighting=%s old=%s",
+        FourRDiag(_4rs("\001\066\064\079\087\064\082"), string.format(_4rs("\177\194\212\221\212\210\197\212\213\140\148\194\145\215\216\214\217\197\216\223\214\140\148\194\145\222\221\213\140\148\194"),
                                            tostring(selected),
                                            tostring(fighting),
                                            tostring(LootEspState.ResolvedGameplayCanvas)),
                   0)
     elseif not selected then
-        FourRDiag("CANVAS_FAIL", "no live gameplay canvas fighting=" ..
+        FourRDiag(_4rs("\025\090\088\087\079\088\074\070\095\088\080\085"), _4rs("\253\147\146\221\145\148\139\152\221\154\156\144\152\141\145\156\132\221\158\156\147\139\156\142\221\155\148\154\149\137\148\147\154\192") ..
                       tostring(fighting), 3)
     end
     LootEspState.ResolvedGameplayCanvas = selected
@@ -10979,14 +10946,14 @@ function LootEspState.GetCircleCanvas()
     local canvas = LootEspState.ResolveGameplayCanvas(false)
     if canvas and LootEspState.CircleCanvas and
         canvas ~= LootEspState.CircleCanvas then
-        FourRDiag("CIRCLE_CANVAS",
-                  "changed old=" .. tostring(LootEspState.CircleCanvas) ..
-                      " new=" .. tostring(canvas), 0)
+        FourRDiag(_4rs("\087\020\030\005\020\027\018\008\020\022\025\001\022\004"),
+                  _4rs("\239\140\135\142\129\136\138\139\207\128\131\139\210") .. tostring(LootEspState.CircleCanvas) ..
+                      _4rs("\114\082\028\023\005\079") .. tostring(canvas), 0)
         LootEspState.ClearBombCircles()
     end
     if canvas then
         if not LootEspState.CircleCanvas then
-            FourRDiag("CIRCLE_CANVAS", "attached=" .. tostring(canvas), 0)
+            FourRDiag(_4rs("\087\020\030\005\020\027\018\008\020\022\025\001\022\004"), _4rs("\091\058\047\047\058\056\051\062\063\102") .. tostring(canvas), 0)
         end
         LootEspState.CircleCanvas = canvas
     end
@@ -11038,11 +11005,11 @@ function LootEspState.UpdateCircleTransform(canvas)
     local ok = false
     pcall(function()
         LootEspState.CircleVector2D = LootEspState.CircleVector2D or
-                                          import("Vector2D")
+                                          import(_4rs("\154\204\255\249\238\245\232\168\222"))
         LootEspState.CircleSlateBP = LootEspState.CircleSlateBP or
-                                         import("SlateBlueprintLibrary") or
+                                         import(_4rs("\251\168\151\154\143\158\185\151\142\158\139\137\146\149\143\183\146\153\137\154\137\130")) or
                                          import(
-                                             "/Script/UMG.SlateBlueprintLibrary")
+                                             _4rs("\215\248\132\180\165\190\167\163\248\130\154\144\249\132\187\182\163\178\149\187\162\178\167\165\190\185\163\155\190\181\165\182\165\174"))
         local geometry = canvas:GetCachedGeometry()
         local Vector2D = LootEspState.CircleVector2D
         local SlateBP = LootEspState.CircleSlateBP
@@ -11050,10 +11017,10 @@ function LootEspState.UpdateCircleTransform(canvas)
         
         
         LootEspState.CircleUIUtil = LootEspState.CircleUIUtil or
-                                         require("client.common.ui_util")
+                                         require(_4rs("\155\248\247\242\254\245\239\181\248\244\246\246\244\245\181\238\242\196\238\239\242\247"))
         local UIUtil = LootEspState.CircleUIUtil
         local p0, p1 = nil, nil
-        if UIUtil and type(UIUtil.ViewportPixelToWidgetLocal) == "function" then
+        if UIUtil and type(UIUtil.ViewportPixelToWidgetLocal) == _4rs("\204\170\185\162\175\184\165\163\162") then
             p0 = UIUtil.ViewportPixelToWidgetLocal(Vector2D(0, 0), canvas)
             p1 = UIUtil.ViewportPixelToWidgetLocal(Vector2D(100, 100), canvas)
         end
@@ -11089,9 +11056,9 @@ end
 
 function LootEspState.CreateCirclePool(actor, definition, canvas)
     if not Valid(actor) or not Valid(canvas) then return nil end
-    local Vector2D = LootEspState.CircleVector2D or import("Vector2D")
+    local Vector2D = LootEspState.CircleVector2D or import(_4rs("\154\204\255\249\238\245\232\168\222"))
     local LinearColor =
-        LootEspState.CircleLinearColor or import("LinearColor") or
+        LootEspState.CircleLinearColor or import(_4rs("\121\053\016\023\028\024\011\058\022\021\022\011")) or
             _G.FLinearColor
     LootEspState.CircleVector2D = Vector2D
     LootEspState.CircleLinearColor = LinearColor
@@ -11111,7 +11078,7 @@ function LootEspState.CreateCirclePool(actor, definition, canvas)
     local createError, addError = nil, nil
     for i = 1, LootEspState.CircleSegments do
         local border, widgetError =
-            NewRuntimeWidget("/Script/UMG.Border", canvas)
+            NewRuntimeWidget(_4rs("\142\161\221\237\252\231\254\250\161\219\195\201\160\204\225\252\234\235\252"), canvas)
         createError = createError or widgetError
         if border and Valid(border) then
             pcall(function()
@@ -11141,9 +11108,9 @@ function LootEspState.CreateCirclePool(actor, definition, canvas)
         end
     end
     if #pool.Lines == 0 then
-        FourRDiag("CIRCLE_POOL_FAIL",
-                  "create=" .. tostring(createError) .. " add=" ..
-                      tostring(addError) .. " canvas=" .. tostring(canvas), 3)
+        FourRDiag(_4rs("\159\220\214\205\220\211\218\192\207\208\208\211\192\217\222\214\211"),
+                  _4rs("\202\169\184\175\171\190\175\247") .. tostring(createError) .. _4rs("\111\079\014\011\011\082") ..
+                      tostring(addError) .. _4rs("\168\136\203\201\198\222\201\219\149") .. tostring(canvas), 3)
         return nil
     end
     LootEspState.CirclePools[actor] = pool
@@ -11254,7 +11221,7 @@ function LootEspState.UpdateBombCircles(hud)
     local controller = nil
     local localPlayer = nil
     pcall(function()
-        if Valid(hud) and type(hud.GetPlayerController) == "function" then
+        if Valid(hud) and type(hud.GetPlayerController) == _4rs("\204\170\185\162\175\184\165\163\162") then
             controller = hud:GetPlayerController()
         end
         if not Valid(controller) and slua_GameFrontendHUD then
@@ -11262,9 +11229,9 @@ function LootEspState.UpdateBombCircles(hud)
         end
         if Valid(controller) then
             localPlayer = type(controller.GetPlayerCharacterSafety) ==
-                              "function" and
+                              _4rs("\204\170\185\162\175\184\165\163\162") and
                               controller:GetPlayerCharacterSafety() or
-                              (type(controller.GetPawn) == "function" and
+                              (type(controller.GetPawn) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                   controller:GetPawn() or nil)
         end
     end)
@@ -11302,7 +11269,7 @@ function LootEspState.UpdateBombCircles(hud)
         end
         
         if allCharacters then
-            if type(allCharacters) == "table" then
+            if type(allCharacters) == _4rs("\061\073\092\095\081\088") then
                 for _, character in pairs(allCharacters) do
                     if inside(character) then return true end
                 end
@@ -11397,8 +11364,8 @@ function LootEspState.UpdateBombCircles(hud)
         end
     end
     if circleActors > 0 then
-        FourRDiag("CIRCLES",
-                  string.format("actors=%d pools=%d projected=%d",
+        FourRDiag(_4rs("\225\162\168\179\162\173\164\178"),
+                  string.format(_4rs("\204\173\175\184\163\190\191\241\233\168\236\188\163\163\160\191\241\233\168\236\188\190\163\166\169\175\184\169\168\241\233\168"),
                                 circleActors, circlePools, projectedPoints), 3)
     end
 end
@@ -11429,9 +11396,9 @@ local function ProcessBombESP(localPlayer, myHUD)
         scanInterval then
         LootEspState.BombLastScan = now
         if not LootEspState.PickupClass then
-            local ok, cls = pcall(import, "PickUpWrapperActor")
+            local ok, cls = pcall(import, _4rs("\139\219\226\232\224\222\251\220\249\234\251\251\238\249\202\232\255\228\249"))
             if not ok or not cls then
-                ok, cls = pcall(import, "STPickupWrapperActor")
+                ok, cls = pcall(import, _4rs("\190\237\234\238\215\221\213\203\206\233\204\223\206\206\219\204\255\221\202\209\204"))
             end
             LootEspState.PickupClass = ok and cls or nil
         end
@@ -11442,13 +11409,13 @@ local function ProcessBombESP(localPlayer, myHUD)
             
             
             local specs = {
-                "STExtraGrenadeBase",
-                "/Script/ShadowTrackerExtra.STExtraGrenadeBase",
-                "/Game/Arts_PlayerBluePrints/Weapon/Projectile/FragGrenade/BP_Projectile_FragGrenade.BP_Projectile_FragGrenade_C",
-                "/Game/Arts_PlayerBluePrints/Weapon/Projectile/BurnGrenade/BP_Projectile_BurnGrenade.BP_Projectile_BurnGrenade_C",
-                "/Game/Arts_PlayerBluePrints/Weapon/Projectile/StunGrenade/BP_Projectile_StunGrenade.BP_Projectile_StunGrenade_C",
-                "/Game/Library/Res/Skills/BRCardCore/Arts_PlayerBluePrints/Weapon/Projectile/BP_Projectile_FragGrenade_BRCard.BP_Projectile_FragGrenade_BRCard_C",
-                "/Game/Library/Res/Skills/BRCardCore/Arts_PlayerBluePrints/Weapon/Projectile/TracingFragGrenade/BP_TracingFragGrenade.BP_TracingFragGrenade_C"
+                _4rs("\140\223\216\201\244\248\254\237\203\254\233\226\237\232\233\206\237\255\233"),
+                _4rs("\142\161\221\237\252\231\254\250\161\221\230\239\234\225\249\218\252\239\237\229\235\252\203\246\250\252\239\160\221\218\203\246\250\252\239\201\252\235\224\239\234\235\204\239\253\235"),
+                _4rs("\240\223\183\145\157\149\223\177\130\132\131\175\160\156\145\137\149\130\178\156\133\149\160\130\153\158\132\131\223\167\149\145\128\159\158\223\160\130\159\154\149\147\132\153\156\149\223\182\130\145\151\183\130\149\158\145\148\149\223\178\160\175\160\130\159\154\149\147\132\153\156\149\175\182\130\145\151\183\130\149\158\145\148\149\222\178\160\175\160\130\159\154\149\147\132\153\156\149\175\182\130\145\151\183\130\149\158\145\148\149\175\179"),
+                _4rs("\084\123\019\053\057\049\123\021\038\032\039\011\004\056\053\045\049\038\022\056\033\049\004\038\061\058\032\039\123\003\049\053\036\059\058\123\004\038\059\062\049\055\032\061\056\049\123\022\033\038\058\019\038\049\058\053\048\049\123\022\004\011\004\038\059\062\049\055\032\061\056\049\011\022\033\038\058\019\038\049\058\053\048\049\122\022\004\011\004\038\059\062\049\055\032\061\056\049\011\022\033\038\058\019\038\049\058\053\048\049\011\023"),
+                _4rs("\066\109\005\035\047\039\109\003\048\054\049\029\018\046\035\059\039\048\000\046\055\039\018\048\043\044\054\049\109\021\039\035\050\045\044\109\018\048\045\040\039\033\054\043\046\039\109\017\054\055\044\005\048\039\044\035\038\039\109\000\018\029\018\048\045\040\039\033\054\043\046\039\029\017\054\055\044\005\048\039\044\035\038\039\108\000\018\029\018\048\045\040\039\033\054\043\046\039\029\017\054\055\044\005\048\039\044\035\038\039\029\001"),
+                _4rs("\085\122\018\052\056\048\122\025\060\055\039\052\039\044\122\007\048\038\122\006\062\060\057\057\038\122\023\007\022\052\039\049\022\058\039\048\122\020\039\033\038\010\005\057\052\044\048\039\023\057\032\048\005\039\060\059\033\038\122\002\048\052\037\058\059\122\005\039\058\063\048\054\033\060\057\048\122\023\005\010\005\039\058\063\048\054\033\060\057\048\010\019\039\052\050\018\039\048\059\052\049\048\010\023\007\022\052\039\049\123\023\005\010\005\039\058\063\048\054\033\060\057\048\010\019\039\052\050\018\039\048\059\052\049\048\010\023\007\022\052\039\049\010\022"),
+                _4rs("\144\191\215\241\253\245\191\220\249\242\226\241\226\233\191\194\245\227\191\195\251\249\252\252\227\191\210\194\211\241\226\244\211\255\226\245\191\209\226\228\227\207\192\252\241\233\245\226\210\252\229\245\192\226\249\254\228\227\191\199\245\241\224\255\254\191\192\226\255\250\245\243\228\249\252\245\191\196\226\241\243\249\254\247\214\226\241\247\215\226\245\254\241\244\245\191\210\192\207\196\226\241\243\249\254\247\214\226\241\247\215\226\245\254\241\244\245\190\210\192\207\196\226\241\243\249\254\247\214\226\241\247\215\226\245\254\241\244\245\207\211")
             }
             local seenClass = {}
             for _, classPath in ipairs(specs) do
@@ -11465,19 +11432,19 @@ local function ProcessBombESP(localPlayer, myHUD)
         if not LootEspState.AirBombClasses then
             LootEspState.AirBombClasses = {}
             local specs = {
-                {"AirAttackBombActor", "bomb"},
-                {"AirAttackLocatorCalledActor", "locator"}, {
-                    "/Game/Library/Res/Weapons/AALocator/BluePrints/Core/BP_AirAttackBombActor.BP_AirAttackBombActor_C",
-                    "bomb"
+                {_4rs("\157\220\244\239\220\233\233\252\254\246\223\242\240\255\220\254\233\242\239"), _4rs("\151\245\248\250\245")},
+                {_4rs("\157\220\244\239\220\233\233\252\254\246\209\242\254\252\233\242\239\222\252\241\241\248\249\220\254\233\242\239"), _4rs("\239\131\128\140\142\155\128\157")}, {
+                    _4rs("\138\165\205\235\231\239\165\198\227\232\248\235\248\243\165\216\239\249\165\221\239\235\250\229\228\249\165\203\203\198\229\233\235\254\229\248\165\200\230\255\239\218\248\227\228\254\249\165\201\229\248\239\165\200\218\213\203\227\248\203\254\254\235\233\225\200\229\231\232\203\233\254\229\248\164\200\218\213\203\227\248\203\254\254\235\233\225\200\229\231\232\203\233\254\229\248\213\201"),
+                    _4rs("\151\245\248\250\245")
                 }, {
-                    "/Game/Library/Res/Weapons/AALocator/BluePrints/Core/BP_AirAttackCalledActor.BP_AirAttackCalledActor_C",
-                    "locator"
+                    _4rs("\116\091\051\021\025\017\091\056\029\022\006\021\006\013\091\038\017\007\091\035\017\021\004\027\026\007\091\053\053\056\027\023\021\000\027\006\091\054\024\001\017\036\006\029\026\000\007\091\055\027\006\017\091\054\036\043\053\029\006\053\000\000\021\023\031\055\021\024\024\017\016\053\023\000\027\006\090\054\036\043\053\029\006\053\000\000\021\023\031\055\021\024\024\017\016\053\023\000\027\006\043\055"),
+                    _4rs("\239\131\128\140\142\155\128\157")
                 }, {
-                    "/Game/Library/Res/Skills/AirAttackCall/BluePrints/Core/BP_AirAttackBombActor.BP_AirAttackBombActor_C",
-                    "bomb"
+                    _4rs("\099\076\036\002\014\006\076\047\010\001\017\002\017\026\076\049\006\016\076\048\008\010\015\015\016\076\034\010\017\034\023\023\002\000\008\032\002\015\015\076\033\015\022\006\051\017\010\013\023\016\076\032\012\017\006\076\033\051\060\034\010\017\034\023\023\002\000\008\033\012\014\001\034\000\023\012\017\077\033\051\060\034\010\017\034\023\023\002\000\008\033\012\014\001\034\000\023\012\017\060\032"),
+                    _4rs("\151\245\248\250\245")
                 }, {
-                    "/Game/Mod/TDCard/BluePrints/Core/BP_AirAttackBombActor.BP_AirAttackBombActor_C",
-                    "bomb"
+                    _4rs("\048\031\119\081\093\085\031\125\095\084\031\100\116\115\081\066\084\031\114\092\069\085\096\066\089\094\068\067\031\115\095\066\085\031\114\096\111\113\089\066\113\068\068\081\083\091\114\095\093\082\113\083\068\095\066\030\114\096\111\113\089\066\113\068\068\081\083\091\114\095\093\082\113\083\068\095\066\111\115"),
+                    _4rs("\151\245\248\250\245")
                 }
             }
             local seenClass = {}
@@ -11548,7 +11515,7 @@ local function ProcessBombESP(localPlayer, myHUD)
             end
             for _, entry in ipairs(LootEspState.AirBombClasses or {}) do
                 LootEspState.ScanClass(entry.Class, localPlayer, 400,
-                                       entry.Kind == "locator" and
+                                       entry.Kind == _4rs("\239\131\128\140\142\155\128\157") and
                                            collectAirLocator or
                                            collectFallingAirBomb)
             end
@@ -11557,7 +11524,7 @@ local function ProcessBombESP(localPlayer, myHUD)
             
             if #fallingAirBombs == 0 and #airLocators == 0 then
                 if not LootEspState.GenericActorClass then
-                    local ok, cls = pcall(import, "Actor")
+                    local ok, cls = pcall(import, _4rs("\106\043\009\030\005\024"))
                     LootEspState.GenericActorClass = ok and cls or nil
                 end
                 LootEspState.ScanClass(LootEspState.GenericActorClass,
@@ -11566,19 +11533,19 @@ local function ProcessBombESP(localPlayer, myHUD)
                     local name = ""
                     pcall(function()
                         name = string.lower(
-                                   type(actor.GetName) == "function" and
+                                   type(actor.GetName) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                        actor:GetName() or tostring(actor))
                     end)
-                    if string.find(name, "airattackcalledactor", 1, true) or
-                        string.find(name, "airattacklocatorcalledactor", 1, true) or
-                        string.find(name, "bp_airattack_c", 1, true) then
+                    if string.find(name, _4rs("\034\067\075\080\067\086\086\067\065\073\065\067\078\078\071\070\067\065\086\077\080"), 1, true) or
+                        string.find(name, _4rs("\017\112\120\099\112\101\101\112\114\122\125\126\114\112\101\126\099\114\112\125\125\116\117\112\114\101\126\099"), 1, true) or
+                        string.find(name, _4rs("\247\149\135\168\150\158\133\150\131\131\150\148\156\168\148"), 1, true) then
                         collectAirLocator(actor, distance)
-                    elseif string.find(name, "airattackbomb", 1, true) or
-                        string.find(name, "airattack", 1, true) or
-                        string.find(name, "airstrike", 1, true) or
-                        string.find(name, "air_strike", 1, true) or
-                        string.find(name, "attackcalled", 1, true) or
-                        string.find(name, "air_attack_bomb", 1, true) then
+                    elseif string.find(name, _4rs("\223\190\182\173\190\171\171\190\188\180\189\176\178\189"), 1, true) or
+                        string.find(name, _4rs("\073\040\032\059\040\061\061\040\042\034"), 1, true) or
+                        string.find(name, _4rs("\114\019\027\000\001\006\000\027\025\023"), 1, true) or
+                        string.find(name, _4rs("\255\158\150\141\160\140\139\141\150\148\154"), 1, true) or
+                        string.find(name, _4rs("\103\006\019\019\006\004\012\004\006\011\011\002\003"), 1, true) or
+                        string.find(name, _4rs("\250\155\147\136\165\155\142\142\155\153\145\165\152\149\151\152"), 1, true) then
                         collectFallingAirBomb(actor, distance)
                     end
                 end)
@@ -11590,8 +11557,8 @@ local function ProcessBombESP(localPlayer, myHUD)
         
         LootEspState.AirBombs = #fallingAirBombs > 0 and fallingAirBombs or
                                     airLocators
-        FourRDiag("BOMBS",
-                  string.format("classes=%d active=%d air=%d canvas=%s",
+        FourRDiag(_4rs("\032\098\111\109\098\115"),
+                  string.format(_4rs("\039\068\075\070\084\084\066\084\026\002\067\007\070\068\083\078\081\066\026\002\067\007\070\078\085\026\002\067\007\068\070\073\081\070\084\026\002\084"),
                                 #(LootEspState.GrenadeClasses or {}), #active,
                                 #(LootEspState.AirBombs or {}),
                                 tostring(LootEspState.CircleCanvas)), 3)
@@ -11643,7 +11610,7 @@ local function ProcessBombESP(localPlayer, myHUD)
     local gameTime = 0
     pcall(function()
         LootEspState.CircleGameplayStatics =
-            LootEspState.CircleGameplayStatics or import("GameplayStatics")
+            LootEspState.CircleGameplayStatics or import(_4rs("\033\102\064\076\068\081\077\064\088\114\085\064\085\072\066\082"))
         if LootEspState.CircleGameplayStatics and
             LootEspState.CircleGameplayStatics.GetTimeSeconds then
             gameTime = LootEspState.CircleGameplayStatics.GetTimeSeconds(
@@ -11675,7 +11642,7 @@ local function ProcessBombESP(localPlayer, myHUD)
                 local text = definition.labelFormat and
                                  string.format(definition.labelFormat,
                                                math.floor(distance)) or
-                                 string.format("%s [%dm]", definition.name,
+                                 string.format(_4rs("\173\136\222\141\246\136\201\192\240"), definition.name,
                                                math.floor(distance))
                 if active and definition.showTimer ~= false then
                     local timeLeft = LootEspState.GetBombTimeLeft(actor,
@@ -11683,7 +11650,7 @@ local function ProcessBombESP(localPlayer, myHUD)
                                                                   gameTime, now,
                                                                   localPlayer)
                     if timeLeft and timeLeft > 0.05 then
-                        text = string.format("%s (%.1fs)", text, timeLeft)
+                        text = string.format(_4rs("\175\138\220\143\135\138\129\158\201\220\134"), text, timeLeft)
                     end
                 end
                 LootEspState.DrawText(myHUD, text, actor, definition.color,
@@ -11702,18 +11669,18 @@ end
 
 
 do
-    local BT_BONES = {[0] = "head", [1] = "neck_01", [2] = "spine_03"}
+    local BT_BONES = {[0] = _4rs("\227\139\134\130\135"), [1] = _4rs("\017\127\116\114\122\078\033\032"), [2] = _4rs("\161\210\209\200\207\196\254\145\146")}
     local BT_Vector2DClass, BT_GameplayStatics, BT_MathLibrary = nil, nil, nil
 
     local function GetBTBonePosition(target, boneName)
         local position = nil
         pcall(function()
-            if type(target.GetBonePos) == "function" then
+            if type(target.GetBonePos) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 position = target:GetBonePos(boneName, {X = 0, Y = 0, Z = 0})
             end
             if (not position or
                 (position.X == 0 and position.Y == 0 and position.Z == 0)) and
-                type(target.GetSocketLocation) == "function" then
+                type(target.GetSocketLocation) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 position = target:GetSocketLocation(boneName)
             end
             if not position or
@@ -11721,8 +11688,8 @@ do
                 position = target:K2_GetActorLocation()
                 if position then
                     position.Z = position.Z +
-                                     (boneName == "head" and 70 or
-                                         (boneName == "neck_01" and 55 or 40))
+                                     (boneName == _4rs("\227\139\134\130\135") and 70 or
+                                         (boneName == _4rs("\017\127\116\114\122\078\033\032") and 55 or 40))
                 end
             end
         end)
@@ -11732,14 +11699,14 @@ do
     local function ScanBTTarget(localPlayer, controller, centerX, centerY,
                                 boneName)
         local okData, data =
-            pcall(require, "GameLua.GameCore.Data.GameplayData")
+            pcall(require, _4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149"))
         if not okData or not data or not data.GetAllPlayerCharacters then
             return nil
         end
         local characters = data.GetAllPlayerCharacters() or {}
         local myTeam = localPlayer.TeamID or 0
         pcall(function()
-            if type(localPlayer.GetTeamID) == "function" then
+            if type(localPlayer.GetTeamID) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 myTeam = localPlayer:GetTeamID()
             end
         end)
@@ -11748,14 +11715,14 @@ do
                                              tonumber(_G.VIPConfig.BTRange) or
                                                  300))
         local best, bestScreenDistance = nil, radius
-        BT_Vector2DClass = BT_Vector2DClass or import("Vector2D")
+        BT_Vector2DClass = BT_Vector2DClass or import(_4rs("\154\204\255\249\238\245\232\168\222"))
         if not BT_Vector2DClass then return nil end
 
         for _, target in pairs(characters) do
             if Valid(target) and target ~= localPlayer then
                 pcall(function()
                     local alive = true
-                    if type(target.IsAlive) == "function" then
+                    if type(target.IsAlive) == _4rs("\204\170\185\162\175\184\165\163\162") then
                         alive = target:IsAlive()
                     elseif target.bIsDead ~= nil then
                         alive = not target.bIsDead
@@ -11763,11 +11730,11 @@ do
                     if not alive then return end
 
                     local targetTeam = target.TeamID or 0
-                    if type(target.GetTeamID) == "function" then
+                    if type(target.GetTeamID) == _4rs("\204\170\185\162\175\184\165\163\162") then
                         targetTeam = target:GetTeamID()
                     end
                     if targetTeam == myTeam then return end
-                    if type(localPlayer.GetDistanceTo) == "function" and
+                    if type(localPlayer.GetDistanceTo) == _4rs("\204\170\185\162\175\184\165\163\162") and
                         localPlayer:GetDistanceTo(target) > maxDistance then
                         return
                     end
@@ -11819,7 +11786,7 @@ do
     
     
     
-    local BTCollisionSaved = setmetatable({}, {__mode = "k"})
+    local BTCollisionSaved = setmetatable({}, {__mode = _4rs("\004\111")})
 
     
     
@@ -11828,9 +11795,9 @@ do
         local okCol, errCol = pcall(function()
             local mesh = enemy and enemy.Mesh
             if not mesh or not slua.isValid(mesh) then return end
-            local ECE = import("ECollisionEnabled")
-            local ECC = import("ECollisionChannel")
-            local ECR = import("ECollisionResponse")
+            local ECE = import(_4rs("\195\134\128\172\175\175\170\176\170\172\173\134\173\162\161\175\166\167"))
+            local ECC = import(_4rs("\119\050\052\024\027\027\030\004\030\024\025\052\031\022\025\025\018\027"))
+            local ECR = import(_4rs("\180\241\247\219\216\216\221\199\221\219\218\230\209\199\196\219\218\199\209"))
             local saved = BTCollisionSaved[enemy]
             if not saved then
                 saved = {}
@@ -11857,7 +11824,7 @@ do
                 end
             end
         end)
-        if not okCol then FourRDiag("BTCollision", tostring(errCol), 10) end
+        if not okCol then FourRDiag(_4rs("\142\204\218\205\225\226\226\231\253\231\225\224"), tostring(errCol), 10) end
     end
 
     
@@ -11881,9 +11848,9 @@ do
             if not slua.isValid(enemy) then return end
             local mesh = enemy.Mesh
             if not mesh or not slua.isValid(mesh) then return end
-            local ECE = import("ECollisionEnabled")
-            local ECC = import("ECollisionChannel")
-            local ECR = import("ECollisionResponse")
+            local ECE = import(_4rs("\195\134\128\172\175\175\170\176\170\172\173\134\173\162\161\175\166\167"))
+            local ECC = import(_4rs("\119\050\052\024\027\027\030\004\030\024\025\052\031\022\025\025\018\027"))
+            local ECR = import(_4rs("\180\241\247\219\216\216\221\199\221\219\218\230\209\199\196\219\218\199\209"))
             
             
             if saved.setEnabled and ECE and saved.enabled ~= nil and
@@ -11901,7 +11868,7 @@ do
             end
         end)
         if not okRes then
-            FourRDiag("BTCollisionRestore", tostring(errRes), 10)
+            FourRDiag(_4rs("\139\201\223\200\228\231\231\226\248\226\228\229\217\238\248\255\228\249\238"), tostring(errRes), 10)
         end
     end
 
@@ -11925,7 +11892,7 @@ do
         if not base or not from then return base end
         local tv = nil
         pcall(function()
-            if type(target.GetVelocity) == "function" then
+            if type(target.GetVelocity) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 tv = target:GetVelocity()
             end
         end)
@@ -11951,14 +11918,14 @@ do
         local target = _G.VIPState.BTTarget
         if not target or not slua.isValid(target) then return false end
         BTEnsureTargetCollision(target)
-        local boneName = _G.VIPState.BTBoneName or ("head")
+        local boneName = _G.VIPState.BTBoneName or (_4rs("\227\139\134\130\135"))
         local aimPos = GetBTBonePosition(target, boneName)
         if not aimPos then return false end
         local from = nil
         pcall(function() from = Bullet:K2_GetActorLocation() end)
         if not from then return false end
         aimPos = BTLeadPos(target, from, aimPos) or aimPos
-        local KML = import("KismetMathLibrary")
+        local KML = import(_4rs("\153\210\240\234\244\252\237\212\248\237\241\213\240\251\235\248\235\224"))
         if not KML or not KML.GetDirectionUnitVector then return false end
         local dir = KML.GetDirectionUnitVector(from, aimPos)
         if not dir then return false end
@@ -11999,7 +11966,7 @@ do
                 local live = nil
                 if rec.enemy and slua.isValid(rec.enemy) then
                     live = GetBTBonePosition(rec.enemy,
-                                             _G.VIPState.BTBoneName or ("head"))
+                                             _G.VIPState.BTBoneName or (_4rs("\227\139\134\130\135")))
                     if live then
                         local fromB = nil
                         pcall(function()
@@ -12015,7 +11982,7 @@ do
                         from = rec.bullet:K2_GetActorLocation()
                     end)
                     if from then
-                        local KML = import("KismetMathLibrary")
+                        local KML = import(_4rs("\153\210\240\234\244\252\237\212\248\237\241\213\240\251\235\248\235\224"))
                         local dir = KML and
                                         KML.GetDirectionUnitVector(from,
                                                                    rec.aimPos)
@@ -12044,15 +12011,15 @@ do
     
     local function BTScanPool()
         pcall(function()
-            local cls = import("STExtraShootWeaponBulletBase")
+            local cls = import(_4rs("\015\092\091\074\119\123\125\110\092\103\096\096\123\088\106\110\127\096\097\077\122\099\099\106\123\077\110\124\106"))
             if not cls then return end
             local lp = nil
             pcall(function()
-                local gd = require("GameLua.GameCore.Data.GameplayData")
+                local gd = require(_4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149"))
                 lp = gd and gd.GetPlayerCharacter and gd.GetPlayerCharacter()
             end)
             if not lp then return end
-            local UGS = import("GameplayStatics")
+            local UGS = import(_4rs("\033\102\064\076\068\081\077\064\088\114\085\064\085\072\066\082"))
             if not UGS or not UGS.GetAllActorsOfClass then return end
             local list = UGS.GetAllActorsOfClass(
                              lp, cls,
@@ -12083,7 +12050,7 @@ do
             local current = nil
             pcall(function()
                 local okGD, GameplayData = pcall(require,
-                    "GameLua.GameCore.Data.GameplayData")
+                    _4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149"))
                 if okGD and GameplayData and
                     GameplayData.GetPlayerCharacter then
                     current = GameplayData.GetPlayerCharacter()
@@ -12107,20 +12074,20 @@ do
         local failStep = nil
         pcall(function()
             local okGD, GameplayData = pcall(require,
-                "GameLua.GameCore.Data.GameplayData")
+                _4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149"))
             if not okGD or not GameplayData or
                 not GameplayData.GetPlayerCharacter then
-                failStep = "GameplayData missing"
+                failStep = _4rs("\194\133\163\175\167\178\174\163\187\134\163\182\163\226\175\171\177\177\171\172\165")
                 return
             end
             local char = GameplayData.GetPlayerCharacter()
             if not char or not slua.isValid(char) then
-                failStep = "local character nil"
+                failStep = _4rs("\026\118\117\121\123\118\058\121\114\123\104\123\121\110\127\104\058\116\115\118")
                 return
             end
             local del = char.OnCharacterShootBulletDelegate
-            if not del or type(del.Add) ~= "function" then
-                failStep = "OnCharacterShootBulletDelegate missing"
+            if not del or type(del.Add) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
+                failStep = _4rs("\132\203\234\199\236\229\246\229\231\240\225\246\215\236\235\235\240\198\241\232\232\225\240\192\225\232\225\227\229\240\225\164\233\237\247\247\237\234\227")
                 return
             end
             del:Add(function(Weapon, Bullet)
@@ -12137,7 +12104,7 @@ do
                     
                     pcall(function()
                         if Bullet.OnLaunchBullet and
-                            type(Bullet.OnLaunchBullet.Add) == "function" then
+                            type(Bullet.OnLaunchBullet.Add) == _4rs("\204\170\185\162\175\184\165\163\162") then
                             Bullet.OnLaunchBullet:Add(function()
                                 pcall(BRSteerBullet, Bullet, Weapon)
                             end)
@@ -12145,7 +12112,7 @@ do
                     end)
                     pcall(function()
                         if Bullet.OnResetBullet and
-                            type(Bullet.OnResetBullet.Add) == "function" then
+                            type(Bullet.OnResetBullet.Add) == _4rs("\204\170\185\162\175\184\165\163\162") then
                             Bullet.OnResetBullet:Add(function()
                                 pcall(BRSteerBullet, Bullet, Weapon)
                             end)
@@ -12154,23 +12121,23 @@ do
                     if BRSteerBullet(Bullet, Weapon) and
                         not _G.BTSteerFirstFireLogged then
                         _G.BTSteerFirstFireLogged = true
-                        FourRDiag("BT",
-                                  "steer hook FIRED (shoot delegate)", 0)
+                        FourRDiag(_4rs("\063\125\107"),
+                                  _4rs("\239\156\155\138\138\157\207\135\128\128\132\207\169\166\189\170\171\207\199\156\135\128\128\155\207\139\138\131\138\136\142\155\138\198"), 0)
                     end
                 end)
             end)
             _G.BTSteerHooked = true
             _G.BTSteerChar = char
             installed = true
-            FourRDiag("BT", "steer hook installed (delegate)", 0)
+            FourRDiag(_4rs("\063\125\107"), _4rs("\006\117\114\099\099\116\038\110\105\105\109\038\111\104\117\114\103\106\106\099\098\038\046\098\099\106\099\097\103\114\099\047"), 0)
         end)
         if not installed then
             if nowClock and nowClock > 0 then
                 _G.BTSteerRetryAt = nowClock + 5
             end
-            FourRDiag("BT",
-                      "steer install failed step=" ..
-                          tostring(failStep or ("unknown")), 10)
+            FourRDiag(_4rs("\063\125\107"),
+                      _4rs("\117\006\001\016\016\007\085\028\027\006\001\020\025\025\085\019\020\028\025\016\017\085\006\001\016\005\072") ..
+                          tostring(failStep or (_4rs("\087\034\057\060\057\056\032\057"))), 10)
         end
         return installed
     end
@@ -12227,7 +12194,7 @@ do
         local now = os.clock()
         local viewport = _G.VIPState and _G.VIPState.BTViewport
         if not viewport or now - (viewport.Time or 0) > 5 then
-            local okUI, ui = pcall(require, "client.common.ui_util")
+            local okUI, ui = pcall(require, _4rs("\155\248\247\242\254\245\239\181\248\244\246\246\244\245\181\238\242\196\238\239\242\247"))
             local size = okUI and ui and ui.GetViewportSize and
                              ui.GetViewportSize()
             if size and size.X and size.Y then
@@ -12251,18 +12218,18 @@ do
             return
         end
         if not pool then
-            if type(NewRuntimeWidget) ~= "function" then return end
+            if type(NewRuntimeWidget) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return end
             local segments = LootEspState.CircleSegments or 24
-            local Vector2D = LootEspState.CircleVector2D or import("Vector2D")
+            local Vector2D = LootEspState.CircleVector2D or import(_4rs("\154\204\255\249\238\245\232\168\222"))
             local LinearColor = LootEspState.CircleLinearColor or
-                                    import("LinearColor") or _G.FLinearColor
+                                    import(_4rs("\121\053\016\023\028\024\011\058\022\021\022\011")) or _G.FLinearColor
             LootEspState.CircleVector2D = Vector2D
             LootEspState.CircleLinearColor = LinearColor
             if not Vector2D or not LinearColor then return end
             local color = LinearColor(1, 1, 1, 0.9)
             local newPool = {Canvas = canvas, Lines = {}}
             for i = 1, segments do
-                local border = NewRuntimeWidget("/Script/UMG.Border", canvas)
+                local border = NewRuntimeWidget(_4rs("\142\161\221\237\252\231\254\250\161\219\195\201\160\204\225\252\234\235\252"), canvas)
                 if border and Valid(border) then
                     pcall(function()
                         border:SetBrushColor(color)
@@ -12324,7 +12291,7 @@ do
         if not Valid(localPlayer) then return end
 
         local manager = localPlayer.WeaponManagerComponent or
-                            (type(localPlayer.GetWeaponManager) == "function" and
+                            (type(localPlayer.GetWeaponManager) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                 localPlayer:GetWeaponManager())
         local weapon = Valid(manager) and manager.CurrentWeaponReplicated or nil
         if not Valid(weapon) then return end
@@ -12334,21 +12301,21 @@ do
 
         local shootComponent = weapon.ShootWeaponComponent
         if not Valid(shootComponent) then
-            FourRDiag("BT", "no shootEnt", 10)
+            FourRDiag(_4rs("\063\125\107"), _4rs("\097\015\014\065\018\009\014\014\021\036\015\021"), 10)
             return
         end
-        if type(shootComponent.ShootBulletInner) ~= "function" then
-            FourRDiag("BT", "no ShootBulletInner", 10)
+        if type(shootComponent.ShootBulletInner) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
+            FourRDiag(_4rs("\063\125\107"), _4rs("\077\035\034\109\030\037\034\034\057\015\056\033\033\040\057\004\035\035\040\063"), 10)
             return
         end
         
         
-        if _G.VIPState.BTLogEntSrc ~= "ShootWeaponComponent" then
-            _G.VIPState.BTLogEntSrc = "ShootWeaponComponent"
-            FourRDiag("BT", "shootEnt src=ShootWeaponComponent", 0)
+        if _G.VIPState.BTLogEntSrc ~= _4rs("\041\122\065\070\070\093\126\076\072\089\070\071\106\070\068\089\070\071\076\071\093") then
+            _G.VIPState.BTLogEntSrc = _4rs("\041\122\065\070\070\093\126\076\072\089\070\071\106\070\068\089\070\071\076\071\093")
+            FourRDiag(_4rs("\063\125\107"), _4rs("\247\132\159\152\152\131\178\153\131\215\132\133\148\202\164\159\152\152\131\160\146\150\135\152\153\180\152\154\135\152\153\146\153\131"), 0)
         end
         local controller = type(localPlayer.GetPlayerControllerSafety) ==
-                               "function" and
+                               _4rs("\204\170\185\162\175\184\165\163\162") and
                                localPlayer:GetPlayerControllerSafety() or nil
         if not Valid(controller) then return end
 
@@ -12362,7 +12329,7 @@ do
 
         local viewport = _G.VIPState.BTViewport
         if not viewport or now - (viewport.Time or 0) > 5 then
-            local okUI, ui = pcall(require, "client.common.ui_util")
+            local okUI, ui = pcall(require, _4rs("\155\248\247\242\254\245\239\181\248\244\246\246\244\245\181\238\242\196\238\239\242\247"))
             local size = okUI and ui and ui.GetViewportSize and
                              ui.GetViewportSize()
             if size and size.X and size.Y then
@@ -12375,7 +12342,7 @@ do
         local part = math.max(0, math.min(2, math.floor(
                                               (tonumber(_G.VIPConfig.BTPart) or
                                                   0) + 0.5)))
-        local boneName = BT_BONES[part] or ("head")
+        local boneName = BT_BONES[part] or (_4rs("\227\139\134\130\135"))
         local chance = math.max(10, math.min(100,
                                              tonumber(_G.VIPConfig.BTProb) or
                                                  100))
@@ -12421,7 +12388,7 @@ do
                 BTRestoreTargetCollision(_G.VIPState.BTTarget)
             end
             _G.VIPState.BTTarget = nil
-            FourRDiag("BT", "no target", 10)
+            FourRDiag(_4rs("\063\125\107"), _4rs("\115\029\028\083\007\018\001\020\022\007"), 10)
             return
         end
         
@@ -12443,23 +12410,23 @@ do
             pcall(function()
                 btDist = localPlayer:GetDistanceTo(target) or 0
             end)
-            FourRDiag("BT", "steer bone=" .. tostring(boneName) ..
-                " dist=" ..
-                tostring(math.floor(btDist / 500 + 0.5) * 5) .. "m", 5)
+            FourRDiag(_4rs("\063\125\107"), _4rs("\232\155\156\141\141\154\200\138\135\134\141\213") .. tostring(boneName) ..
+                _4rs("\086\118\050\063\037\034\107") ..
+                tostring(math.floor(btDist / 500 + 0.5) * 5) .. _4rs("\066\047"), 5)
             return
         end
 
         pcall(function()
             local aimPosition = GetBTBonePosition(target, boneName)
             if not aimPosition then return end
-            local velocity = type(target.GetVelocity) == "function" and
+            local velocity = type(target.GetVelocity) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                  target:GetVelocity() or nil
             if velocity and
                 (velocity.X ~= 0 or velocity.Y ~= 0 or velocity.Z ~= 0) then
                 local speed = 80000
-                if type(shootComponent.GetMaxBulletFlySpeed) == "function" then
+                if type(shootComponent.GetMaxBulletFlySpeed) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     local reported = shootComponent:GetMaxBulletFlySpeed()
-                    if type(reported) == "number" and reported > 10000 then
+                    if type(reported) == _4rs("\236\130\153\129\142\137\158") and reported > 10000 then
                         speed = reported
                     end
                 end
@@ -12473,13 +12440,13 @@ do
                 end
             end
 
-            BT_GameplayStatics = BT_GameplayStatics or import("GameplayStatics")
+            BT_GameplayStatics = BT_GameplayStatics or import(_4rs("\033\102\064\076\068\081\077\064\088\114\085\064\085\072\066\082"))
             local cameraManager = BT_GameplayStatics and
                                       BT_GameplayStatics.GetPlayerCameraManager(
                                           controller, 0) or nil
             if not Valid(cameraManager) then return end
             local cameraLocation = cameraManager:GetCameraLocation()
-            BT_MathLibrary = BT_MathLibrary or import("KismetMathLibrary")
+            BT_MathLibrary = BT_MathLibrary or import(_4rs("\153\210\240\234\244\252\237\212\248\237\241\213\240\251\235\248\235\224"))
             if not BT_MathLibrary or not BT_MathLibrary.FindLookAtRotation then
                 return
             end
@@ -12488,7 +12455,7 @@ do
             if not rotation then return end
 
             local shootID = tonumber(shootComponent.CurShootID) or 0
-            local shotKey = tostring(weapon) .. ":" .. tostring(shootID)
+            local shotKey = tostring(weapon) .. _4rs("\015\053") .. tostring(shootID)
             if shootID > 0 and _G.VIPState.BTLastShotKey == shotKey then
                 return
             end
@@ -12501,9 +12468,9 @@ do
             pcall(function()
                 btDist = localPlayer:GetDistanceTo(target) or 0
             end)
-            FourRDiag("BT", "fire bone=" .. tostring(boneName) ..
-                " dist=" ..
-                tostring(math.floor(btDist / 500 + 0.5) * 5) .. "m", 5)
+            FourRDiag(_4rs("\063\125\107"), _4rs("\181\211\220\199\208\149\215\218\219\208\136") .. tostring(boneName) ..
+                _4rs("\086\118\050\063\037\034\107") ..
+                tostring(math.floor(btDist / 500 + 0.5) * 5) .. _4rs("\066\047"), 5)
         end)
     end
 end
@@ -12511,7 +12478,7 @@ end
 
 
 do
-    local originals = setmetatable({}, {__mode = "k"})
+    local originals = setmetatable({}, {__mode = _4rs("\004\111")})
     function _G.Bunny_UpdateXEffect(player)
         local enabled = _G.VIPConfig.XEffect == true
         local weapon = nil
@@ -12590,7 +12557,7 @@ local function RefreshWorldBoundVisuals(worldKey)
         return
     end
     _G.BunnyVisualWorldKey = worldKey
-    FourRDiag("WORLD", "visual world=" .. tostring(worldKey), 0)
+    FourRDiag(_4rs("\173\250\226\255\225\233"), _4rs("\179\197\218\192\198\210\223\147\196\220\193\223\215\142") .. tostring(worldKey), 0)
     
     
     
@@ -12680,7 +12647,7 @@ local function MainLoop()
     end
 
     local okData, GameplayData = pcall(require,
-                                       "GameLua.GameCore.Data.GameplayData")
+                                       _4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149"))
     if not okData or not GameplayData then return end
     local pc = GameplayData.GetPlayerController()
     local localPlayer = nil
@@ -12703,9 +12670,9 @@ local function MainLoop()
         pcall(function()
             liveCanvas = LootEspState.ResolveGameplayCanvas(true)
         end)
-        visualWorldKey = tostring(world) .. "|" .. tostring(pc) .. "|" ..
-                             tostring(pc and pc.MyHUD) .. "|" ..
-                             tostring(localPlayer) .. "|" ..
+        visualWorldKey = tostring(world) .. _4rs("\021\105") .. tostring(pc) .. _4rs("\021\105") ..
+                             tostring(pc and pc.MyHUD) .. _4rs("\021\105") ..
+                             tostring(localPlayer) .. _4rs("\021\105") ..
                              tostring(liveCanvas)
     end
     RefreshWorldBoundVisuals(visualWorldKey)
@@ -12753,11 +12720,11 @@ local function MainLoop()
     end
 
     local Cached_PPM = nil
-    pcall(function() Cached_PPM = import("PostProcessManager").GetInstance() end)
+    pcall(function() Cached_PPM = import(_4rs("\180\228\219\199\192\228\198\219\215\209\199\199\249\213\218\213\211\209\198")).GetInstance() end)
     local Cached_SecurityCommonUtils = nil
     pcall(function()
         Cached_SecurityCommonUtils = require(
-                                         "GameLua.Mod.BaseMod.Common.Security.SecurityCommonUtils")
+                                         _4rs("\239\168\142\130\138\163\154\142\193\162\128\139\193\173\142\156\138\162\128\139\193\172\128\130\130\128\129\193\188\138\140\154\157\134\155\150\193\188\138\140\154\157\134\155\150\172\128\130\130\128\129\186\155\134\131\156"))
     end)
     local Cached_MyHUD = pc and pc.MyHUD or nil
 
@@ -12819,7 +12786,7 @@ local function MainLoop()
         if not _G.LastSkinUpdateTime or (curTime - _G.LastSkinUpdateTime) > 2.5 then
             _G.LastSkinUpdateTime = curTime
             pcall(function()
-                local isAlive = type(localPlayer.IsAlive) == "function" and
+                local isAlive = type(localPlayer.IsAlive) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                     localPlayer:IsAlive() or true
                 if isAlive then
                     if _G.HandlePetLogic then
@@ -12879,7 +12846,7 @@ local function MainLoop()
         local original = _G.VIPState.BaseAimbotOriginal
         if not original or original.Component ~= component then
             original = {Component = component, Ranges = {}, Applied = false}
-            for _, rangeType in ipairs({"OuterRange", "InnerRange"}) do
+            for _, rangeType in ipairs({_4rs("\011\068\126\127\110\121\089\106\101\108\110"), _4rs("\187\242\213\213\222\201\233\218\213\220\222")}) do
                 local cfg = component.AutoAimingConfig[rangeType]
                 if cfg then
                     original.Ranges[rangeType] = {
@@ -12897,7 +12864,7 @@ local function MainLoop()
             _G.VIPState.BaseAimbotOriginal = original
         end
 
-        for _, rangeType in ipairs({"OuterRange", "InnerRange"}) do
+        for _, rangeType in ipairs({_4rs("\011\068\126\127\110\121\089\106\101\108\110"), _4rs("\187\242\213\213\222\201\233\218\213\220\222")}) do
             local cfg = component.AutoAimingConfig[rangeType]
             if cfg then
                 if _G.VIPConfig.AutoHead then
@@ -12925,22 +12892,22 @@ local function MainLoop()
         pcall(function()
             local currentVehicle = localPlayer.CurrentVehicle or
                                        (type(localPlayer.GetVehicle) ==
-                                           "function" and
+                                           _4rs("\204\170\185\162\175\184\165\163\162") and
                                            localPlayer:GetVehicle())
             if Valid(currentVehicle) then
                 local rootComp = currentVehicle.RootComponent or
                                      (type(currentVehicle.K2_GetRootComponent) ==
-                                         "function" and
+                                         _4rs("\204\170\185\162\175\184\165\163\162") and
                                          currentVehicle:K2_GetRootComponent())
 
                 if Valid(rootComp) and
-                    type(rootComp.SetAllPhysicsLinearVelocity) == "function" then
+                    type(rootComp.SetAllPhysicsLinearVelocity) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     local isAccelerating = false
                     local moveComp = currentVehicle.VehicleMovement or
                                          currentVehicle.MovementComponent
                     if Valid(moveComp) then
                         local throttle = moveComp.ThrottleInput or 0
-                        if type(moveComp.GetThrottleInput) == "function" then
+                        if type(moveComp.GetThrottleInput) == _4rs("\204\170\185\162\175\184\165\163\162") then
                             throttle = moveComp:GetThrottleInput()
                         end
                         if throttle > 0.05 or throttle < -0.05 then
@@ -12952,9 +12919,9 @@ local function MainLoop()
                             0) then isAccelerating = true end
 
                     local currentVel = nil
-                    if type(currentVehicle.GetVelocity) == "function" then
+                    if type(currentVehicle.GetVelocity) == _4rs("\204\170\185\162\175\184\165\163\162") then
                         currentVel = currentVehicle:GetVelocity()
-                    elseif type(rootComp.GetPhysicsLinearVelocity) == "function" then
+                    elseif type(rootComp.GetPhysicsLinearVelocity) == _4rs("\204\170\185\162\175\184\165\163\162") then
                         currentVel = rootComp:GetPhysicsLinearVelocity()
                     elseif rootComp.ComponentVelocity then
                         currentVel = rootComp.ComponentVelocity
@@ -13005,60 +12972,60 @@ local function MainLoop()
     
     local now = os.clock()
     pcall(function()
-        local lsg = require("client.slua.logic.setting.logic_setting_graphics")
+        local lsg = require(_4rs("\207\172\163\166\170\161\187\225\188\163\186\174\225\163\160\168\166\172\225\188\170\187\187\166\161\168\225\163\160\168\166\172\144\188\170\187\187\166\161\168\144\168\189\174\191\167\166\172\188"))
         local gi = lsg.GetGameInstance()
         if gi then
             if _G.VIPConfig.RemoveGrass and
                 not _G.VIPState.PrevGraphicsState.RemoveGrass then
-                gi:ExecuteCMD("grass.DensityScale", "0")
-                gi:ExecuteCMD("grass.DiscardDataOnLoad", "1")
+                gi:ExecuteCMD(_4rs("\153\254\235\248\234\234\183\221\252\247\234\240\237\224\202\250\248\245\252"), _4rs("\215\231"))
+                gi:ExecuteCMD(_4rs("\073\046\059\040\058\058\103\013\032\058\042\040\059\045\013\040\061\040\006\039\005\038\040\045"), _4rs("\246\199"))
                 _G.VIPState.PrevGraphicsState.RemoveGrass = true
             elseif not _G.VIPConfig.RemoveGrass and
                 _G.VIPState.PrevGraphicsState.RemoveGrass then
-                gi:ExecuteCMD("grass.DensityScale", "1")
-                gi:ExecuteCMD("grass.DiscardDataOnLoad", "0")
+                gi:ExecuteCMD(_4rs("\153\254\235\248\234\234\183\221\252\247\234\240\237\224\202\250\248\245\252"), _4rs("\246\199"))
+                gi:ExecuteCMD(_4rs("\073\046\059\040\058\058\103\013\032\058\042\040\059\045\013\040\061\040\006\039\005\038\040\045"), _4rs("\215\231"))
                 _G.VIPState.PrevGraphicsState.RemoveGrass = false
             end
 
             
             if _G.VIPConfig.RemoveTrees and
                 not _G.VIPState.PrevGraphicsState.RemoveTrees then
-                gi:ExecuteCMD("foliage.DensityScale", "0")
-                gi:ExecuteCMD("r.Foliage.DensityScale", "0")
-                gi:ExecuteCMD("foliage.MinimumScreenSize", "10000")
-                gi:ExecuteCMD("r.DisableTreeRender", "1")
+                gi:ExecuteCMD(_4rs("\218\188\181\182\179\187\189\191\244\158\191\180\169\179\174\163\137\185\187\182\191"), _4rs("\215\231"))
+                gi:ExecuteCMD(_4rs("\108\030\066\042\003\000\005\013\011\009\066\040\009\002\031\005\024\021\063\015\013\000\009"), _4rs("\215\231"))
+                gi:ExecuteCMD(_4rs("\240\150\159\156\153\145\151\149\222\189\153\158\153\157\133\157\163\147\130\149\149\158\163\153\138\149"), _4rs("\082\099\098\098\098\098"))
+                gi:ExecuteCMD(_4rs("\050\064\028\118\091\065\083\080\094\087\102\064\087\087\096\087\092\086\087\064"), _4rs("\246\199"))
                 _G.VIPState.PrevGraphicsState.RemoveTrees = true
             elseif not _G.VIPConfig.RemoveTrees and
                 _G.VIPState.PrevGraphicsState.RemoveTrees then
-                gi:ExecuteCMD("foliage.DensityScale", "1")
-                gi:ExecuteCMD("r.Foliage.DensityScale", "1")
-                gi:ExecuteCMD("foliage.MinimumScreenSize", "0.0001")
-                gi:ExecuteCMD("r.DisableTreeRender", "0")
+                gi:ExecuteCMD(_4rs("\218\188\181\182\179\187\189\191\244\158\191\180\169\179\174\163\137\185\187\182\191"), _4rs("\246\199"))
+                gi:ExecuteCMD(_4rs("\108\030\066\042\003\000\005\013\011\009\066\040\009\002\031\005\024\021\063\015\013\000\009"), _4rs("\246\199"))
+                gi:ExecuteCMD(_4rs("\240\150\159\156\153\145\151\149\222\189\153\158\153\157\133\157\163\147\130\149\149\158\163\153\138\149"), _4rs("\234\218\196\218\218\218\219"))
+                gi:ExecuteCMD(_4rs("\050\064\028\118\091\065\083\080\094\087\102\064\087\087\096\087\092\086\087\064"), _4rs("\215\231"))
                 _G.VIPState.PrevGraphicsState.RemoveTrees = false
             end
 
             if _G.VIPConfig.RemoveFog and
                 not _G.VIPState.PrevGraphicsState.RemoveFog then
-                gi:ExecuteCMD("r.SkyAtmosphere", "1")
-                gi:ExecuteCMD("r.Fog", "0")
-                gi:ExecuteCMD("r.VolumetricFog", "0")
+                gi:ExecuteCMD(_4rs("\185\203\151\234\210\192\248\205\212\214\202\201\209\220\203\220"), _4rs("\246\199"))
+                gi:ExecuteCMD(_4rs("\255\141\209\185\144\152"), _4rs("\215\231"))
+                gi:ExecuteCMD(_4rs("\161\211\143\247\206\205\212\204\196\213\211\200\194\231\206\198"), _4rs("\215\231"))
                 _G.VIPState.PrevGraphicsState.RemoveFog = true
             elseif not _G.VIPConfig.RemoveFog and
                 _G.VIPState.PrevGraphicsState.RemoveFog then
-                gi:ExecuteCMD("r.SkyAtmosphere", "1")
-                gi:ExecuteCMD("r.Fog", "1")
-                gi:ExecuteCMD("r.VolumetricFog", "1")
+                gi:ExecuteCMD(_4rs("\185\203\151\234\210\192\248\205\212\214\202\201\209\220\203\220"), _4rs("\246\199"))
+                gi:ExecuteCMD(_4rs("\255\141\209\185\144\152"), _4rs("\246\199"))
+                gi:ExecuteCMD(_4rs("\161\211\143\247\206\205\212\204\196\213\211\200\194\231\206\198"), _4rs("\246\199"))
                 _G.VIPState.PrevGraphicsState.RemoveFog = false
             end
 
             
             if _G.VIPConfig.BlackSky and
                 not _G.VIPState.PrevGraphicsState.BlackSky then
-                gi:ExecuteCMD("r.CylinderMaxDrawHeight", "9999")
+                gi:ExecuteCMD(_4rs("\038\084\008\101\095\074\079\072\066\067\084\107\071\094\098\084\071\081\110\067\079\065\078\082"), _4rs("\188\133\133\133\133"))
                 _G.VIPState.PrevGraphicsState.BlackSky = true
             elseif not _G.VIPConfig.BlackSky and
                 _G.VIPState.PrevGraphicsState.BlackSky then
-                gi:ExecuteCMD("r.CylinderMaxDrawHeight", "0000")
+                gi:ExecuteCMD(_4rs("\038\084\008\101\095\074\079\072\066\067\084\107\071\094\098\084\071\081\110\067\079\065\078\082"), _4rs("\092\108\108\108\108"))
                 _G.VIPState.PrevGraphicsState.BlackSky = false
             end
         end
@@ -13103,7 +13070,7 @@ local function MainLoop()
 
         local mLoc = nil
         pcall(function()
-            if type(localPlayer.K2_GetActorLocation) == "function" then
+            if type(localPlayer.K2_GetActorLocation) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 mLoc = localPlayer:K2_GetActorLocation()
             end
         end)
@@ -13113,7 +13080,7 @@ local function MainLoop()
                 localPlayer.TeamID then
                 local bIsReallyDead = false
                 pcall(function()
-                    if type(enemy.IsDead) == "function" then
+                    if type(enemy.IsDead) == _4rs("\204\170\185\162\175\184\165\163\162") then
                         bIsReallyDead = enemy:IsDead()
                     elseif enemy.bIsDead ~= nil then
                         bIsReallyDead = enemy.bIsDead
@@ -13157,12 +13124,12 @@ local function MainLoop()
                     pcall(function()
                         eMesh = enemy.Mesh or
                                     (type(enemy.getAvatarComponent2) ==
-                                        "function" and
+                                        _4rs("\204\170\185\162\175\184\165\163\162") and
                                         enemy:getAvatarComponent2() or nil)
                     end)
                     local aLoc = nil
                     pcall(function()
-                        if type(enemy.K2_GetActorLocation) == "function" then
+                        if type(enemy.K2_GetActorLocation) == _4rs("\204\170\185\162\175\184\165\163\162") then
                             aLoc = enemy:K2_GetActorLocation()
                         end
                     end)
@@ -13193,12 +13160,12 @@ local function MainLoop()
                         pcall(function()
                             if enemy.Health then
                                 currentHp = enemy.Health
-                            elseif type(enemy.GetHealth) == "function" then
+                            elseif type(enemy.GetHealth) == _4rs("\204\170\185\162\175\184\165\163\162") then
                                 currentHp = enemy:GetHealth()
                             end
                             if enemy.HealthMax then
                                 maxHp = enemy.HealthMax
-                            elseif type(enemy.GetHealthMax) == "function" then
+                            elseif type(enemy.GetHealthMax) == _4rs("\204\170\185\162\175\184\165\163\162") then
                                 maxHp = enemy:GetHealthMax()
                             end
                         end)
@@ -13220,15 +13187,15 @@ local function MainLoop()
                                     if distM <= 250 then
                                         
                                         if type(eMesh.GetSocketLocation) ==
-                                            "function" then
+                                            _4rs("\204\170\185\162\175\184\165\163\162") then
                                             for _, bName in ipairs(
                                                                 GLOBAL_BONE_LIST) do
 
                                                 
                                                 if distM > 50 and
-                                                    (bName ~= "head" and bName ~=
-                                                        "pelvis" and bName ~=
-                                                        "neck_01") then
+                                                    (bName ~= _4rs("\227\139\134\130\135") and bName ~=
+                                                        _4rs("\036\084\065\072\082\077\087") and bName ~=
+                                                        _4rs("\017\127\116\114\122\078\033\032")) then
                                                     
                                                 else
                                                     local wLoc =
@@ -13242,17 +13209,17 @@ local function MainLoop()
                                                             Z = wLoc.Z - aLoc.Z
                                                         }
 
-                                                        local mark = "âª"
+                                                        local mark = _4rs("\100\134\242\206")
                                                         local fixedSize = 0.25
                                                         local color = C_YELLOW
 
-                                                        if bName == "head" then
-                                                            mark = "â"
+                                                        if bName == _4rs("\227\139\134\130\135") then
+                                                            mark = _4rs("\059\217\172\180")
                                                             fixedSize = 0.45
                                                             color = C_YELLOW
-                                                        elseif bName == "pelvis" or
-                                                            bName == "neck_01" then
-                                                            mark = "âª"
+                                                        elseif bName == _4rs("\036\084\065\072\082\077\087") or
+                                                            bName == _4rs("\017\127\116\114\122\078\033\032") then
+                                                            mark = _4rs("\100\134\242\206")
                                                             fixedSize = 0.35
                                                             color = C_YELLOW
                                                         end
@@ -13330,20 +13297,20 @@ local function MainLoop()
                                 local uiComp =
                                     enemy.EnemyFrameUI or
                                         (type(enemy.GetEnemyFrameUI) ==
-                                            "function" and
+                                            _4rs("\204\170\185\162\175\184\165\163\162") and
                                             enemy:GetEnemyFrameUI())
                                 if Valid(uiComp) then
-                                    if markData.LastFrameUIState ~= "VISIBLE" or
+                                    if markData.LastFrameUIState ~= _4rs("\249\175\176\170\176\187\181\188") or
                                         os.clock() - (markData.LastFrameUIAt or 0) > 5 then
                                         if type(uiComp.SetVisibility) ==
-                                            "function" then
+                                            _4rs("\204\170\185\162\175\184\165\163\162") then
                                             uiComp:SetVisibility(0)
                                         end
                                         if type(uiComp.SetHiddenInGame) ==
-                                            "function" then
+                                            _4rs("\204\170\185\162\175\184\165\163\162") then
                                             uiComp:SetHiddenInGame(false)
                                         end
-                                        markData.LastFrameUIState = "VISIBLE"
+                                        markData.LastFrameUIState = _4rs("\249\175\176\170\176\187\181\188")
                                         markData.LastFrameUIAt = os.clock()
                                     end
                                 end
@@ -13356,19 +13323,19 @@ local function MainLoop()
                             end
                             local uiComp =
                                 enemy.EnemyFrameUI or
-                                    (type(enemy.GetEnemyFrameUI) == "function" and
+                                    (type(enemy.GetEnemyFrameUI) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                         enemy:GetEnemyFrameUI())
                             if Valid(uiComp) then
-                                if markData.LastFrameUIState ~= "HIDDEN" or
+                                if markData.LastFrameUIState ~= _4rs("\015\071\070\075\075\074\065") or
                                         os.clock() - (markData.LastFrameUIAt or 0) > 5 then
-                                    if type(uiComp.SetVisibility) == "function" then
+                                    if type(uiComp.SetVisibility) == _4rs("\204\170\185\162\175\184\165\163\162") then
                                         uiComp:SetVisibility(2)
                                     end
                                     if type(uiComp.SetHiddenInGame) ==
-                                        "function" then
+                                        _4rs("\204\170\185\162\175\184\165\163\162") then
                                         uiComp:SetHiddenInGame(true)
                                     end
-                                    markData.LastFrameUIState = "HIDDEN"
+                                    markData.LastFrameUIState = _4rs("\015\071\070\075\075\074\065")
                                         markData.LastFrameUIAt = os.clock()
                                 end
                             end
@@ -13455,14 +13422,14 @@ local function MainLoop()
                                 local uiComp =
                                     eObj.EnemyFrameUI or
                                         (type(eObj.GetEnemyFrameUI) ==
-                                            "function" and
+                                            _4rs("\204\170\185\162\175\184\165\163\162") and
                                             eObj:GetEnemyFrameUI())
                                 if Valid(uiComp) then
-                                    if type(uiComp.SetVisibility) == "function" then
+                                    if type(uiComp.SetVisibility) == _4rs("\204\170\185\162\175\184\165\163\162") then
                                         uiComp:SetVisibility(2)
                                     end
                                     if type(uiComp.SetHiddenInGame) ==
-                                        "function" then
+                                        _4rs("\204\170\185\162\175\184\165\163\162") then
                                         uiComp:SetHiddenInGame(true)
                                     end
                                 end
@@ -13472,7 +13439,7 @@ local function MainLoop()
                             local avatarComp = Valid(eObj) and
                                                    (type(
                                                        eObj.getAvatarComponent2) ==
-                                                       "function") and
+                                                       _4rs("\204\170\185\162\175\184\165\163\162")) and
                                                    eObj:getAvatarComponent2() or
                                                    nil
                             if Valid(avatarComp) and Valid(PPM) then
@@ -13526,10 +13493,10 @@ local function MainLoop()
                 local MyHUD = Cached_MyHUD
                 if Valid(MyHUD) then
                     if not _G.CachedGameplayStatics then
-                        _G.CachedGameplayStatics = import("GameplayStatics")
+                        _G.CachedGameplayStatics = import(_4rs("\033\102\064\076\068\081\077\064\088\114\085\064\085\072\066\082"))
                     end
                     if not _G.CachedActorClass_ForBomb then
-                        _G.CachedActorClass_ForBomb = import("Actor")
+                        _G.CachedActorClass_ForBomb = import(_4rs("\106\043\009\030\005\024"))
                     end
                     if not _G.CachedProjArray then
                         _G.CachedProjArray = slua.Array(
@@ -13539,12 +13506,12 @@ local function MainLoop()
 
                     
                     if not _G.ActorBombCacheInit then
-                        _G.NonBombCache = setmetatable({}, {__mode = "k"})
-                        _G.BombCache = setmetatable({}, {__mode = "k"})
+                        _G.NonBombCache = setmetatable({}, {__mode = _4rs("\004\111")})
+                        _G.BombCache = setmetatable({}, {__mode = _4rs("\004\111")})
                         _G.ActorBombCacheInit = true
                     end
 
-                    local ui_util = require("client.common.ui_util")
+                    local ui_util = require(_4rs("\155\248\247\242\254\245\239\181\248\244\246\246\244\245\181\238\242\196\238\239\242\247"))
                     local gameInstance = ui_util and ui_util.GetGameInstance()
 
                     if gameInstance and _G.CachedGameplayStatics then
@@ -13585,7 +13552,7 @@ local function MainLoop()
                                                     nameLower = string.lower(
                                                                     type(
                                                                         actor.GetName) ==
-                                                                        "function" and
+                                                                        _4rs("\204\170\185\162\175\184\165\163\162") and
                                                                         actor:GetName() or
                                                                         tostring(
                                                                             actor))
@@ -13593,35 +13560,35 @@ local function MainLoop()
 
                                                 if nameLower then
                                                     if string.find(nameLower,
-                                                                   "m79") or
+                                                                   _4rs("\225\140\214\216")) or
                                                         string.find(nameLower,
-                                                                    "launcher") then
+                                                                    _4rs("\094\050\063\043\048\061\054\059\044")) then
                                                         bType = 5
                                                     elseif string.find(
-                                                        nameLower, "smoke") then
+                                                        nameLower, _4rs("\009\122\100\102\098\108")) then
                                                         bType = 2
                                                     elseif string.find(
-                                                        nameLower, "burn") or
+                                                        nameLower, _4rs("\099\001\022\017\013")) or
                                                         string.find(nameLower,
-                                                                    "molotov") then
+                                                                    _4rs("\087\058\056\059\056\035\056\033")) then
                                                         bType = 3
                                                     elseif string.find(
-                                                        nameLower, "flash") or
+                                                        nameLower, _4rs("\247\145\155\150\132\159")) or
                                                         string.find(nameLower,
-                                                                    "stun") then
+                                                                    _4rs("\178\193\198\199\220")) then
                                                         bType = 4
                                                     elseif string.find(
-                                                        nameLower, "grenade") then
+                                                        nameLower, _4rs("\074\045\056\047\036\043\046\047")) then
                                                         bType = 1
                                                     end
 
                                                     if bType > 0 then
                                                         if string.find(
                                                             nameLower,
-                                                            "projectile") or
+                                                            _4rs("\124\012\014\019\022\025\031\008\021\016\025")) or
                                                             string.find(
                                                                 nameLower,
-                                                                "thrown") then
+                                                                _4rs("\246\130\158\132\153\129\152")) then
                                                             isItem = false
                                                         else
                                                             isItem = true
@@ -13630,13 +13597,13 @@ local function MainLoop()
                                                             if bType == 3 and
                                                                 not (string.find(
                                                                     nameLower,
-                                                                    "pickup") or
+                                                                    _4rs("\074\058\035\041\033\063\058")) or
                                                                     string.find(
                                                                         nameLower,
-                                                                        "wrapper") or
+                                                                        _4rs("\132\243\246\229\244\244\225\246")) or
                                                                     string.find(
                                                                         nameLower,
-                                                                        "weapon")) then
+                                                                        _4rs("\012\123\105\109\124\099\098"))) then
                                                                 shouldAdd =
                                                                     false
                                                             elseif bType == 5 then
@@ -13646,7 +13613,7 @@ local function MainLoop()
                                                                 pcall(function()
                                                                     if type(
                                                                         actor.GetAttachParentActor) ==
-                                                                        "function" then
+                                                                        _4rs("\204\170\185\162\175\184\165\163\162") then
                                                                         attachParent =
                                                                             actor:GetAttachParentActor()
                                                                     end
@@ -13662,7 +13629,7 @@ local function MainLoop()
                                                                                 curWeapon =
                                                                                 type(
                                                                                     attachParent.GetCurrentWeapon) ==
-                                                                                    "function" and
+                                                                                    _4rs("\204\170\185\162\175\184\165\163\162") and
                                                                                     attachParent:GetCurrentWeapon() or
                                                                                     attachParent.CurrentWeapon
                                                                             if curWeapon ==
@@ -13701,7 +13668,7 @@ local function MainLoop()
                                                 local isPendingKill = false
                                                 pcall(function()
                                                     if type(actor.IsPendingKill) ==
-                                                        "function" then
+                                                        _4rs("\204\170\185\162\175\184\165\163\162") then
                                                         isPendingKill =
                                                             actor:IsPendingKill()
                                                     end
@@ -13763,7 +13730,7 @@ local function MainLoop()
                                         local zOffset = isItem and 15 or 25
 
                                         if bType == 1 then
-                                            displayName = "GRENADE";
+                                            displayName = _4rs("\015\072\093\074\065\078\075\074");
                                             bombColor = isItem and
                                                             {
                                                     R = 255,
@@ -13772,7 +13739,7 @@ local function MainLoop()
                                                     A = 255
                                                 } or C_RED
                                         elseif bType == 2 then
-                                            displayName = "SMOKE";
+                                            displayName = _4rs("\149\198\216\218\222\208");
                                             bombColor = isItem and
                                                             {
                                                     R = 200,
@@ -13781,7 +13748,7 @@ local function MainLoop()
                                                     A = 255
                                                 } or C_WHITE
                                         elseif bType == 3 then
-                                            displayName = "FIRE";
+                                            displayName = _4rs("\194\132\139\144\135");
                                             bombColor = isItem and
                                                             {
                                                     R = 255,
@@ -13796,7 +13763,7 @@ local function MainLoop()
                                                     A = 255
                                                 }
                                         elseif bType == 4 then
-                                            displayName = "FLASH";
+                                            displayName = _4rs("\132\194\200\197\215\204");
                                             bombColor = isItem and
                                                             {
                                                     R = 150,
@@ -13805,7 +13772,7 @@ local function MainLoop()
                                                     A = 255
                                                 } or C_CYAN
                                         elseif bType == 5 then
-                                            displayName = "SMOKE GRENADE";
+                                            displayName = _4rs("\136\219\197\199\195\205\168\207\218\205\198\201\204\205");
                                             bombColor = isItem and
                                                             {
                                                     R = 150,
@@ -13822,7 +13789,7 @@ local function MainLoop()
                                         end
 
                                         local text =
-                                            string.format("%s [%dm]",
+                                            string.format(_4rs("\173\136\222\141\246\136\201\192\240"),
                                                           displayName,
                                                           math.floor(distM))
                                         local shouldTimerRun = not isItem
@@ -13832,7 +13799,7 @@ local function MainLoop()
                                                 if bomb.bIsPinPulled or
                                                     bomb.bPinPulled or
                                                     (type(bomb.IsPinPulled) ==
-                                                        "function" and
+                                                        _4rs("\204\170\185\162\175\184\165\163\162") and
                                                         bomb:IsPinPulled()) then
                                                     shouldTimerRun = true
                                                 end
@@ -13880,7 +13847,7 @@ local function MainLoop()
                                             end
                                             if timeLeft > 0.1 then
                                                 text = string.format(
-                                                           "%s (%.1fs)", text,
+                                                           _4rs("\175\138\220\143\135\138\129\158\201\220\134"), text,
                                                            timeLeft)
                                             end
                                         end
@@ -13937,11 +13904,11 @@ local function MainLoop()
                 local MyHUD = Cached_MyHUD
                 if Valid(MyHUD) then
                     if not _G.CachedGameplayStatics then
-                        _G.CachedGameplayStatics = import("GameplayStatics")
+                        _G.CachedGameplayStatics = import(_4rs("\033\102\064\076\068\081\077\064\088\114\085\064\085\072\066\082"))
                     end
                     if not _G.CachedActorClass_ForVehicle then
                         _G.CachedActorClass_ForVehicle = import(
-                                                             "STExtraVehicleBase")
+                                                             _4rs("\195\144\151\134\187\183\177\162\149\166\171\170\160\175\166\129\162\176\166"))
                     end
                     if not _G.CachedVehicleArray then
                         _G.CachedVehicleArray = slua.Array(
@@ -13949,7 +13916,7 @@ local function MainLoop()
                                                     _G.CachedActorClass_ForVehicle)
                     end
 
-                    local ui_util = require("client.common.ui_util")
+                    local ui_util = require(_4rs("\155\248\247\242\254\245\239\181\248\244\246\246\244\245\181\238\242\196\238\239\242\247"))
                     local gameInstance = ui_util and ui_util.GetGameInstance()
 
                     if gameInstance and _G.CachedGameplayStatics then
@@ -13973,19 +13940,19 @@ local function MainLoop()
                                         local isPendingKill = false
                                         pcall(function()
                                             if type(veh.IsPendingKill) ==
-                                                "function" then
+                                                _4rs("\204\170\185\162\175\184\165\163\162") then
                                                 isPendingKill =
                                                     veh:IsPendingKill()
                                             end
                                         end)
 
                                         if not isPendingKill then
-                                            local vehName = "Vehicle"
+                                            local vehName = _4rs("\157\203\248\245\244\254\241\248")
                                             local hasDriver = false
 
                                             pcall(function()
                                                 if type(veh.GetVehicleName) ==
-                                                    "function" then
+                                                    _4rs("\204\170\185\162\175\184\165\163\162") then
                                                     vehName =
                                                         veh:GetVehicleName()
                                                 elseif veh.VehicleName then
@@ -13993,7 +13960,7 @@ local function MainLoop()
                                                 end
                                                 local driver = type(
                                                                    veh.GetDriver) ==
-                                                                   "function" and
+                                                                   _4rs("\204\170\185\162\175\184\165\163\162") and
                                                                    veh:GetDriver() or
                                                                    nil
                                                 if slua.isValid(driver) then
@@ -14006,64 +13973,64 @@ local function MainLoop()
                                                                       vehName) ..
                                                                       tostring(
                                                                           veh))
-                                            local displayName = "Vehicle"
-                                            if string.find(nameLower, "uaz") then
-                                                displayName = "UAZ"
+                                            local displayName = _4rs("\157\203\248\245\244\254\241\248")
+                                            if string.find(nameLower, _4rs("\220\169\189\166")) then
+                                                displayName = _4rs("\049\100\112\107")
                                             elseif string.find(nameLower,
-                                                               "dacia") then
-                                                displayName = "Dacia"
+                                                               _4rs("\144\244\241\243\249\241")) then
+                                                displayName = _4rs("\172\232\205\207\197\205")
                                             elseif string.find(nameLower,
-                                                               "buggy") then
-                                                displayName = "Buggy"
+                                                               _4rs("\233\139\156\142\142\144")) then
+                                                displayName = _4rs("\006\068\115\097\097\127")
                                             elseif string.find(nameLower,
-                                                               "mirado") then
-                                                displayName = "Mirado"
+                                                               _4rs("\088\053\049\042\057\060\055")) then
+                                                displayName = _4rs("\116\057\029\006\021\016\027")
                                             elseif string.find(nameLower,
-                                                               "snowmobile") then
-                                                displayName = "Snowmobile"
+                                                               _4rs("\048\067\094\095\071\093\095\082\089\092\085")) then
+                                                displayName = _4rs("\076\031\034\035\059\033\035\046\037\032\041")
                                             elseif string.find(nameLower,
-                                                               "snowbike") then
-                                                displayName = "Snowbike"
+                                                               _4rs("\080\035\062\063\039\050\057\059\053")) then
+                                                displayName = _4rs("\108\063\002\003\027\014\005\007\009")
                                             elseif string.find(nameLower,
-                                                               "glider") or
+                                                               _4rs("\188\219\208\213\216\217\206")) or
                                                 string.find(nameLower,
-                                                            "motorglider") or
+                                                            _4rs("\244\153\155\128\155\134\147\152\157\144\145\134")) or
                                                 string.find(nameLower,
-                                                            "motor_glider") then
-                                                displayName = "Glider"
-                                            elseif string.find(nameLower, "bike") or
-                                                string.find(nameLower, "motor") then
-                                                displayName = "Motor"
+                                                            _4rs("\130\239\237\246\237\240\221\229\238\235\230\231\240")) then
+                                                displayName = _4rs("\216\159\180\177\188\189\170")
+                                            elseif string.find(nameLower, _4rs("\251\153\146\144\158")) or
+                                                string.find(nameLower, _4rs("\057\084\086\077\086\075")) then
+                                                displayName = _4rs("\085\024\058\033\058\039")
                                             elseif string.find(nameLower,
-                                                               "scooter") then
-                                                displayName = "Scooter"
+                                                               _4rs("\070\053\037\041\041\050\035\052")) then
+                                                displayName = _4rs("\098\049\001\013\013\022\007\016")
                                             elseif string.find(nameLower,
-                                                               "coupe") then
-                                                displayName = "Coupe RB"
-                                            elseif string.find(nameLower, "brdm") then
-                                                displayName = "BRDM"
-                                            elseif string.find(nameLower, "boat") or
+                                                               _4rs("\171\200\196\222\219\206")) then
+                                                displayName = _4rs("\172\239\195\217\220\201\140\254\238")
+                                            elseif string.find(nameLower, _4rs("\051\081\065\087\094")) then
+                                                displayName = _4rs("\163\225\241\231\238")
+                                            elseif string.find(nameLower, _4rs("\082\048\061\051\038")) or
                                                 string.find(nameLower,
-                                                            "aquarail") then
-                                                displayName = "Boat"
-                                            elseif string.find(nameLower, "tuk") then
-                                                displayName = "Tukshai"
-                                            elseif string.find(nameLower, "rony") then
-                                                displayName = "Rony"
+                                                            _4rs("\032\065\081\085\065\082\065\073\076")) then
+                                                displayName = _4rs("\110\044\001\015\026")
+                                            elseif string.find(nameLower, _4rs("\089\045\044\050")) then
+                                                displayName = _4rs("\167\243\210\204\212\207\198\206")
+                                            elseif string.find(nameLower, _4rs("\116\006\027\026\013")) then
+                                                displayName = _4rs("\144\194\255\254\233")
                                             elseif string.find(nameLower,
-                                                               "pickup") then
-                                                displayName = "Pickup"
+                                                               _4rs("\074\058\035\041\033\063\058")) then
+                                                displayName = _4rs("\102\054\015\005\013\019\022")
                                             elseif string.find(nameLower,
-                                                               "minibus") or
-                                                string.find(nameLower, "bus") then
-                                                displayName = "Minibus"
-                                            elseif string.find(nameLower, "van") then
-                                                displayName = "Van"
+                                                               _4rs("\077\032\036\035\036\047\056\062")) or
+                                                string.find(nameLower, _4rs("\034\064\087\081")) then
+                                                displayName = _4rs("\105\036\000\007\000\011\028\026")
+                                            elseif string.find(nameLower, _4rs("\134\240\231\232")) then
+                                                displayName = _4rs("\162\244\195\204")
                                             elseif string.find(nameLower,
-                                                               "monster") then
-                                                displayName = "Monster Truck"
+                                                               _4rs("\094\051\049\048\045\042\059\044")) then
+                                                displayName = _4rs("\186\247\213\212\201\206\223\200\154\238\200\207\217\209")
                                             else
-                                                displayName = "Vehicle"
+                                                displayName = _4rs("\157\203\248\245\244\254\241\248")
                                             end
 
                                             table.insert(activeVehicles, {
@@ -14083,18 +14050,18 @@ local function MainLoop()
                                 local veh = item.act
                                 if slua.isValid(veh) and not veh.bHidden then
                                     local isShow = false
-                                    if item.name == "Dacia" then
+                                    if item.name == _4rs("\172\232\205\207\197\205") then
                                         isShow = _G.VIPConfig.EspVeh_Dacia
-                                    elseif item.name == "UAZ" then
+                                    elseif item.name == _4rs("\049\100\112\107") then
                                         isShow = _G.VIPConfig.EspVeh_UAZ
-                                    elseif item.name == "Buggy" then
+                                    elseif item.name == _4rs("\006\068\115\097\097\127") then
                                         isShow = _G.VIPConfig.EspVeh_Buggy
-                                    elseif item.name == "Coupe RB" then
+                                    elseif item.name == _4rs("\172\239\195\217\220\201\140\254\238") then
                                         isShow = _G.VIPConfig.EspVeh_Coupe
-                                    elseif item.name == "Mirado" then
+                                    elseif item.name == _4rs("\116\057\029\006\021\016\027") then
                                         isShow = _G.VIPConfig.EspVeh_Mirado
-                                    elseif item.name == "Motor" or item.name ==
-                                        "Scooter" then
+                                    elseif item.name == _4rs("\085\024\058\033\058\039") or item.name ==
+                                        _4rs("\098\049\001\013\013\022\007\016") then
                                         isShow = _G.VIPConfig.EspVeh_Motor
                                     else
                                         isShow = _G.VIPConfig.EspVeh_Other
@@ -14110,7 +14077,7 @@ local function MainLoop()
 
                                         if distM > 0 and distM <= 300 then
                                             local text = string.format(
-                                                             "%s [%dm]",
+                                                             _4rs("\173\136\222\141\246\136\201\192\240"),
                                                              item.name,
                                                              math.floor(distM))
                                             local vehColor = item.hasDriver and
@@ -14150,7 +14117,7 @@ local function FastTick()
     if myToken ~= _G.VIPState.LoopToken then return end
     _G.BunnyFastTickAt = os.clock()
 
-    local okTicker, ticker = pcall(require, "common.time_ticker")
+    local okTicker, ticker = pcall(require, _4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
     if not IsAuthorized() then
         
         
@@ -14186,13 +14153,13 @@ end
 local function FastActionTick()
     if myToken ~= _G.VIPState.LoopToken then return end
     _G.BunnyFastActionTickAt = os.clock()
-    local okTicker, ticker = pcall(require, "common.time_ticker")
+    local okTicker, ticker = pcall(require, _4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
     local active = false
     local player, controller = nil, nil
     pcall(function()
         local gameplayData =
-            package.loaded["GameLua.GameCore.Data.GameplayData"] or
-                require("GameLua.GameCore.Data.GameplayData")
+            package.loaded[_4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149")] or
+                require(_4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149"))
         controller = gameplayData.GetPlayerController()
         player = Valid(controller) and
                      controller:GetPlayerCharacterSafety() or nil
@@ -14264,8 +14231,8 @@ InitAllModSystems = function()
     
     
 
-    local GameplayData = package.loaded["GameLua.GameCore.Data.GameplayData"] or
-                             require("GameLua.GameCore.Data.GameplayData")
+    local GameplayData = package.loaded[_4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149")] or
+                             require(_4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149"))
     if not GameplayData then return end
 
     pcall(function()
@@ -14287,8 +14254,8 @@ pcall(function()
         EventSystem:registEvent(EVENTTYPE_INGAME_NORMAL,
                                 EVENTID_GAME_MODE_STATE_CHANGE,
                                 function(_, _, state)
-            if state == "FinishedState" or
-                string.find(tostring(state), "Finished", 1, true) then
+            if state == _4rs("\227\165\138\141\138\144\139\134\135\176\151\130\151\134") or
+                string.find(tostring(state), _4rs("\129\199\232\239\232\242\233\228\229"), 1, true) then
                 _G.MatchEnded = true
             end
         end)
@@ -15035,9 +15002,9 @@ _G.DeadBox_TemperRequest = function(PlayerController)
     if not slua.isValid(PlayerCharacter) then return end
 
     if not cached_GameplayStatics then
-        cached_GameplayStatics = import("GameplayStatics")
-        cached_ActorClass = import("Actor")
-        cached_PlayerTombBox = import("PlayerTombBox")
+        cached_GameplayStatics = import(_4rs("\033\102\064\076\068\081\077\064\088\114\085\064\085\072\066\082"))
+        cached_ActorClass = import(_4rs("\106\043\009\030\005\024"))
+        cached_PlayerTombBox = import(_4rs("\134\214\234\231\255\227\244\210\233\235\228\196\233\254"))
     end
 
     if not _G.CachedActorArray_DB then
@@ -15045,7 +15012,7 @@ _G.DeadBox_TemperRequest = function(PlayerController)
                                             cached_ActorClass)
     end
 
-    local UI_Util = require("client.common.ui_util")
+    local UI_Util = require(_4rs("\155\248\247\242\254\245\239\181\248\244\246\246\244\245\181\238\242\196\238\239\242\247"))
     local GameInstance = UI_Util and UI_Util.GetGameInstance()
     if not GameInstance or not cached_GameplayStatics then return end
 
@@ -15055,12 +15022,12 @@ _G.DeadBox_TemperRequest = function(PlayerController)
     pcall(function()
         local curVeh = PlayerCharacter.CurrentVehicle or
                            (type(PlayerCharacter.GetCurrentVehicle) ==
-                               "function" and
+                               _4rs("\204\170\185\162\175\184\165\163\162") and
                                PlayerCharacter:GetCurrentVehicle())
         if slua.isValid(curVeh) and _G.CurrentEquipVehicleID and
             _G.CurrentEquipVehicleID ~= 0 then
             currentBoxSkinId = tonumber(tostring(_G.CurrentEquipVehicleID) ..
-                                            "1") or 0
+                                            _4rs("\246\199")) or 0
         else
             
             local curWeapon = PlayerCharacter.GetCurrentWeapon and
@@ -15092,10 +15059,10 @@ _G.DeadBox_TemperRequest = function(PlayerController)
                                                                  _G.CachedActorArray_DB)
     if not deadBoxes then return end
 
-    local count = type(deadBoxes.Num) == "function" and deadBoxes:Num() or
+    local count = type(deadBoxes.Num) == _4rs("\204\170\185\162\175\184\165\163\162") and deadBoxes:Num() or
                       #deadBoxes
     for i = 1, count do
-        local deadBoxActor = type(deadBoxes.Get) == "function" and
+        local deadBoxActor = type(deadBoxes.Get) == _4rs("\204\170\185\162\175\184\165\163\162") and
                                  deadBoxes:Get(i - 1) or deadBoxes[i]
         if slua.isValid(deadBoxActor) and not deadBoxActor.bIsTDSkinApplied then
             local damageCauser = deadBoxActor.DamageCauser
@@ -15131,11 +15098,11 @@ return (function()
         if not DEBUG then return end
         local values = {...}
         for i = 1, #values do values[i] = tostring(values[i]) end
-        FourRDiag("SKIN", table.concat(values, " "), 0.25)
+        FourRDiag(_4rs("\149\198\222\220\219"), table.concat(values, _4rs("\229\197")), 0.25)
     end
     function F.skinDiag(tag, message, hold)
         if not DEBUG then return end
-        FourRDiag("SKIN_" .. tostring(tag), tostring(message or ""),
+        FourRDiag(_4rs("\035\112\104\106\109\124") .. tostring(tag), tostring(message or ""),
                   hold == nil and 0.5 or hold)
     end
     function F.isEnabled()
@@ -17013,13 +16980,13 @@ return (function()
     
     function F.hookCrewItemConfig()
         if _G.AddOutfitCrewItemConfigHooked then return true end
-        if not CDataTable or type(CDataTable.GetTableData) ~= "function" then
+        if not CDataTable or type(CDataTable.GetTableData) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
             return false
         end
         local original = CDataTable.GetTableData
         _G.AddOutfitCrewItemConfigOriginal = original
         CDataTable.GetTableData = function(tableName, itemID, ...)
-            if tableName == "Item" then
+            if tableName == _4rs("\134\207\242\227\235") then
                 local color = F.CREW_UNIFORM_COLORS[tonumber(itemID)]
                 if color then
                     local nativeID = 140070800 + color
@@ -17121,7 +17088,7 @@ return (function()
         [106] = true,
         [107] = true
     }
-    local NET_OK = NetErrorCode_NONE or ("ok")
+    local NET_OK = NetErrorCode_NONE or (_4rs("\131\236\232"))
 
     
     
@@ -17145,7 +17112,7 @@ return (function()
     
     function F.hookForcedEquipmentLevelMapping()
         if _G.AddOutfitForcedEquipmentLevelMappingHooked then return true end
-        if not DataMgr or type(DataMgr.GetEquipmentItemIDByResID) ~= "function" then
+        if not DataMgr or type(DataMgr.GetEquipmentItemIDByResID) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
             return false
         end
         local original = DataMgr.GetEquipmentItemIDByResID
@@ -17278,9 +17245,9 @@ return (function()
         if not resID or not CDataTable or not CDataTable.GetTableData then
             return nil
         end
-        local cfg = CDataTable.GetTableData("Item", resID)
+        local cfg = CDataTable.GetTableData(_4rs("\134\207\242\227\235"), resID)
         if not cfg and F.CREW_UNIFORM_COLORS[tonumber(resID)] then
-            cfg = CDataTable.GetTableData("Item", F.CREW_UNIFORM_BASE_RES)
+            cfg = CDataTable.GetTableData(_4rs("\134\207\242\227\235"), F.CREW_UNIFORM_BASE_RES)
         end
         return cfg
     end
@@ -17301,17 +17268,17 @@ return (function()
     function F.isBackpackSkinRes(resID)
         local forced = FORCED_EQUIPMENT_CATALOG[tonumber(resID)]
         if forced and FORCED_EQUIPMENT_FAMILIES[forced] and
-            tostring(forced):sub(1, 6) == "150100" then return true end
+            tostring(forced):sub(1, 6) == _4rs("\227\210\214\211\210\211\211") then return true end
         local st = tonumber(F.subType(F.cfg(tonumber(resID))))
-        return hasResourcePrefix(resID, "150100") and BAG_SUBS[st] == true
+        return hasResourcePrefix(resID, _4rs("\227\210\214\211\210\211\211")) and BAG_SUBS[st] == true
     end
 
     function F.isHelmetSkinRes(resID)
         local forced = FORCED_EQUIPMENT_CATALOG[tonumber(resID)]
         if forced and FORCED_EQUIPMENT_FAMILIES[forced] and
-            tostring(forced):sub(1, 6) == "150200" then return true end
+            tostring(forced):sub(1, 6) == _4rs("\003\050\054\051\049\051\051") then return true end
         local st = tonumber(F.subType(F.cfg(tonumber(resID))))
-        return hasResourcePrefix(resID, "150200") and HELMET_SUBS[st] == true
+        return hasResourcePrefix(resID, _4rs("\003\050\054\051\049\051\051")) and HELMET_SUBS[st] == true
     end
 
     function F.wardrobeTab(resID)
@@ -17374,7 +17341,7 @@ return (function()
         if meleeWeaponID then return meleeWeaponID end
         local ok, m = pcall(function()
             return CDataTable and CDataTable.GetTableData and
-                       CDataTable.GetTableData("WeaponSkinMapping", resID)
+                       CDataTable.GetTableData(_4rs("\122\045\031\027\010\021\020\041\017\019\020\055\027\010\010\019\020\029"), resID)
         end)
         if ok and m then
             local mapped = tonumber(m.WeaponID or m.WeaponId)
@@ -17384,8 +17351,8 @@ return (function()
         
         
         local s = tostring(math.floor(resID))
-        if #s == 10 and s:sub(1, 2) == "11" then
-            local fallback = tonumber("1" .. s:sub(3, 7))
+        if #s == 10 and s:sub(1, 2) == _4rs("\236\221\221") then
+            local fallback = tonumber(_4rs("\246\199") .. s:sub(3, 7))
             if fallback and fallback > 0 then return fallback end
         end
         return nil
@@ -17417,7 +17384,7 @@ return (function()
     end
 
     function F.sanitizeConfigWeapons(wmap)
-        if type(wmap) ~= "table" then return {} end
+        if type(wmap) ~= _4rs("\061\073\092\095\081\088") then return {} end
         local clean = {}
         for widKey, resKey in pairs(wmap) do
             local wid = F.normalizeMeleeWeaponID(widKey)
@@ -17475,10 +17442,10 @@ return (function()
         }
     _G.VIP_GRENADE_SKINS = _G.VIP_GRENADE_SKINS or {}
     local GRENADE_AVATAR_FIELD_BY_BASE = {
-        [602001] = "GrenadeAvatarStun",
-        [602002] = "GrenadeAvatarSmoke",
-        [602003] = "GrenadeAvatarBurn",
-        [602004] = "GrenadeAvatarShoulei"
+        [602001] = _4rs("\005\066\119\096\107\100\097\096\068\115\100\113\100\119\086\113\112\107"),
+        [602002] = _4rs("\091\028\041\062\053\058\063\062\026\045\058\047\058\041\008\054\052\048\062"),
+        [602003] = _4rs("\181\242\199\208\219\212\209\208\244\195\212\193\212\199\247\192\199\219"),
+        [602004] = _4rs("\221\154\175\184\179\188\185\184\156\171\188\169\188\175\142\181\178\168\177\184\180")
     }
 
     function F.isFragGrenadeSkinRes(resID)
@@ -17498,7 +17465,7 @@ return (function()
                        (GameplayData and GameplayData.GetPlayerController and
                            GameplayData.GetPlayerController())
         if not pc or not slua.isValid(pc) then
-            F.skinDiag("GRENADE_FAIL", "player controller unavailable", 1)
+            F.skinDiag(_4rs("\039\096\117\098\105\102\099\098\120\097\102\110\107"), _4rs("\145\225\253\240\232\244\227\177\242\254\255\229\227\254\253\253\244\227\177\228\255\240\231\240\248\253\240\243\253\244"), 1)
             return false
         end
         local registered, synced = 0, 0
@@ -17531,8 +17498,8 @@ return (function()
                 end
             end
         end)
-        F.skinDiag("GRENADE_LIST",
-                   "synced=" .. tostring(synced) .. " registered=" ..
+        F.skinDiag(_4rs("\011\076\089\078\069\074\079\078\084\071\066\088\095"),
+                   _4rs("\250\137\131\148\153\159\158\199") .. tostring(synced) .. _4rs("\111\079\029\010\008\006\028\027\010\029\010\011\082") ..
                        tostring(registered), 1)
         return synced > 0 or registered > 0
     end
@@ -17541,8 +17508,8 @@ return (function()
         local installed = false
         pcall(function()
             local ADU = require(
-                            "GameLua.Mod.Library.GamePlay.Avatar.AvatarDataUtil")
-            if not ADU or type(ADU.TryGetGrenadeAvatarID) ~= "function" then
+                            _4rs("\177\246\208\220\212\253\196\208\159\252\222\213\159\253\216\211\195\208\195\200\159\246\208\220\212\225\221\208\200\159\240\199\208\197\208\195\159\240\199\208\197\208\195\245\208\197\208\228\197\216\221"))
+            if not ADU or type(ADU.TryGetGrenadeAvatarID) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
                 return
             end
             if ADU._4RGrenadeLookupHookedV1 then
@@ -17575,8 +17542,8 @@ return (function()
         local installed, editInstalled = false, false
         pcall(function()
             local fashion = require(
-                                "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
-            if not fashion or type(fashion.PutOnThrowObjectSkin) ~= "function" then
+                                _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
+            if not fashion or type(fashion.PutOnThrowObjectSkin) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
                 return
             end
             if fashion.__4RGrenadeInventoryHooked then
@@ -17602,9 +17569,9 @@ return (function()
         
         pcall(function()
             local EditClass = require(
-                                  "client.slua.logic.wardrobe.fashionbag.FashionBagEditUtils")
+                                  _4rs("\013\110\097\100\104\099\121\035\126\097\120\108\035\097\098\106\100\110\035\122\108\127\105\127\098\111\104\035\107\108\126\101\100\098\099\111\108\106\035\075\108\126\101\100\098\099\079\108\106\072\105\100\121\088\121\100\097\126"))
             local impl = EditClass and (EditClass.__inner_impl or EditClass)
-            if not impl or type(impl.PutOnThrowObject) ~= "function" then
+            if not impl or type(impl.PutOnThrowObject) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
                 return
             end
             if impl.__4RGrenadeEditHooked then
@@ -17630,8 +17597,8 @@ return (function()
             impl.__4RGrenadeEditHooked = true
             editInstalled = true
         end)
-        F.skinDiag("GRENADE_SELECT_HOOK",
-                   "data=" .. tostring(installed) .. " edit=" ..
+        F.skinDiag(_4rs("\190\249\236\251\240\255\250\251\225\237\251\242\251\253\234\225\246\241\241\245"),
+                   _4rs("\072\044\041\060\041\117") .. tostring(installed) .. _4rs("\162\130\199\198\203\214\159") ..
                        tostring(editInstalled), 2)
         return installed or editInstalled
     end
@@ -17648,10 +17615,10 @@ return (function()
             if base then _G.VIP_GRENADE_SKINS[base] = selected end
         end
         local listReady = F.registerGrenadeSkinsWithController()
-        F.skinDiag("GRENADE_HOOK",
-                   "avatar=" .. tostring(avatarHook) .. " inventory=" ..
-                       tostring(inventoryHook) .. " selected=" ..
-                       tostring(selected) .. " list=" ..
+        F.skinDiag(_4rs("\180\243\230\241\250\245\240\241\235\252\251\251\255"),
+                   _4rs("\033\064\087\064\085\064\083\028") .. tostring(avatarHook) .. _4rs("\166\134\207\200\208\195\200\210\201\212\223\155") ..
+                       tostring(inventoryHook) .. _4rs("\150\182\229\243\250\243\245\226\243\242\171") ..
+                       tostring(selected) .. _4rs("\079\111\035\038\060\059\114") ..
                        tostring(listReady), 1)
         return true
     end
@@ -17659,29 +17626,29 @@ return (function()
     function F.putOnGrenadeSkin(insID, localOnly)
         insID = tonumber(insID)
         if not insID then
-            F.skinDiag("GRENADE_FAIL", "invalid instance id", 0)
+            F.skinDiag(_4rs("\039\096\117\098\105\102\099\098\120\097\102\110\107"), _4rs("\205\164\163\187\172\161\164\169\237\164\163\190\185\172\163\174\168\237\164\169"), 0)
             return false
         end
         local resID = tonumber(R.insToRes[insID])
         if not resID then
             pcall(function()
-                local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+                local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
                 local data = wd:GetValidHallDepotItemDataByInsID(insID) or
                                  wd:GetHallDepotItemDataByInsID(insID)
                 resID = data and tonumber(data.resID or data.res_id) or nil
             end)
         end
         if not resID or not F.isFragGrenadeSkinRes(resID) then
-            F.skinDiag("GRENADE_FAIL",
-                       "ins=" .. tostring(insID) .. " res=" ..
-                           tostring(resID) .. " unsupported subtype", 0)
+            F.skinDiag(_4rs("\039\096\117\098\105\102\099\098\120\097\102\110\107"),
+                       _4rs("\141\228\227\254\176") .. tostring(insID) .. _4rs("\114\082\000\023\001\079") ..
+                           tostring(resID) .. _4rs("\155\187\238\245\232\238\235\235\244\233\239\254\255\187\232\238\249\239\226\235\254"), 0)
             return false
         end
         local base = F.grenadeBaseFromSkin(resID)
         if not base then
-            F.skinDiag("GRENADE_FAIL",
-                       "ins=" .. tostring(insID) .. " res=" ..
-                           tostring(resID) .. " base unresolved", 0)
+            F.skinDiag(_4rs("\039\096\117\098\105\102\099\098\120\097\102\110\107"),
+                       _4rs("\141\228\227\254\176") .. tostring(insID) .. _4rs("\114\082\000\023\001\079") ..
+                           tostring(resID) .. _4rs("\237\205\143\140\158\136\205\152\131\159\136\158\130\129\155\136\137"), 0)
             return false
         end
 
@@ -17691,14 +17658,14 @@ return (function()
         local cache = F.cache()
         cache.grenadeRes = resID
         cache.grenadeIns = insID
-        F.persistRememberSlot("grenade", resID)
+        F.persistRememberSlot(_4rs("\074\045\056\047\036\043\046\047"), resID)
         pcall(function() F.ensureDepotItemValid(insID, resID) end)
         pcall(function() F.ensureSkinDownload(resID) end)
         F.hookGrenadeAvatarLookup()
         F.registerGrenadeSkinsWithController()
         pcall(function()
             local fashion = require(
-                                "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                                _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
             local bag = fashion and fashion.GetCurrentFashionBag and
                             fashion:GetCurrentFashionBag()
             if bag then
@@ -17719,16 +17686,16 @@ return (function()
                                       EVENTID_WARDROBE_UPDATE_ITEM_LIST)
             end
         end)
-        F.skinDiag("GRENADE_APPLY",
-                   "ins=" .. tostring(insID) .. " res=" .. tostring(resID) ..
-                       " base=" .. tostring(base) .. " local=" ..
+        F.skinDiag(_4rs("\011\076\089\078\069\074\079\078\084\074\091\091\071\082"),
+                   _4rs("\141\228\227\254\176") .. tostring(insID) .. _4rs("\114\082\000\023\001\079") .. tostring(resID) ..
+                       _4rs("\076\108\046\045\063\041\113") .. tostring(base) .. _4rs("\234\202\134\133\137\139\134\215") ..
                        tostring(localOnly == true), 0)
         return true
     end
 
     function F.cleanArmoryPollution()
         pcall(function()
-            local Arm = require("client.logic.armory.logic_armory")
+            local Arm = require(_4rs("\244\151\152\157\145\154\128\218\152\155\147\157\151\218\149\134\153\155\134\141\218\152\155\147\157\151\171\149\134\153\155\134\141"))
             if not Arm.rsp_list then return end
             if Arm.rsp_list.install_list then
                 for wid, entry in pairs(Arm.rsp_list.install_list) do
@@ -17740,7 +17707,7 @@ return (function()
             end
             if Arm.rsp_list.skin_list then
                 for wid, skins in pairs(Arm.rsp_list.skin_list) do
-                    if type(skins) == "table" then
+                    if type(skins) == _4rs("\061\073\092\095\081\088") then
                         for resID in pairs(skins) do
                             if not F.isWeaponSkinRes(tonumber(resID)) then
                                 skins[resID] = nil
@@ -17756,7 +17723,7 @@ return (function()
         resID = tonumber(resID) or tonumber(R.insToRes[insID])
         local st = F.subType(F.cfg(resID))
         if st then return st end
-        local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+        local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
         local d = wd:GetHallDepotItemDataByInsID(insID)
         return d and tonumber(d.itemSubType)
     end
@@ -17768,7 +17735,7 @@ return (function()
             return false
         end 
         local resID = R.insToRes[insID]
-        local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+        local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
         local d = wd:GetHallDepotItemDataByInsID(insID)
         if not resID and d then resID = tonumber(d.resID or d.res_id) end
         if not resID or resID <= 0 then return false end
@@ -17867,7 +17834,7 @@ return (function()
         local ready = false
         pcall(function()
             local PufferConst = require(
-                                    "client.slua.logic.download.puffer_const")
+                                    _4rs("\166\197\202\207\195\200\210\136\213\202\211\199\136\202\201\193\207\197\136\194\201\209\200\202\201\199\194\136\214\211\192\192\195\212\249\197\201\200\213\210"))
             local mgr = ModuleManager.GetModule(
                             ModuleManager.CommonModuleConfig
                                 .puffer_odpak_manager)
@@ -17893,11 +17860,11 @@ return (function()
         _G.AddOutfitDownloadQueued[resID] = true
         pcall(function()
             local PM = require(
-                           "client.slua.logic.download.puffer.puffer_manager")
+                           _4rs("\239\140\131\134\138\129\155\193\156\131\154\142\193\131\128\136\134\140\193\139\128\152\129\131\128\142\139\193\159\154\137\137\138\157\193\159\154\137\137\138\157\176\130\142\129\142\136\138\157"))
             local PufferConst = require(
-                                    "client.slua.logic.download.puffer_const")
+                                    _4rs("\166\197\202\207\195\200\210\136\213\202\211\199\136\202\201\193\207\197\136\194\201\209\200\202\201\199\194\136\214\211\192\192\195\212\249\197\201\200\213\210"))
             PM.Download(PufferConst.ENUM_DownloadType.ODPAK, {resID},
-                        "AddOutfit",
+                        _4rs("\115\050\023\023\060\006\007\021\026\007"),
                         function()
                 _G.AddOutfitDownloadQueued[resID] = nil
             end)
@@ -17939,14 +17906,14 @@ return (function()
         end)
         pcall(function()
             local PM = require(
-                           "client.slua.logic.download.puffer.puffer_manager")
+                           _4rs("\239\140\131\134\138\129\155\193\156\131\154\142\193\131\128\136\134\140\193\139\128\152\129\131\128\142\139\193\159\154\137\137\138\157\193\159\154\137\137\138\157\176\130\142\129\142\136\138\157"))
             if PM and _G.AddOutfitPufferGetStateOrig then
                 PM.GetState = _G.AddOutfitPufferGetStateOrig
             end
         end)
         pcall(function()
             local VAC = require(
-                            "GameLua.GameCore.Module.Vehicle.Component.VehicleAvatarComponent")
+                            _4rs("\002\069\099\111\103\078\119\099\044\069\099\111\103\065\109\112\103\044\079\109\102\119\110\103\044\084\103\106\107\097\110\103\044\065\109\111\114\109\108\103\108\118\044\084\103\106\107\097\110\103\067\116\099\118\099\112\065\109\111\114\109\108\103\108\118"))
             local vacImpl = VAC and VAC.__inner_impl
             if vacImpl and _G.AddOutfitVehOrigAssets then
                 vacImpl.LuaIsAssetsAlreadyAvailable = _G.AddOutfitVehOrigAssets
@@ -18002,7 +17969,7 @@ return (function()
         F.perfInvalidateLobby()
         F.invalidateSocialWearCache()
         F.persistMarkDirty()
-        F.log("Ø°Ø§ÙØ±Ø© Ø³ÙÙ", weaponID, "â", resID)
+        F.log(_4rs("\015\215\191\215\168\214\140\215\190\215\166\047\215\188\214\140\214\137"), weaponID, _4rs("\135\101\001\021"), resID)
     end
 
     function F.cacheWeaponSkinFromIns(weaponID, insID)
@@ -18013,7 +17980,7 @@ return (function()
             return
         end
         pcall(function()
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             local d = wd:GetValidHallDepotItemDataByInsID(insID) or
                           wd:GetHallDepotItemDataByInsID(insID)
             if d and d.resID and tonumber(d.resID) > 0 then
@@ -18032,33 +17999,33 @@ return (function()
             if F.wardrobeTab(resID) == TAB_CLOTHES then
                 cch.tshirtRes, cch.tshirtIns = resID, insID
                 _G.AddOutfitLastLobbyTshirtRes = resID
-                F.persistRememberSlot("tshirt", resID)
+                F.persistRememberSlot(_4rs("\122\014\009\018\019\008\014"), resID)
             else
                 cch.outfitRes, cch.outfitIns = resID, insID
                 _G.AddOutfitLastLobbyOutfitRes = resID
-                F.persistRememberSlot("outfit", resID)
+                F.persistRememberSlot(_4rs("\029\114\104\105\123\116\105"), resID)
                 F.invalidateSocialWearCache()
             end
         elseif st == HAT_SUB then
             cch.hatRes, cch.hatIns = resID, insID
             _G.AddOutfitLastLobbyHatRes = resID
-            F.persistRememberSlot("hat", resID)
+            F.persistRememberSlot(_4rs("\141\229\236\249"), resID)
         elseif FACE_SUBS[st] and st ~= GLASS_SUB then
             cch.maskRes, cch.maskIns = resID, insID
             _G.AddOutfitLastLobbyMaskRes = resID
-            F.persistRememberSlot("mask", resID)
+            F.persistRememberSlot(_4rs("\013\096\108\126\102"), resID)
         elseif st == GLASS_SUB then
             cch.glassRes, cch.glassIns = resID, insID
             _G.AddOutfitLastLobbyGlassRes = resID
-            F.persistRememberSlot("glass", resID)
+            F.persistRememberSlot(_4rs("\109\010\001\012\030\030"), resID)
         elseif st == PANTS_SUB then
             cch.pantsRes, cch.pantsIns = resID, insID
             _G.AddOutfitLastLobbyPantsRes = resID
-            F.persistRememberSlot("pants", resID)
+            F.persistRememberSlot(_4rs("\226\146\131\140\150\145"), resID)
         elseif st == SHOES_SUB then
             cch.shoesRes, cch.shoesIns = resID, insID
             _G.AddOutfitLastLobbyShoesRes = resID
-            F.persistRememberSlot("shoes", resID)
+            F.persistRememberSlot(_4rs("\102\021\014\009\003\021"), resID)
         elseif BAG_SUBS[st] and F.isBackpackSkinRes(resID) then
             local family = F.getEquipmentSkinFamily and
                                F.getEquipmentSkinFamily(resID) or
@@ -18067,7 +18034,7 @@ return (function()
             
             cch.bagRes, cch.bagIns, cch.bagLevels = resID, insID, family
             _G.AddOutfitLastLobbyBagRes = resID
-            F.persistRememberSlot("bag", resID)
+            F.persistRememberSlot(_4rs("\062\092\095\089"), resID)
             if F.ensureEquipmentSkinFamily then
                 F.ensureEquipmentSkinFamily(family)
             end
@@ -18078,22 +18045,22 @@ return (function()
             cch.helmetRes, cch.helmetIns, cch.helmetLevels = resID, insID,
                                                              family
             _G.AddOutfitLastLobbyHelmetRes = resID
-            F.persistRememberSlot("helmet", resID)
+            F.persistRememberSlot(_4rs("\181\221\208\217\216\208\193"), resID)
             if F.ensureEquipmentSkinFamily then
                 F.ensureEquipmentSkinFamily(family)
             end
         elseif st == PARACHUTE_SUB then
             cch.parachuteRes, cch.parachuteIns = resID, insID
             _G.AddOutfitLastLobbyParachuteRes = resID
-            F.persistRememberSlot("parachute", resID)
+            F.persistRememberSlot(_4rs("\097\017\000\019\000\002\009\020\021\004"), resID)
         elseif F.isGlideRes(resID) then
             cch.gliderRes, cch.gliderIns = resID, insID
             _G.AddOutfitLastLobbyGliderRes = resID
-            F.persistRememberSlot("glider", resID)
+            F.persistRememberSlot(_4rs("\188\219\208\213\216\217\206"), resID)
         elseif st == GLOVES_SUB then
             cch.glovesRes, cch.glovesIns = resID, insID
             _G.AddOutfitLastLobbyGlovesRes = resID
-            F.persistRememberSlot("gloves", resID)
+            F.persistRememberSlot(_4rs("\198\161\170\169\176\163\181"), resID)
         elseif GUN_SUB[st] then
             local wid = F.weaponIdFromSkin(resID)
             if wid then F.saveWeaponToCache(wid, resID, insID) end
@@ -18101,18 +18068,18 @@ return (function()
             F.saveWeaponToCache(F.weaponIdFromSkin(resID) or MELEE_ID, resID,
                                 insID)
         end
-        local category = st == OUTFIT_SUB and ("outfit") or
-                             (st == HAT_SUB and ("hat") or
-                                 (BAG_SUBS[st] and ("backpack") or
-                                     (HELMET_SUBS[st] and ("helmet") or
-                                         (st == MELEE_ID and ("melee") or
+        local category = st == OUTFIT_SUB and (_4rs("\029\114\104\105\123\116\105")) or
+                             (st == HAT_SUB and (_4rs("\141\229\236\249")) or
+                                 (BAG_SUBS[st] and (_4rs("\060\094\093\095\087\076\093\095\087")) or
+                                     (HELMET_SUBS[st] and (_4rs("\181\221\208\217\216\208\193")) or
+                                         (st == MELEE_ID and (_4rs("\061\080\088\081\088\088")) or
                                              (_G.VIP_GRENADE_BASE_BY_SUB[tonumber(st)] and
-                                                 ("grenade") or
-                                                 (GUN_SUB[st] and ("weapon") or
+                                                 (_4rs("\074\045\056\047\036\043\046\047")) or
+                                                 (GUN_SUB[st] and (_4rs("\012\123\105\109\124\099\098")) or
                                                      tostring(st)))))))
-        F.skinDiag("SELECT",
-                   "category=" .. tostring(category) .. " ins=" ..
-                       tostring(insID) .. " res=" .. tostring(resID), 1)
+        F.skinDiag(_4rs("\125\046\056\049\056\062\041"),
+                   _4rs("\063\092\094\075\090\088\080\077\070\002") .. tostring(category) .. _4rs("\114\082\027\028\001\079") ..
+                       tostring(insID) .. _4rs("\114\082\000\023\001\079") .. tostring(resID), 1)
         _matchApplied = false
         F.perfInvalidateLobby()
         F.persistMarkDirty()
@@ -18121,8 +18088,8 @@ return (function()
     function F.findWornInsBySubType(st, filterFn)
         st = tonumber(st)
         if not st then return nil end
-        local wd = require("client.slua.logic.wardrobe.wardrobe_data")
-        local AvatarData = require("client.logic.data.AvatarData")
+        local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
+        local AvatarData = require(_4rs("\027\120\119\114\126\117\111\053\119\116\124\114\120\053\127\122\111\122\053\090\109\122\111\122\105\095\122\111\122"))
         for _, insValue in pairs(AvatarData.GetRoleWear()) do
             local ins = tonumber(insValue)
             if ins and ins > 0 then
@@ -18147,11 +18114,11 @@ return (function()
                 return
             end
             local fbd = require(
-                            "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                            _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
             local bag = fbd.GetCurrentFashionBag and fbd:GetCurrentFashionBag()
             local headIns = tonumber(bag and bag.head_show) or 0
             if headIns <= 0 then return end
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             local d = wd:GetValidHallDepotItemDataByInsID(headIns) or
                           wd:GetHallDepotItemDataByInsID(headIns)
             if not d or not d.resID or tonumber(d.resID) <= 0 then
@@ -18259,7 +18226,7 @@ return (function()
 
         local function maybeSave(slotName, res)
             if not saveToConfig or not res or res <= 0 then return end
-            if slotName == "parachute" and res == DEFAULT_PARACHUTE_RES and
+            if slotName == _4rs("\097\017\000\019\000\002\009\020\021\004") and res == DEFAULT_PARACHUTE_RES and
                 cfgPara and cfgPara > 0 and cfgPara ~= DEFAULT_PARACHUTE_RES then
                 return
             end
@@ -18282,7 +18249,7 @@ return (function()
             if cch.parachuteRes ~= res or cch.parachuteIns ~= ins then
                 cch.parachuteRes, cch.parachuteIns = res, ins
                 _G.AddOutfitLastLobbyParachuteRes = res
-                maybeSave("parachute", res)
+                maybeSave(_4rs("\097\017\000\019\000\002\009\020\021\004"), res)
             end
         end
 
@@ -18298,14 +18265,14 @@ return (function()
             if cch.gliderRes ~= res or cch.gliderIns ~= ins then
                 cch.gliderRes, cch.gliderIns = res, ins
                 _G.AddOutfitLastLobbyGliderRes = res
-                maybeSave("glider", res)
+                maybeSave(_4rs("\188\219\208\213\216\217\206"), res)
             end
         end
 
         pcall(function()
             local fbd = require(
-                            "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+                            _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             local paraIns = tonumber(fbd.GetParachute and fbd:GetParachute()) or
                                 0
             if paraIns > 0 then
@@ -18344,7 +18311,7 @@ return (function()
         local cch = F.cache()
         pcall(function()
             local fbd = require(
-                            "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                            _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
             local bag = fbd.GetCurrentFashionBag and fbd:GetCurrentFashionBag()
             if bag and bag.weapon_skin_list then
                 for weaponIDKey, entry in pairs(bag.weapon_skin_list) do
@@ -18358,7 +18325,7 @@ return (function()
                             res = tonumber(R.insToRes[insID])
                         else
                             local wd = require(
-                                           "client.slua.logic.wardrobe.wardrobe_data")
+                                           _4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
                             local d =
                                 wd:GetValidHallDepotItemDataByInsID(insID) or
                                     wd:GetHallDepotItemDataByInsID(insID)
@@ -18373,7 +18340,7 @@ return (function()
             end
         end)
         pcall(function()
-            local Arm = require("client.logic.armory.logic_armory")
+            local Arm = require(_4rs("\244\151\152\157\145\154\128\218\152\155\147\157\151\218\149\134\153\155\134\141\218\152\155\147\157\151\171\149\134\153\155\134\141"))
             if Arm.rsp_list and Arm.rsp_list.install_list then
                 for weaponIDKey, entry in pairs(Arm.rsp_list.install_list) do
                     local weaponID = F.normalizeMeleeWeaponID(weaponIDKey)
@@ -18384,7 +18351,7 @@ return (function()
                             res = tonumber(R.insToRes[insID])
                         else
                             local wd = require(
-                                           "client.slua.logic.wardrobe.wardrobe_data")
+                                           _4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
                             local d =
                                 wd:GetValidHallDepotItemDataByInsID(insID) or
                                     wd:GetHallDepotItemDataByInsID(insID)
@@ -18438,8 +18405,8 @@ return (function()
     function F.removeRoleWearBySubType(st, filterFn)
         st = tonumber(st)
         if not st then return end
-        local wd = require("client.slua.logic.wardrobe.wardrobe_data")
-        local AvatarData = require("client.logic.data.AvatarData")
+        local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
+        local AvatarData = require(_4rs("\027\120\119\114\126\117\111\053\119\116\124\114\120\053\127\122\111\122\053\090\109\122\111\122\105\095\122\111\122"))
         for _, insValue in pairs(AvatarData.GetRoleWear()) do
             local ins = tonumber(insValue)
             if ins and ins > 0 then
@@ -18457,7 +18424,7 @@ return (function()
     function F.syncFashionBagRolewear()
         pcall(function()
             local fbd = require(
-                            "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                            _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
             fbd:SaveRolewearToFashionBag(fbd:GetFashionBagUseIndex())
         end)
     end
@@ -18479,7 +18446,7 @@ return (function()
         local slot
         pcall(function()
             local wfu = require(
-                            "client.slua.logic.wardrobe.fashionbag.wardrobe_fashion_utils")
+                            _4rs("\003\096\111\106\102\109\119\045\112\111\118\098\045\111\108\100\106\096\045\116\098\113\103\113\108\097\102\045\101\098\112\107\106\108\109\097\098\100\045\116\098\113\103\113\108\097\102\092\101\098\112\107\106\108\109\092\118\119\106\111\112"))
             local fn = wfu and wfu.GetRoleWearIndexBySubType
             if not fn then return end
 
@@ -18496,7 +18463,7 @@ return (function()
     end
 
     local _ticker
-    pcall(function() _ticker = require("common.time_ticker") end)
+    pcall(function() _ticker = require(_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252")) end)
     function F.later(sec, fn)
         if _G.SetTimer then
             pcall(_G.SetTimer, sec, fn)
@@ -18512,7 +18479,7 @@ return (function()
             local pc = slua_GameFrontendHUD:GetPlayerController()
             if slua.isValid(pc) then return pc end
         end
-        local ok, gd = pcall(require, "GameLua.GameCore.Data.GameplayData")
+        local ok, gd = pcall(require, _4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149"))
         if ok and gd then
             local pc = gd.GetPlayerController()
             if slua.isValid(pc) then return pc end
@@ -18548,7 +18515,7 @@ return (function()
         local cch = F.cache()
         for subTypeKey, slots in pairs(cch.vehicleSlots or {}) do
             local subType = tonumber(subTypeKey)
-            if subType and type(slots) == "table" then
+            if subType and type(slots) == _4rs("\061\073\092\095\081\088") then
                 local arr = serverList[subType]
                 if not arr then
                     arr = {};
@@ -18573,7 +18540,7 @@ return (function()
         if cfg then
             for subTypeKey, slotMap in pairs(cfg) do
                 local subType = tonumber(subTypeKey)
-                if subType and type(slotMap) == "table" then
+                if subType and type(slotMap) == _4rs("\061\073\092\095\081\088") then
                     local arr = serverList[subType]
                     if not arr then
                         arr = {};
@@ -18629,7 +18596,7 @@ return (function()
 
     function F.notifyVehicleSlotUI()
         pcall(function()
-            local WRH = require("client.network.Protocol.WardrobeNewHandler")
+            local WRH = require(_4rs("\010\105\102\099\111\100\126\036\100\111\126\125\101\120\097\036\090\120\101\126\101\105\101\102\036\093\107\120\110\120\101\104\111\068\111\125\066\107\100\110\102\111\120"))
             WRH.on_depot_modify_combat_vehicle_rsp(0, DataMgr.VehicleSlotList or
                                                        {})
         end)
@@ -18641,22 +18608,22 @@ return (function()
         if not cfg then return serverTable end
         for subTypeKey, slotMap in pairs(cfg) do
             local subType = tonumber(subTypeKey)
-            if subType and type(slotMap) == "table" then
-                local res = tonumber(slotMap[1] or slotMap["1"])
+            if subType and type(slotMap) == _4rs("\061\073\092\095\081\088") then
+                local res = tonumber(slotMap[1] or slotMap[_4rs("\246\199")])
                 local ins = res and R.resToIns[res]
                 if ins and F.isInjectedIns(ins) and F.isVehicleRes(res) and
                     tonumber(F.subType(F.cfg(res))) == subType then
                     serverTable[subType] = ins
                 elseif res then
                     slotMap[1] = nil
-                    slotMap["1"] = nil
+                    slotMap[_4rs("\246\199")] = nil
                 end
             end
         end
         local cch = F.cache()
         for subTypeKey, slots in pairs(cch.vehicleSlots or {}) do
             local subType = tonumber(subTypeKey)
-            local e = slots and (slots[1] or slots["1"])
+            local e = slots and (slots[1] or slots[_4rs("\246\199")])
             local insID = e and tonumber(e.insID)
             if subType and insID and insID > 0 and F.isInjectedIns(insID) then
                 serverTable[subType] = insID
@@ -18678,8 +18645,8 @@ return (function()
         local any, lobbyRes, lobbyIns = false, nil, nil
         for _, subType in ipairs(subTypes) do
             local slots = slotMap[subType] or slotMap[tostring(subType)]
-            if type(slots) == "table" then
-                local res = tonumber(slots[1] or slots["1"])
+            if type(slots) == _4rs("\061\073\092\095\081\088") then
+                local res = tonumber(slots[1] or slots[_4rs("\246\199")])
                 local ins = res and R.resToIns[res]
                 if ins and F.isInjectedIns(ins) then
                     DataMgr.vehicleSkinInsIDTable[subType] = ins
@@ -18693,7 +18660,7 @@ return (function()
         if any then
             pcall(function()
                 local TabSurveillance = require(
-                                            "client.slua.logic.wardrobe.tab_surveillance")
+                                            _4rs("\168\203\196\193\205\198\220\134\219\196\221\201\134\196\199\207\193\203\134\223\201\218\204\218\199\202\205\134\220\201\202\247\219\221\218\222\205\193\196\196\201\198\203\205"))
                 TabSurveillance.VehicleChange()
             end)
         end
@@ -18710,7 +18677,7 @@ return (function()
         pcall(function() DataMgr.vst_skin = insID end)
         pcall(function()
             local HallThemeUtils =
-                require("client.logic.lobby.hall_theme_utils")
+                require(_4rs("\064\035\044\041\037\046\052\110\044\047\039\041\035\110\044\047\034\034\057\110\040\033\044\044\031\052\040\037\045\037\031\053\052\041\044\051"))
             HallThemeUtils.ProcPutOnVehicle({res_id = resID, instid = insID},
                                             showVehicle ~= false)
         end)
@@ -18766,7 +18733,7 @@ return (function()
         end
         if st and slotMap then
             local slots = slotMap[st] or slotMap[tostring(st)]
-            local res = slots and tonumber(slots[1] or slots["1"])
+            local res = slots and tonumber(slots[1] or slots[_4rs("\246\199")])
             ins = res and R.resToIns[res]
             if ins then return res, ins, st end
         end
@@ -18779,7 +18746,7 @@ return (function()
         if subTypes[1] then
             st = subTypes[1]
             local slots = slotMap[st] or slotMap[tostring(st)]
-            local res = slots and tonumber(slots[1] or slots["1"])
+            local res = slots and tonumber(slots[1] or slots[_4rs("\246\199")])
             ins = res and R.resToIns[res]
             if ins then return res, ins, st end
         end
@@ -18855,7 +18822,7 @@ return (function()
         end
         _G.AddOutfitApplyingTheme = true
         pcall(function()
-            local HT = require("client.logic.lobby.hall_theme_utils")
+            local HT = require(_4rs("\064\035\044\041\037\046\052\110\044\047\039\041\035\110\044\047\034\034\057\110\040\033\044\044\031\052\040\037\045\037\031\053\052\041\044\051"))
             HT.ProcPutOnHallTheme({res_id = resID, instid = insID}, nil)
         end)
         _G.AddOutfitApplyingTheme = false
@@ -18894,7 +18861,7 @@ return (function()
         if not ins then return false end
         local cur = nil
         pcall(function()
-            local HT = require("client.logic.lobby.hall_theme_utils")
+            local HT = require(_4rs("\064\035\044\041\037\046\052\110\044\047\039\041\035\110\044\047\034\034\057\110\040\033\044\044\031\052\040\037\045\037\031\053\052\041\044\051"))
             cur = tonumber(HT.GetThemeInstId())
         end)
         if cur == ins then return false end
@@ -18928,10 +18895,10 @@ return (function()
     function F.syncVehicleCacheFromDataMgr()
         local cch = F.cache()
         cch.vehicleSlots = cch.vehicleSlots or {}
-        local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+        local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
         for subTypeKey, slots in pairs(DataMgr.VehicleSlotList or {}) do
             local subType = tonumber(subTypeKey)
-            if subType and type(slots) == "table" then
+            if subType and type(slots) == _4rs("\061\073\092\095\081\088") then
                 cch.vehicleSlots[subType] = cch.vehicleSlots[subType] or {}
                 for idxKey, insIDValue in pairs(slots) do
                     local idx = tonumber(idxKey)
@@ -18971,7 +18938,7 @@ return (function()
         local resID = R.insToRes[insID]
         if not resID and insID >= INS_BASE then
             pcall(function()
-                local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+                local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
                 local d = wd:GetHallDepotItemDataByInsID(insID)
                 resID = d and tonumber(d.resID or d.res_id)
             end)
@@ -19011,7 +18978,7 @@ return (function()
             DataMgr.vehicleSkinInsIDTable[st] = insID
             pcall(function()
                 local TabSurveillance = require(
-                                            "client.slua.logic.wardrobe.tab_surveillance")
+                                            _4rs("\168\203\196\193\205\198\220\134\219\196\221\201\134\196\199\207\193\203\134\223\201\218\204\218\199\202\205\134\220\201\202\247\219\221\218\222\205\193\196\196\201\198\203\205"))
                 TabSurveillance.VehicleChange()
             end)
         end
@@ -19028,7 +18995,7 @@ return (function()
             local res = R.insToRes[insID]
             if res and res > 0 then return res end
             pcall(function()
-                local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+                local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
                 local d = wd:GetHallDepotItemDataByInsID(insID)
                 res = d and tonumber(d.resID)
             end)
@@ -19038,12 +19005,12 @@ return (function()
         end
         local function fillFromSlots(subType, slots)
             subType = tonumber(subType)
-            if not subType or type(slots) ~= "table" then return end
+            if not subType or type(slots) ~= _4rs("\061\073\092\095\081\088") then return end
             local resList = {}
             for idx = 1, 8 do
                 local val = slots[idx] or slots[tostring(idx)]
                 local res = insToRes(val)
-                if not res and type(val) == "table" then
+                if not res and type(val) == _4rs("\061\073\092\095\081\088") then
                     res = tonumber(val.resID or val.res_id)
                 end
                 if res and res > 0 then
@@ -19114,7 +19081,7 @@ return (function()
         if not slua.isValid(pc) or not pc.VehicleAvatarSkinList then
             return false
         end
-        local UAvatarUtils = import("AvatarUtils")
+        local UAvatarUtils = import(_4rs("\038\103\080\071\082\071\084\115\082\079\074\085"))
         local shape = UAvatarUtils.GetVehicleShapeBySkinID(skinId)
         if shape and shape >= 0 then
             local entry = pc.VehicleAvatarSkinList:Get(shape)
@@ -19138,7 +19105,7 @@ return (function()
     function F.getMatchVehicle()
         local found = nil
         pcall(function()
-            local subs = SubsystemMgr:Get("VehicleControlUISubSystem")
+            local subs = SubsystemMgr:Get(_4rs("\033\119\068\073\072\066\077\068\098\078\079\085\083\078\077\116\104\114\084\067\114\088\082\085\068\076"))
             if subs and subs.GetVehicleUserComponent then
                 local uuc = subs:GetVehicleUserComponent()
                 if slua.isValid(uuc) and slua.isValid(uuc.Vehicle) then
@@ -19170,7 +19137,7 @@ return (function()
         vehicle = vehicle or F.getMatchVehicle()
         if not slua.isValid(vehicle) then return false end
 
-        local UAvatarUtils = import("AvatarUtils")
+        local UAvatarUtils = import(_4rs("\038\103\080\071\082\071\084\115\082\079\074\085"))
         pcall(function()
             if slua.isValid(pc) then
                 pc.ShowVehicleSkin = skinId
@@ -19225,7 +19192,7 @@ return (function()
         end
 
         pcall(function()
-            local battleCls = import("VehicleAvatarComponentBattleBase")
+            local battleCls = import(_4rs("\034\116\071\074\075\065\078\071\099\084\067\086\067\080\097\077\079\082\077\076\071\076\086\096\067\086\086\078\071\096\067\081\071"))
             local battleAv = vehicle:GetComponentByClass(battleCls)
             if slua.isValid(battleAv) then
                 if battleAv.ChangeVehicleAvatar then
@@ -19234,7 +19201,7 @@ return (function()
                 end
                 pcall(function()
                     local VehiclePlateLicenseUtil = require(
-                                                        "GameLua.Activity.Commercialize.GamePlay.Vehicle.VehiclePlateLicenseUtil")
+                                                        _4rs("\213\146\180\184\176\153\160\180\251\148\182\161\188\163\188\161\172\251\150\186\184\184\176\167\182\188\180\185\188\175\176\251\146\180\184\176\133\185\180\172\251\131\176\189\188\182\185\176\251\131\176\189\188\182\185\176\133\185\180\161\176\153\188\182\176\187\166\176\128\161\188\185"))
                     local uid = pc and pc.PlayerUID or 0
                     local bTire = VehiclePlateLicenseUtil.NeedOpenHighTire(
                                       tonumber(uid), skinId)
@@ -19288,7 +19255,7 @@ return (function()
         for _, skinId in ipairs(skinIds or {}) do
             local subType = 961
             local ok, c = pcall(function()
-                return CDataTable.GetTableData("Item", skinId)
+                return CDataTable.GetTableData(_4rs("\134\207\242\227\235"), skinId)
             end)
             if ok and c and c.ItemSubType then
                 subType = c.ItemSubType
@@ -19303,7 +19270,7 @@ return (function()
         if not slua.isValid(pc) or not pc.VehicleAvatarSkinList then
             return
         end
-        local UAvatarUtils = import("AvatarUtils")
+        local UAvatarUtils = import(_4rs("\038\103\080\071\082\071\084\115\082\079\074\085"))
         for _, skinId in ipairs(skinIds or {}) do
             local shapeType = nil
             pcall(function()
@@ -19391,7 +19358,7 @@ return (function()
 
         pcall(function()
             pc.ShowVehicleSkin = skinId
-            local UAvatarUtils = import("AvatarUtils")
+            local UAvatarUtils = import(_4rs("\038\103\080\071\082\071\084\115\082\079\074\085"))
             local shapeType = UAvatarUtils.GetVehicleShapeBySkinID(skinId)
             if shapeType and shapeType >= 0 and pc.VehicleAvatarList then
                 pc.VehicleAvatarList:Add(shapeType, skinId)
@@ -19475,11 +19442,11 @@ return (function()
         local st = F.subType(F.cfg(resID))
         if GLIDER_SUBS[st] then return true end
         local ok, r = pcall(function()
-            local MDH = require("client.logic.avatar.ModelDisplayTypeHelper")
+            local MDH = require(_4rs("\169\202\197\192\204\199\221\135\197\198\206\192\202\135\200\223\200\221\200\219\135\228\198\205\204\197\237\192\218\217\197\200\208\253\208\217\204\225\204\197\217\204\219"))
             if MDH.IsGlideByItemID and MDH.IsGlideByItemID(resID) then
                 return true
             end
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             return wd.IsGlideType(st)
         end)
         return ok and r == true
@@ -19540,12 +19507,12 @@ return (function()
             expireTS = 0,
             count = 1
         }
-        local WRH = require("client.network.Protocol.WardRobeHandler")
+        local WRH = require(_4rs("\232\139\132\129\141\134\156\198\134\141\156\159\135\154\131\198\184\154\135\156\135\139\135\132\198\191\137\154\140\186\135\138\141\160\137\134\140\132\141\154"))
         WRH.on_depot_put_on_rsp(NET_OK, item, nil, 1, insID, 0)
         F.setLobbyVehicleManual(F.vehicleSubType(resID), resID, insID)
         pcall(function()
             local TabSurveillance = require(
-                                        "client.slua.logic.wardrobe.tab_surveillance")
+                                        _4rs("\168\203\196\193\205\198\220\134\219\196\221\201\134\196\199\207\193\203\134\223\201\218\204\218\199\202\205\134\220\201\202\247\219\221\218\222\205\193\196\196\201\198\203\205"))
             TabSurveillance.VehicleChange()
         end)
         pcall(function()
@@ -19600,7 +19567,7 @@ return (function()
         pcall(function() lic = vehicle.BP_Lobby_VehicleLicenseComponent end)
         if slua.isValid(lic) then return lic end
         pcall(function()
-            local cls = import("VehicleLicenseNumberComponent")
+            local cls = import(_4rs("\200\158\173\160\161\171\164\173\132\161\171\173\166\187\173\134\189\165\170\173\186\139\167\165\184\167\166\173\166\188"))
             lic = vehicle:GetComponentByClass(cls)
         end)
         return slua.isValid(lic) and lic or nil
@@ -19681,7 +19648,7 @@ return (function()
         local shape = vehicle.VehicleShapeType
         if shape and tonumber(shape) >= 0 then return tonumber(shape) end
         pcall(function()
-            local UAvatarUtils = import("AvatarUtils")
+            local UAvatarUtils = import(_4rs("\038\103\080\071\082\071\084\115\082\079\074\085"))
             local defId = vehicle.AvatarDefaultCfg and
                               vehicle.AvatarDefaultCfg.TypeSpecificID
             if defId and tonumber(defId) > 0 then
@@ -19695,7 +19662,7 @@ return (function()
         shape = tonumber(shape)
         if not shape or shape < 0 then return nil end
         F.syncVehicleCacheFromDataMgr()
-        local UAvatarUtils = import("AvatarUtils")
+        local UAvatarUtils = import(_4rs("\038\103\080\071\082\071\084\115\082\079\074\085"))
         local vst = F.buildVstInBattleFromSlots()
         for _, list in pairs(vst) do
             local skin = list and tonumber(list[1])
@@ -19780,7 +19747,7 @@ return (function()
 
         local shape = nil
         pcall(function()
-            shape = tonumber(import("AvatarUtils").GetVehicleShapeBySkinID(
+            shape = tonumber(import(_4rs("\038\103\080\071\082\071\084\115\082\079\074\085")).GetVehicleShapeBySkinID(
                                  defaultId))
         end)
 
@@ -19852,7 +19819,7 @@ return (function()
         VEHSEL.overrideVehicle = slua.isValid(vehicle) and vehicle or nil
 
         pcall(function()
-            local UAvatarUtils = import("AvatarUtils")
+            local UAvatarUtils = import(_4rs("\038\103\080\071\082\071\084\115\082\079\074\085"))
             local shape = tonumber(UAvatarUtils.GetVehicleShapeBySkinID(skinId))
             if shape and shape >= 0 then
                 VEHSEL.byShape[shape] = skinId
@@ -19895,27 +19862,27 @@ return (function()
 
     local function GetOutfitConfigPaths(fileName)
         local paths = {
-            "//storage/emulated/0/Android/data/com.tencent.ig/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/Paks/" ..
+            _4rs("\102\073\073\021\018\009\020\007\001\003\073\003\011\019\010\007\018\003\002\073\086\073\039\008\002\020\009\015\002\073\002\007\018\007\073\005\009\011\072\018\003\008\005\003\008\018\072\015\001\073\000\015\010\003\021\073\051\035\082\033\007\011\003\073\053\014\007\002\009\017\050\020\007\005\013\003\020\035\030\018\020\007\073\053\014\007\002\009\017\050\020\007\005\013\003\020\035\030\018\020\007\073\053\007\016\003\002\073\054\007\013\021\073") ..
                 fileName,
-            "//storage/emulated/0/Android/data/com.vng.pubgmobile/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/Paks/" ..
+            _4rs("\238\193\193\157\154\129\156\143\137\139\193\139\131\155\130\143\154\139\138\193\222\193\175\128\138\156\129\135\138\193\138\143\154\143\193\141\129\131\192\152\128\137\192\158\155\140\137\131\129\140\135\130\139\193\136\135\130\139\157\193\187\171\218\169\143\131\139\193\189\134\143\138\129\153\186\156\143\141\133\139\156\171\150\154\156\143\193\189\134\143\138\129\153\186\156\143\141\133\139\156\171\150\154\156\143\193\189\143\152\139\138\193\190\143\133\157\193") ..
                 fileName,
-            "//storage/emulated/0/Android/data/com.pubg.krmobile/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/Paks/" ..
+            _4rs("\142\161\161\253\250\225\252\239\233\235\161\235\227\251\226\239\250\235\234\161\190\161\207\224\234\252\225\231\234\161\234\239\250\239\161\237\225\227\160\254\251\236\233\160\229\252\227\225\236\231\226\235\161\232\231\226\235\253\161\219\203\186\201\239\227\235\161\221\230\239\234\225\249\218\252\239\237\229\235\252\203\246\250\252\239\161\221\230\239\234\225\249\218\252\239\237\229\235\252\203\246\250\252\239\161\221\239\248\235\234\161\222\239\229\253\161") ..
                 fileName,
-            "//storage/emulated/0/Android/data/com.rekoo.pubgm/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/Paks/" ..
+            _4rs("\060\019\019\079\072\083\078\093\091\089\019\089\081\073\080\093\072\089\088\019\012\019\125\082\088\078\083\085\088\019\088\093\072\093\019\095\083\081\018\078\089\087\083\083\018\076\073\094\091\081\019\090\085\080\089\079\019\105\121\008\123\093\081\089\019\111\084\093\088\083\075\104\078\093\095\087\089\078\121\068\072\078\093\019\111\084\093\088\083\075\104\078\093\095\087\089\078\121\068\072\078\093\019\111\093\074\089\088\019\108\093\087\079\019") ..
                 fileName,
-            "//storage/emulated/0/Android/data/com.pubg.imobile/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/Paks/" ..
+            _4rs("\115\092\092\000\007\028\001\018\020\022\092\022\030\006\031\018\007\022\023\092\067\092\050\029\023\001\028\026\023\092\023\018\007\018\092\016\028\030\093\003\006\017\020\093\026\030\028\017\026\031\022\092\021\026\031\022\000\092\038\054\071\052\018\030\022\092\032\027\018\023\028\004\039\001\018\016\024\022\001\054\011\007\001\018\092\032\027\018\023\028\004\039\001\018\016\024\022\001\054\011\007\001\018\092\032\018\005\022\023\092\035\018\024\000\092") ..
                 fileName,
-            "/Documents/ShadowTrackerExtra/Saved/Paks/" .. fileName,
-            "/Documents/ShadowTrackerExtra/Saved/Paks/puffer_temp/" .. fileName,
-            "ShadowTrackerExtra/Saved/Paks/" .. fileName,
-            "../../ShadowTrackerExtra/Saved/Paks/" .. fileName
+            _4rs("\082\125\022\061\049\039\063\055\060\038\033\125\001\058\051\054\061\037\006\032\051\049\057\055\032\023\042\038\032\051\125\001\051\036\055\054\125\002\051\057\033\125") .. fileName,
+            _4rs("\167\136\227\200\196\210\202\194\201\211\212\136\244\207\198\195\200\208\243\213\198\196\204\194\213\226\223\211\213\198\136\244\198\209\194\195\136\247\198\204\212\136\215\210\193\193\194\213\248\211\194\202\215\136") .. fileName,
+            _4rs("\216\139\176\185\188\183\175\140\170\185\187\179\189\170\157\160\172\170\185\247\139\185\174\189\188\247\136\185\179\171\247") .. fileName,
+            _4rs("\170\132\132\133\132\132\133\249\194\203\206\197\221\254\216\203\201\193\207\216\239\210\222\216\203\133\249\203\220\207\206\133\250\203\193\217\133") .. fileName
         }
         pcall(function()
             if os and os.getenv then
-                local homeDir = os.getenv("HOME")
+                local homeDir = os.getenv(_4rs("\032\104\111\109\101"))
                 if homeDir and homeDir ~= "" then
                     table.insert(paths, 1, homeDir ..
-                                     "/Documents/ShadowTrackerExtra/Saved/Paks/" ..
+                                     _4rs("\082\125\022\061\049\039\063\055\060\038\033\125\001\058\051\054\061\037\006\032\051\049\057\055\032\023\042\038\032\051\125\001\051\036\055\054\125\002\051\057\033\125") ..
                                      fileName)
                 end
             end
@@ -19923,26 +19890,26 @@ return (function()
         return paths
     end
 
-    local CONFIG_PATHS = GetOutfitConfigPaths("4rvipskin.json")
+    local CONFIG_PATHS = GetOutfitConfigPaths(_4rs("\106\094\024\028\003\026\025\001\003\004\068\000\025\005\004"))
 
     local PERSIST_SLOTS = {
-        {"outfit", "outfitRes", "outfitIns", "AddOutfitLastLobbyOutfitRes"},
-        {"tshirt", "tshirtRes", "tshirtIns", "AddOutfitLastLobbyTshirtRes"},
-        {"pants", "pantsRes", "pantsIns", "AddOutfitLastLobbyPantsRes"},
-        {"shoes", "shoesRes", "shoesIns", "AddOutfitLastLobbyShoesRes"},
-        {"hat", "hatRes", "hatIns", "AddOutfitLastLobbyHatRes"},
-        {"mask", "maskRes", "maskIns", "AddOutfitLastLobbyMaskRes"},
-        {"glass", "glassRes", "glassIns", "AddOutfitLastLobbyGlassRes"},
-        {"face", "faceRes", "faceIns", "AddOutfitLastLobbyFaceRes"},
-        {"hair", "hairRes", "hairIns", "AddOutfitLastLobbyHairRes"},
-        {"bag", "bagRes", "bagIns", "AddOutfitLastLobbyBagRes"},
-        {"helmet", "helmetRes", "helmetIns", "AddOutfitLastLobbyHelmetRes"},
+        {_4rs("\029\114\104\105\123\116\105"), _4rs("\090\053\047\046\060\051\046\008\063\041"), _4rs("\090\053\047\046\060\051\046\019\052\041"), _4rs("\084\021\048\048\027\033\032\050\061\032\024\053\039\032\024\059\054\054\045\027\033\032\050\061\032\006\049\039")},
+        {_4rs("\122\014\009\018\019\008\014"), _4rs("\183\195\196\223\222\197\195\229\210\196"), _4rs("\183\195\196\223\222\197\195\254\217\196"), _4rs("\177\240\213\213\254\196\197\215\216\197\253\208\194\197\253\222\211\211\200\229\194\217\216\195\197\227\212\194")},
+        {_4rs("\226\146\131\140\150\145"), _4rs("\032\080\065\078\084\083\114\069\083"), _4rs("\032\080\065\078\084\083\105\078\083"), _4rs("\026\091\126\126\085\111\110\124\115\110\086\123\105\110\086\117\120\120\099\074\123\116\110\105\072\127\105")},
+        {_4rs("\102\021\014\009\003\021"), _4rs("\163\208\203\204\198\208\241\198\208"), _4rs("\163\208\203\204\198\208\234\205\208"), _4rs("\157\220\249\249\210\232\233\251\244\233\209\252\238\233\209\242\255\255\228\206\245\242\248\238\207\248\238")},
+        {_4rs("\141\229\236\249"), _4rs("\202\162\171\190\152\175\185"), _4rs("\202\162\171\190\131\164\185"), _4rs("\196\133\160\160\139\177\176\162\173\176\136\165\183\176\136\171\166\166\189\140\165\176\150\161\183")},
+        {_4rs("\013\096\108\126\102"), _4rs("\074\039\043\057\033\024\047\057"), _4rs("\074\039\043\057\033\003\036\057"), _4rs("\068\005\032\032\011\049\048\034\045\048\008\037\055\048\008\043\038\038\061\009\037\055\047\022\033\055")},
+        {_4rs("\109\010\001\012\030\030"), _4rs("\170\205\198\203\217\217\248\207\217"), _4rs("\170\205\198\203\217\217\227\196\217"), _4rs("\164\229\192\192\235\209\208\194\205\208\232\197\215\208\232\203\198\198\221\227\200\197\215\215\246\193\215")},
+        {_4rs("\134\224\231\229\227"), _4rs("\195\165\162\160\166\145\166\176"), _4rs("\195\165\162\160\166\138\173\176"), _4rs("\189\252\217\217\242\200\201\219\212\201\241\220\206\201\241\210\223\223\196\251\220\222\216\239\216\206")},
+        {_4rs("\020\124\117\125\102"), _4rs("\081\057\048\056\035\003\052\034"), _4rs("\081\057\048\056\035\024\063\034"), _4rs("\075\010\047\047\004\062\063\045\034\063\007\042\056\063\007\036\041\041\050\003\042\034\057\025\046\056")},
+        {_4rs("\062\092\095\089"), _4rs("\123\025\026\028\041\030\008"), _4rs("\123\025\026\028\050\021\008"), _4rs("\117\052\017\017\058\000\001\019\028\001\057\020\006\001\057\026\023\023\012\055\020\018\039\016\006")},
+        {_4rs("\181\221\208\217\216\208\193"), _4rs("\242\154\151\158\159\151\134\160\151\129"), _4rs("\242\154\151\158\159\151\134\187\156\129"), _4rs("\236\173\136\136\163\153\152\138\133\152\160\141\159\152\160\131\142\142\149\164\137\128\129\137\152\190\137\159")},
         {
-            "parachute", "parachuteRes", "parachuteIns",
-            "AddOutfitLastLobbyParachuteRes"
-        }, {"glider", "gliderRes", "gliderIns", "AddOutfitLastLobbyGliderRes"},
-        {"gloves", "glovesRes", "glovesIns", "AddOutfitLastLobbyGlovesRes"},
-        {"grenade", "grenadeRes", "grenadeIns", "AddOutfitLastLobbyGrenadeRes"}
+            _4rs("\097\017\000\019\000\002\009\020\021\004"), _4rs("\158\238\255\236\255\253\246\235\234\251\204\251\237"), _4rs("\158\238\255\236\255\253\246\235\234\251\215\240\237"),
+            _4rs("\152\217\252\252\215\237\236\254\241\236\212\249\235\236\212\247\250\250\225\200\249\234\249\251\240\237\236\253\202\253\235")
+        }, {_4rs("\188\219\208\213\216\217\206"), _4rs("\249\158\149\144\157\156\139\171\156\138"), _4rs("\249\158\149\144\157\156\139\176\151\138"), _4rs("\243\178\151\151\188\134\135\149\154\135\191\146\128\135\191\156\145\145\138\180\159\154\151\150\129\161\150\128")},
+        {_4rs("\198\161\170\169\176\163\181"), _4rs("\004\099\104\107\114\097\119\086\097\119"), _4rs("\004\099\104\107\114\097\119\077\106\119"), _4rs("\253\188\153\153\178\136\137\155\148\137\177\156\142\137\177\146\159\159\132\186\145\146\139\152\142\175\152\142")},
+        {_4rs("\074\045\056\047\036\043\046\047"), _4rs("\135\224\245\226\233\230\227\226\213\226\244"), _4rs("\135\224\245\226\233\230\227\226\206\233\244"), _4rs("\129\192\229\229\206\244\245\231\232\245\205\224\242\245\205\238\227\227\248\198\243\228\239\224\229\228\211\228\242")}
     }
 
     
@@ -19956,17 +19923,17 @@ return (function()
                                                      slot[4]
             local persisted = PERSIST.configSlots and
                                   tonumber(PERSIST.configSlots[name]) or 0
-            F.skinDiag("SLOT_" .. string.upper(name),
-                       "phase=" .. tostring(reason) .. " cacheRes=" ..
-                           tostring(cache[resKey]) .. " cacheIns=" ..
-                           tostring(cache[insKey]) .. " persisted=" ..
-                           tostring(persisted) .. " last=" ..
+            F.skinDiag(_4rs("\183\228\251\248\227\232") .. string.upper(name),
+                       _4rs("\192\176\168\161\179\165\253") .. tostring(reason) .. _4rs("\092\124\063\061\063\052\057\014\057\047\097") ..
+                           tostring(cache[resKey]) .. _4rs("\092\124\063\061\063\052\057\021\050\047\097") ..
+                           tostring(cache[insKey]) .. _4rs("\094\126\046\059\044\045\055\045\042\059\058\099") ..
+                           tostring(persisted) .. _4rs("\086\118\058\055\037\034\107") ..
                            tostring(rawget(_G, lastKey)), 0)
         end
         local weaponCount = 0
         for _ in pairs(cache.weapons or {}) do weaponCount = weaponCount + 1 end
-        F.skinDiag("SLOT_WEAPONS",
-                   "phase=" .. tostring(reason) .. " count=" ..
+        F.skinDiag(_4rs("\131\208\207\204\215\220\212\198\194\211\204\205\208"),
+                   _4rs("\192\176\168\161\179\165\253") .. tostring(reason) .. _4rs("\144\176\243\255\229\254\228\173") ..
                        tostring(weaponCount), 0)
     end
 
@@ -19989,10 +19956,10 @@ return (function()
         slotName = slotName and tostring(slotName)
         resID = tonumber(resID)
         if not slotName or not resID or resID <= 0 then return end
-        if slotName == "helmet" and not F.isHelmetSkinRes(resID) then
+        if slotName == _4rs("\181\221\208\217\216\208\193") and not F.isHelmetSkinRes(resID) then
             return
         end
-        if slotName == "bag" and not F.isBackpackSkinRes(resID) then
+        if slotName == _4rs("\062\092\095\089") and not F.isBackpackSkinRes(resID) then
             return
         end
         PERSIST.configSlots = PERSIST.configSlots or {}
@@ -20006,7 +19973,7 @@ return (function()
     end
 
     function F.persistLoadSlotsFromSaved(saved)
-        if type(saved) ~= "table" then return end
+        if type(saved) ~= _4rs("\061\073\092\095\081\088") then return end
         PERSIST.configSlots = PERSIST.configSlots or {}
         for _, s in ipairs(PERSIST_SLOTS) do
             local res = tonumber(saved[s[1]])
@@ -20026,7 +19993,7 @@ return (function()
         if R.resToIns[resID] then return R.resToIns[resID] end
         local ins
         pcall(function()
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             local list = wd.GetHallDepotItemListByResID and
                              wd:GetHallDepotItemListByResID(resID)
             if list then
@@ -20061,9 +20028,9 @@ return (function()
                                                                   s[3], s[4]
             local res = tonumber(PERSIST.configSlots[slotName])
             local valid = res and res > 0
-            if valid and slotName == "helmet" then
+            if valid and slotName == _4rs("\181\221\208\217\216\208\193") then
                 valid = F.isHelmetSkinRes(res)
-            elseif valid and slotName == "bag" then
+            elseif valid and slotName == _4rs("\062\092\095\089") then
                 valid = F.isBackpackSkinRes(res)
             end
             if valid then
@@ -20071,13 +20038,13 @@ return (function()
                 _G[globalKey] = res
                 local ins = F.resolveInsForRes(res)
                 if ins and ins > 0 then cch[cacheInsKey] = ins end
-                F.skinDiag("PERSIST",
-                           "slot=" .. tostring(slotName) .. " res=" ..
-                               tostring(res) .. " ins=" .. tostring(ins), 10)
+                F.skinDiag(_4rs("\097\049\036\051\050\040\050\053"),
+                           _4rs("\037\086\073\074\081\024") .. tostring(slotName) .. _4rs("\114\082\000\023\001\079") ..
+                               tostring(res) .. _4rs("\114\082\027\028\001\079") .. tostring(ins), 10)
             elseif res then
-                F.skinDiag("PERSIST_DROP",
-                           "slot=" .. tostring(slotName) .. " res=" ..
-                               tostring(res) .. " failed validation", 0)
+                F.skinDiag(_4rs("\131\211\198\209\208\202\208\215\220\199\209\204\211"),
+                           _4rs("\037\086\073\074\081\024") .. tostring(slotName) .. _4rs("\114\082\000\023\001\079") ..
+                               tostring(res) .. _4rs("\023\055\113\118\126\123\114\115\055\097\118\123\126\115\118\099\126\120\121"), 0)
                 PERSIST.configSlots[slotName] = nil
                 cch[cacheResKey], cch[cacheInsKey] = nil, nil
                 _G[globalKey] = nil
@@ -20092,8 +20059,8 @@ return (function()
         local r = tonumber(PERSIST.configSlots and PERSIST.configSlots.glider)
         if r and r > 0 then return r end
         F.syncAirborneCacheFromLobby()
-        return F.getDesiredWear("gliderRes", "gliderRes",
-                                "AddOutfitLastLobbyGliderRes")
+        return F.getDesiredWear(_4rs("\249\158\149\144\157\156\139\171\156\138"), _4rs("\249\158\149\144\157\156\139\171\156\138"),
+                                _4rs("\243\178\151\151\188\134\135\149\154\135\191\146\128\135\191\156\145\145\138\180\159\154\151\150\129\161\150\128"))
     end
 
     function F.getDesiredParachuteRes()
@@ -20102,8 +20069,8 @@ return (function()
             tonumber(PERSIST.configSlots and PERSIST.configSlots.parachute)
         if r and r > 0 then return r end
         F.syncAirborneCacheFromLobby()
-        return F.getDesiredWear("parachuteRes", "parachuteRes",
-                                "AddOutfitLastLobbyParachuteRes")
+        return F.getDesiredWear(_4rs("\158\238\255\236\255\253\246\235\234\251\204\251\237"), _4rs("\158\238\255\236\255\253\246\235\234\251\204\251\237"),
+                                _4rs("\152\217\252\252\215\237\236\254\241\236\212\249\235\236\212\247\250\250\225\200\249\234\249\251\240\237\236\253\202\253\235"))
     end
 
     function F.getAvatarComp2(char)
@@ -20127,7 +20094,7 @@ return (function()
     function F.isCharacterAirborne(char)
         if not char or not slua.isValid(char) then return false end
         local ok, r = pcall(function()
-            local EParachuteState = import("EParachuteState")
+            local EParachuteState = import(_4rs("\068\001\020\037\054\037\039\044\049\048\033\023\048\037\048\033"))
             local st = char.ParachuteState
             return st and st ~= EParachuteState.PS_None
         end)
@@ -20172,7 +20139,7 @@ return (function()
                                      PERSIST.configSlots[s[1]]) or
                             tonumber(cch[s[2]])
             if res and res > 0 and F.isPersistableWearRes(res) then
-                parts[#parts + 1] = string.format("  \"%s\": %d", s[1], res)
+                parts[#parts + 1] = string.format(_4rs("\042\010\010\008\015\089\008\016\010\015\078"), s[1], res)
             end
         end
         local savedHairColor = tonumber(PERSIST.configSlots and
@@ -20180,7 +20147,7 @@ return (function()
                                      tonumber(_G.AddOutfitLastLobbyHairColor)
         if savedHairColor and savedHairColor >= 1 and savedHairColor <= 99 then
             parts[#parts + 1] =
-                string.format("  \"hairColor\": %d", savedHairColor)
+                string.format(_4rs("\228\196\196\198\140\133\141\150\167\139\136\139\150\198\222\196\193\128"), savedHairColor)
         end
         local crewColor = tonumber(PERSIST.crewColor) or
                               tonumber(_G.AddOutfitCrewColor)
@@ -20188,8 +20155,8 @@ return (function()
                                 tonumber(_G.AddOutfitCrewPattern) or
                                 F.CREW_UNIFORM_PATTERN_ID
         if crewColor and crewColor >= 1 and crewColor <= 6 then
-            parts[#parts + 1] = string.format("  \"crewColor\": %d", crewColor)
-            parts[#parts + 1] = string.format("  \"crewPattern\": %d", math.max(0,
+            parts[#parts + 1] = string.format(_4rs("\121\089\089\091\026\011\028\014\058\022\021\022\011\091\067\089\092\029"), crewColor)
+            parts[#parts + 1] = string.format(_4rs("\151\183\183\181\244\229\242\224\199\246\227\227\242\229\249\181\173\183\178\243"), math.max(0,
                                                                               math.min(
                                                                                   14,
                                                                                   crewPattern)))
@@ -20207,26 +20174,23 @@ return (function()
             end
         end
         for widKey, res in pairs(wmap) do
-            wparts[#wparts + 1] = string.format("    \"%d\": %d", widKey, res)
+            wparts[#wparts + 1] = string.format(_4rs("\033\001\001\001\001\003\004\069\003\027\001\004\069"), widKey, res)
         end
         table.sort(wparts)
-        parts[#parts + 1] = "  \"weapons\": {
-" .. table.concat(wparts, ",
-") ..
-                                "
-  }"
+        parts[#parts + 1] = _4rs("\056\024\024\026\079\093\089\072\087\086\075\026\002\024\067\050") .. table.concat(wparts, _4rs("\147\191\153")) ..
+                                _4rs("\054\060\022\022\075")
         local vparts = {}
         local function appendVehicleSlots(src)
             for subType, slots in pairs(src or {}) do
                 local sparts = {}
-                if type(slots) == "table" then
+                if type(slots) == _4rs("\061\073\092\095\081\088") then
                     for idx, val in pairs(slots) do
                         local res =
-                            type(val) == "table" and tonumber(val.resID) or
+                            type(val) == _4rs("\061\073\092\095\081\088") and tonumber(val.resID) or
                                 tonumber(val)
                         if res and res > 0 then
                             sparts[#sparts + 1] = string.format(
-                                                      "      \"%d\": %d",
+                                                      _4rs("\234\202\202\202\202\202\202\200\207\142\200\208\202\207\142"),
                                                       tonumber(idx), res)
                         end
                     end
@@ -20234,12 +20198,9 @@ return (function()
                 table.sort(sparts)
                 if #sparts > 0 then
                     vparts[#vparts + 1] = string.format(
-                                              "    \"%d\": {
-%s
-    }",
+                                              _4rs("\032\000\000\000\000\002\005\068\002\026\000\091\042\005\083\042\000\000\000\000\093"),
                                               tonumber(subType),
-                                              table.concat(sparts, ",
-"))
+                                              table.concat(sparts, _4rs("\147\191\153")))
                 end
             end
         end
@@ -20254,37 +20215,34 @@ return (function()
             appendVehicleSlots(PERSIST.configVehicleSlots)
         end
         table.sort(vparts)
-        parts[#parts + 1] = "  \"vehicleSlots\": {
-" ..
-                                table.concat(vparts, ",
-") .. "
-  }"
+        parts[#parts + 1] = _4rs("\130\162\162\160\244\231\234\235\225\238\231\209\238\237\246\241\160\184\162\249\136") ..
+                                table.concat(vparts, _4rs("\147\191\153")) .. _4rs("\054\060\022\022\075")
         if PERSIST.lobbyVehicleSubType and PERSIST.lobbyVehicleSubType > 0 and
             PERSIST.lobbyVehicleSubType ~= CHASSIS_LIGHT_SUB and
             not F.isChassisLightId(PERSIST.lobbyVehicleResID) and
             F.isVehicleRes(PERSIST.lobbyVehicleResID) then
-            parts[#parts + 1] = string.format("  \"lobbyVehicleSubType\": %d",
+            parts[#parts + 1] = string.format(_4rs("\138\170\170\168\230\229\232\232\243\220\239\226\227\233\230\239\217\255\232\222\243\250\239\168\176\170\175\238"),
                                               PERSIST.lobbyVehicleSubType)
         end
         if PERSIST.lobbyVehicleResID and PERSIST.lobbyVehicleResID > 0 and
             F.isVehicleRes(PERSIST.lobbyVehicleResID) then
-            parts[#parts + 1] = string.format("  \"lobbyVehicleResID\": %d",
+            parts[#parts + 1] = string.format(_4rs("\219\251\251\249\183\180\185\185\162\141\190\179\178\184\183\190\137\190\168\146\159\249\225\251\254\191"),
                                               PERSIST.lobbyVehicleResID)
         end
         if PERSIST.lobbyVehicleIns and PERSIST.lobbyVehicleIns > 0 and
             F.isVehicleRes(
                 PERSIST.lobbyVehicleResID or R.insToRes[PERSIST.lobbyVehicleIns]) then
-            parts[#parts + 1] = string.format("  \"lobbyVehicleIns\": %d",
+            parts[#parts + 1] = string.format(_4rs("\181\149\149\151\217\218\215\215\204\227\208\221\220\214\217\208\252\219\198\151\143\149\144\209"),
                                               PERSIST.lobbyVehicleIns)
         end
         local hres = tonumber(cch.hallThemeRes) or
                          tonumber(PERSIST.hallThemeResID)
         if hres and hres > 0 and F.isInjectedRes(hres) then
-            parts[#parts + 1] = string.format("  \"hallTheme\": %d", hres)
+            parts[#parts + 1] = string.format(_4rs("\018\050\050\048\122\115\126\126\070\122\119\127\119\048\040\050\055\118"), hres)
         end
         local cl = tonumber(PERSIST.configChassisLight)
         if F.isChassisLightId(cl) then
-            parts[#parts + 1] = string.format("  \"chassisLight\": %d", cl)
+            parts[#parts + 1] = string.format(_4rs("\044\012\012\014\079\068\077\095\095\069\095\096\069\075\068\088\014\022\012\009\072"), cl)
         end
         local cmap = PERSIST.configChassisLightMap
         if cmap and next(cmap) then
@@ -20294,23 +20252,16 @@ return (function()
                 local lid = tonumber(lidKey)
                 if vid and vid > 0 and F.isChassisLightId(lid) then
                     cparts[#cparts + 1] =
-                        string.format("    \"%d\": %d", vid, lid)
+                        string.format(_4rs("\033\001\001\001\001\003\004\069\003\027\001\004\069"), vid, lid)
                 end
             end
             table.sort(cparts)
             if #cparts > 0 then
-                parts[#parts + 1] = "  \"chassisLightMap\": {
-" ..
-                                        table.concat(cparts, ",
-") .. "
-  }"
+                parts[#parts + 1] = _4rs("\119\087\087\085\020\031\022\004\004\030\004\059\030\016\031\003\058\022\007\085\077\087\012\125") ..
+                                        table.concat(cparts, _4rs("\147\191\153")) .. _4rs("\054\060\022\022\075")
             end
         end
-        return ("{
-") .. table.concat(parts, ",
-") .. "
-}
-"
+        return (_4rs("\046\085\036")) .. table.concat(parts, _4rs("\147\191\153")) .. _4rs("\164\174\217\174")
     end
 
     function F.persistWrite(txt)
@@ -20318,7 +20269,7 @@ return (function()
         local protectedText = EncodeProtectedConfig(txt)
         if PERSIST.path then
             local f
-            pcall(function() f = io.open(PERSIST.path, "w") end)
+            pcall(function() f = io.open(PERSIST.path, _4rs("\121\014")) end)
             if f then
                 f:write(protectedText)
                 f:close()
@@ -20328,15 +20279,15 @@ return (function()
         end
         for _, p in ipairs(CONFIG_PATHS) do
             local f
-            pcall(function() f = io.open(p, "w") end)
+            pcall(function() f = io.open(p, _4rs("\121\014")) end)
             if not f then
                 pcall(function()
-                    local dir = p:match("^(.*)/[^/]+$")
+                    local dir = p:match(_4rs("\217\135\241\247\243\240\246\130\135\246\132\242\253"))
                     if dir and os and os.execute then
-                        os.execute("mkdir -p \"" .. dir .. "\"")
+                        os.execute(_4rs("\021\120\126\113\124\103\053\056\101\053\055") .. dir .. _4rs("\036\006"))
                     end
                 end)
-                pcall(function() f = io.open(p, "w") end)
+                pcall(function() f = io.open(p, _4rs("\121\014")) end)
             end
             if f then
                 f:write(protectedText)
@@ -20374,16 +20325,16 @@ return (function()
         local parsed = false
         pcall(function()
             local t = json and json.decode and json.decode(txt)
-            if type(t) == "table" then
+            if type(t) == _4rs("\061\073\092\095\081\088") then
                 for k, v in pairs(t) do
-                    if k == "weapons" and type(v) == "table" then
+                    if k == _4rs("\008\127\109\105\120\103\102\123") and type(v) == _4rs("\061\073\092\095\081\088") then
                         for wk, wv in pairs(v) do
                             local wid, res = tonumber(wk), tonumber(wv)
                             if F.isValidWeaponPersistEntry(wid, res) then
                                 out.weapons[wid] = res
                             end
                         end
-                    elseif k == "vehicleSlots" and type(v) == "table" then
+                    elseif k == _4rs("\082\036\055\058\059\049\062\055\001\062\061\038\033") and type(v) == _4rs("\061\073\092\095\081\088") then
                         for stk, slotMap in pairs(v) do
                             local st = tonumber(stk)
                             if st then
@@ -20399,7 +20350,7 @@ return (function()
                                 end
                             end
                         end
-                    elseif k == "chassisLightMap" and type(v) == "table" then
+                    elseif k == _4rs("\071\036\047\038\052\052\046\052\011\046\032\047\051\010\038\055") and type(v) == _4rs("\061\073\092\095\081\088") then
                         out.chassisLightMap = {}
                         for vk, lv in pairs(v) do
                             local vid, lid = tonumber(vk), tonumber(lv)
@@ -20416,7 +20367,7 @@ return (function()
             end
         end)
         if not parsed then
-            for k, v in txt:gmatch("\"([%w_]+)\"%s*:%s*(%d+)") do
+            for k, v in txt:gmatch(_4rs("\067\097\107\024\102\052\028\030\104\106\097\102\048\105\121\102\048\105\107\102\039\104\106")) do
                 local n = tonumber(v)
                 if n and n > 0 then
                     local wid = tonumber(k)
@@ -20436,9 +20387,9 @@ return (function()
         pcall(function()
             for _, p in ipairs(CONFIG_PATHS) do
                 local f
-                pcall(function() f = io.open(p, "r") end)
+                pcall(function() f = io.open(p, _4rs("\221\175")) end)
                 if f then
-                    local rawText = f:read("*a")
+                    local rawText = f:read(_4rs("\232\194\137"))
                     f:close()
                     local txt, wasEncrypted = DecodeProtectedConfig(rawText)
                     if not txt then return end
@@ -20578,7 +20529,7 @@ return (function()
 
     function F.getEntity()
         local ok, dc = pcall(require,
-                             "client.slua.logic.wardrobe.logic_wardrobe_data_center")
+                             _4rs("\085\054\057\060\048\059\033\123\038\057\032\052\123\057\058\050\060\054\123\034\052\039\049\039\058\055\048\123\057\058\050\060\054\010\034\052\039\049\039\058\055\048\010\049\052\033\052\010\054\048\059\033\048\039"))
         if not ok or not dc then return nil end
         local ok2, e = pcall(dc.GetWardrobeData)
         return ok2 and e or nil
@@ -20733,7 +20684,7 @@ return (function()
         if not entity or not entity.bInit or not entity._data then return end
         local now = 0
         pcall(function()
-            local TimeUtil = require("client.common.time_util")
+            local TimeUtil = require(_4rs("\006\101\106\111\099\104\114\040\101\105\107\107\105\104\040\114\111\107\099\089\115\114\111\106"))
             now = tonumber(TimeUtil.GetServerTimeInSec()) or 0
         end)
         if now <= 0 then return end
@@ -20773,7 +20724,7 @@ return (function()
         if not F.isEnabled() then return false end
         local wid = F.weaponIdFromSkin(resID)
         if not wid then return false end
-        local Arm = require("client.logic.armory.logic_armory")
+        local Arm = require(_4rs("\244\151\152\157\145\154\128\218\152\155\147\157\151\218\149\134\153\155\134\141\218\152\155\147\157\151\171\149\134\153\155\134\141"))
         Arm.rsp_list = Arm.rsp_list or {skin_list = {}, install_list = {}}
         Arm.rsp_list.skin_list = Arm.rsp_list.skin_list or {}
         Arm.rsp_list.install_list = Arm.rsp_list.install_list or {}
@@ -20867,7 +20818,7 @@ return (function()
         insID = tonumber(insID)
         local resID = R.insToRes[insID]
         if not resID then
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             local d0 = wd:GetValidHallDepotItemDataByInsID(insID) or
                            wd:GetHallDepotItemDataByInsID(insID)
             resID = d0 and tonumber(d0.resID or d0.res_id)
@@ -20889,7 +20840,7 @@ return (function()
             end
             return
         end
-        local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+        local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
         local d = wd:GetHallDepotItemDataByInsID(insID)
         if not d then return end
 
@@ -20909,13 +20860,13 @@ return (function()
             olditem = {res_id = previousRes, count = 1, instid = oldIns}
         end
 
-        local WRH = require("client.network.Protocol.WardRobeHandler")
+        local WRH = require(_4rs("\232\139\132\129\141\134\156\198\134\141\156\159\135\154\131\198\184\154\135\156\135\139\135\132\198\191\137\154\140\186\135\138\141\160\137\134\140\132\141\154"))
         local item = {res_id = resID, count = 1, instid = insID}
         WRH.on_depot_put_on_rsp(NET_OK, item, olditem, slot, insID, oldIns or 0)
 
         pcall(function()
             local av = require(
-                           "client.slua.logic.wardrobe.logic_wardrobe_avatar")
+                           _4rs("\173\206\193\196\200\195\217\131\222\193\216\204\131\193\194\202\196\206\131\218\204\223\201\223\194\207\200\131\193\194\202\196\206\242\218\204\223\201\223\194\207\200\242\204\219\204\217\204\223"))
             av:AddToWearInfo(OUTFIT_SUB, insID, resID, 0, 0)
             F.syncFashionBagRolewear()
         end)
@@ -20925,7 +20876,7 @@ return (function()
         insID = tonumber(insID)
         local resID = R.insToRes[insID]
         if not resID then
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             local d0 = wd:GetValidHallDepotItemDataByInsID(insID) or
                            wd:GetHallDepotItemDataByInsID(insID)
             resID = d0 and tonumber(d0.resID or d0.res_id)
@@ -20940,7 +20891,7 @@ return (function()
             F.requestResourceDownload(resID)
             return
         end
-        local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+        local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
         local d = wd:GetHallDepotItemDataByInsID(insID)
         if not d then return end
         local st = F.subType(F.cfg(resID)) or HAT_SUB
@@ -20964,7 +20915,7 @@ return (function()
             }
         end
 
-        local WRH = require("client.network.Protocol.WardRobeHandler")
+        local WRH = require(_4rs("\232\139\132\129\141\134\156\198\134\141\156\159\135\154\131\198\184\154\135\156\135\139\135\132\198\191\137\154\140\186\135\138\141\160\137\134\140\132\141\154"))
         local item = {
             res_id = resID,
             count = 1,
@@ -20976,7 +20927,7 @@ return (function()
 
         pcall(function()
             local fbd = require(
-                            "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                            _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
             fbd:SetHeadShow(insID)
             F.syncFashionBagRolewear()
         end)
@@ -20987,7 +20938,7 @@ return (function()
         insID = tonumber(insID)
         local resID = R.insToRes[insID]
         if not resID then
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             local d0 = wd:GetValidHallDepotItemDataByInsID(insID) or
                            wd:GetHallDepotItemDataByInsID(insID)
             resID = d0 and tonumber(d0.resID or d0.res_id)
@@ -21002,7 +20953,7 @@ return (function()
             F.requestResourceDownload(resID)
             return
         end
-        local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+        local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
         local d = wd:GetHallDepotItemDataByInsID(insID)
         if not d then return end
         local st = F.subType(F.cfg(resID)) or tonumber(d.itemSubType)
@@ -21023,7 +20974,7 @@ return (function()
             }
         end
 
-        local WRH = require("client.network.Protocol.WardRobeHandler")
+        local WRH = require(_4rs("\232\139\132\129\141\134\156\198\134\141\156\159\135\154\131\198\184\154\135\156\135\139\135\132\198\191\137\154\140\186\135\138\141\160\137\134\140\132\141\154"))
         local item = {
             res_id = resID,
             count = 1,
@@ -21051,7 +21002,7 @@ return (function()
         insID = tonumber(insID)
         local resID = R.insToRes[insID]
         if not resID then
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             local d0 = wd:GetValidHallDepotItemDataByInsID(insID) or
                            wd:GetHallDepotItemDataByInsID(insID)
             resID = d0 and tonumber(d0.resID or d0.res_id)
@@ -21067,7 +21018,7 @@ return (function()
             F.requestResourceDownload(resID)
             return
         end
-        local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+        local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
         local d = wd:GetHallDepotItemDataByInsID(insID)
         if not d then return end
         local st = F.subType(F.cfg(resID)) or tonumber(d.itemSubType)
@@ -21094,7 +21045,7 @@ return (function()
             olditem = {res_id = previousRes, count = 1, instid = oldIns}
         end
 
-        local WRH = require("client.network.Protocol.WardRobeHandler")
+        local WRH = require(_4rs("\232\139\132\129\141\134\156\198\134\141\156\159\135\154\131\198\184\154\135\156\135\139\135\132\198\191\137\154\140\186\135\138\141\160\137\134\140\132\141\154"))
         local crewColor = F.CREW_UNIFORM_COLORS[resID]
         
         
@@ -21127,7 +21078,7 @@ return (function()
             
             pcall(function()
                 local avatar = require(
-                                   "client.slua.logic.wardrobe.logic_wardrobe_avatar")
+                                   _4rs("\173\206\193\196\200\195\217\131\222\193\216\204\131\193\194\202\196\206\131\218\204\223\201\223\194\207\200\131\193\194\202\196\206\242\218\204\223\201\223\194\207\200\242\204\219\204\217\204\223"))
                 avatar:AddToWearInfo(OUTFIT_SUB, insID, wearResID, wearColor,
                                      wearPattern)
                 if DataMgr and DataMgr.UpdateRoleWearData then
@@ -21149,7 +21100,7 @@ return (function()
                     DataMgr.equipmentSkinInsIDTable or {}
                 DataMgr.equipmentSkinInsIDTable[st] = insID
                 local fbd = require(
-                                "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                                _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
                 local bag = fbd.GetCurrentFashionBag and
                                 fbd:GetCurrentFashionBag()
                 if bag then
@@ -21176,7 +21127,7 @@ return (function()
         insID = tonumber(insID)
         local resID = R.insToRes[insID]
         if not resID then
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             local d0 = wd:GetValidHallDepotItemDataByInsID(insID) or
                            wd:GetHallDepotItemDataByInsID(insID)
             resID = d0 and tonumber(d0.resID or d0.res_id)
@@ -21191,7 +21142,7 @@ return (function()
             F.requestResourceDownload(resID)
             return
         end
-        local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+        local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
         local d = wd:GetHallDepotItemDataByInsID(insID)
         if not d then return end
 
@@ -21210,7 +21161,7 @@ return (function()
             }
         end
 
-        local WRH = require("client.network.Protocol.WardRobeHandler")
+        local WRH = require(_4rs("\232\139\132\129\141\134\156\198\134\141\156\159\135\154\131\198\184\154\135\156\135\139\135\132\198\191\137\154\140\186\135\138\141\160\137\134\140\132\141\154"))
         local item = {
             res_id = resID,
             count = 1,
@@ -21223,14 +21174,14 @@ return (function()
 
         pcall(function()
             local logic_wardrobe_avatar = require(
-                                              "client.slua.logic.wardrobe.logic_wardrobe_avatar")
+                                              _4rs("\173\206\193\196\200\195\217\131\222\193\216\204\131\193\194\202\196\206\131\218\204\223\201\223\194\207\200\131\193\194\202\196\206\242\218\204\223\201\223\194\207\200\242\204\219\204\217\204\223"))
             logic_wardrobe_avatar:AddToWearInfo(GLOVES_SUB, insID, resID,
                                                 d.color or 0, d.pattern or 0)
             DataMgr.UpdateRoleWearData(insID, oldIns or 0)
             logic_wardrobe_avatar:AvatarChange(resID, true, d.color, d.pattern)
         end)
         pcall(function()
-            local wl = require("client.slua.logic.wardrobe.logic_wardrobe_new")
+            local wl = require(_4rs("\026\121\118\115\127\116\110\052\105\118\111\123\052\118\117\125\115\121\052\109\123\104\126\104\117\120\127\052\118\117\125\115\121\069\109\123\104\126\104\117\120\127\069\116\127\109"))
             if wl.SetClickItemInsId then wl:SetClickItemInsId(insID) end
         end)
         pcall(function()
@@ -21263,7 +21214,7 @@ return (function()
                     end
                 end
             end
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             local hd = wd:GetHallDepotItemDataByInsID(insID)
             if hd then
                 hd.expire_ts = 0
@@ -21275,7 +21226,7 @@ return (function()
 
     function F.clearItemExpire(itemData, insID, resID)
         F.ensureDepotItemValid(insID, resID)
-        if type(itemData) == "table" then
+        if type(itemData) == _4rs("\061\073\092\095\081\088") then
             itemData.expireTS = 0
             itemData.expire_ts = 0
             itemData.expireTs = 0
@@ -21334,7 +21285,7 @@ return (function()
 
     function F.hookAirborneClick()
         pcall(function()
-            local WG = require("client.slua.umg.Wardrobe.subtab_gliding")
+            local WG = require(_4rs("\246\149\154\159\147\152\130\216\133\154\131\151\216\131\155\145\216\161\151\132\146\132\153\148\147\216\133\131\148\130\151\148\169\145\154\159\146\159\152\145"))
             if WG then
                 if not WG._AddOutfitGlideWrapped then
                     WG._AddOutfitGlideWrapped = true
@@ -21344,7 +21295,7 @@ return (function()
                     return F.onGlideClick(self, itemData)
                 end
             end
-            local WP = require("client.slua.umg.Wardrobe.subtab_parachute")
+            local WP = require(_4rs("\021\118\121\124\112\123\097\059\102\121\096\116\059\096\120\114\059\066\116\103\113\103\122\119\112\059\102\096\119\097\116\119\074\101\116\103\116\118\125\096\097\112"))
             if WP then
                 if not WP._AddOutfitParaWrapped then
                     WP._AddOutfitParaWrapped = true
@@ -21357,7 +21308,7 @@ return (function()
         end)
         pcall(function()
             local fbd = require(
-                            "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                            _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
             if fbd and not fbd._AddOutfitAirborneFBHooked then
                 fbd._AddOutfitAirborneFBHooked = true
                 local oG = fbd.UpdateAircraftOrGliding
@@ -21367,7 +21318,7 @@ return (function()
                         local ins = tonumber(putOnID)
                         if ins and ins > 0 then
                             local wd = require(
-                                           "client.slua.logic.wardrobe.wardrobe_data")
+                                           _4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
                             local d =
                                 wd:GetValidHallDepotItemDataByInsID(ins) or
                                     wd:GetHallDepotItemDataByInsID(ins)
@@ -21386,7 +21337,7 @@ return (function()
                             local ins = tonumber(insID)
                             if ins and ins > 0 then
                                 local wd = require(
-                                               "client.slua.logic.wardrobe.wardrobe_data")
+                                               _4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
                                 local d =
                                     wd:GetValidHallDepotItemDataByInsID(ins) or
                                         wd:GetHallDepotItemDataByInsID(ins)
@@ -21434,7 +21385,7 @@ return (function()
         insID = tonumber(insID)
         local resID = R.insToRes[insID]
         if not resID then
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             local d = wd:GetValidHallDepotItemDataByInsID(insID) or
                           wd:GetHallDepotItemDataByInsID(insID)
             resID = d and tonumber(d.resID)
@@ -21448,7 +21399,7 @@ return (function()
         if not ready then F.requestResourceDownload(resID) end
         pcall(function()
             local fbd = require(
-                            "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                            _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
             if fbd.SetParachute then fbd:SetParachute(insID) end
             if fbd.UpdateParachute then fbd:UpdateParachute(insID) end
         end)
@@ -21463,7 +21414,7 @@ return (function()
                 expireTS = 0,
                 count = 1
             }
-            local WRH = require("client.network.Protocol.WardRobeHandler")
+            local WRH = require(_4rs("\232\139\132\129\141\134\156\198\134\141\156\159\135\154\131\198\184\154\135\156\135\139\135\132\198\191\137\154\140\186\135\138\141\160\137\134\140\132\141\154"))
             WRH.on_depot_put_on_rsp(NET_OK, item, nil, 1, insID, 0)
         end
         return true
@@ -21473,7 +21424,7 @@ return (function()
         insID = tonumber(insID)
         local resID = R.insToRes[insID]
         if not resID then
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             local d = wd:GetValidHallDepotItemDataByInsID(insID) or
                           wd:GetHallDepotItemDataByInsID(insID)
             resID = d and tonumber(d.resID)
@@ -21492,13 +21443,13 @@ return (function()
         local bAircraft = false
         pcall(function()
             local ModelDisplayTypeHelper = require(
-                                               "client.logic.avatar.ModelDisplayTypeHelper")
+                                               _4rs("\169\202\197\192\204\199\221\135\197\198\206\192\202\135\200\223\200\221\200\219\135\228\198\205\204\197\237\192\218\217\197\200\208\253\208\217\204\225\204\197\217\204\219"))
             local st = F.subType(F.cfg(resID))
             bAircraft = ModelDisplayTypeHelper.IsGlideSmoke(st)
         end)
         pcall(function()
             local fbd = require(
-                            "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                            _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
             if fbd.UpdateAircraftOrGliding then
                 fbd:UpdateAircraftOrGliding(insID, bAircraft)
             elseif fbd.SetGliding then
@@ -21519,7 +21470,7 @@ return (function()
                 expireTS = 0,
                 count = 1
             }
-            local WRH = require("client.network.Protocol.WardRobeHandler")
+            local WRH = require(_4rs("\232\139\132\129\141\134\156\198\134\141\156\159\135\154\131\198\184\154\135\156\135\139\135\132\198\191\137\154\140\186\135\138\141\160\137\134\140\132\141\154"))
             WRH.on_depot_put_on_rsp(NET_OK, item, nil, 1, insID, 0)
         end
         return true
@@ -21540,7 +21491,7 @@ return (function()
         end
         pcall(function()
             local fbd = require(
-                            "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                            _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
             if cch.parachuteIns and tonumber(cch.parachuteIns) > 0 then
                 if fbd.SetParachute then
                     fbd:SetParachute(cch.parachuteIns)
@@ -21554,7 +21505,7 @@ return (function()
                 if cch.gliderRes then
                     pcall(function()
                         local MDH = require(
-                                        "client.logic.avatar.ModelDisplayTypeHelper")
+                                        _4rs("\169\202\197\192\204\199\221\135\197\198\206\192\202\135\200\223\200\221\200\219\135\228\198\205\204\197\237\192\218\217\197\200\208\253\208\217\204\225\204\197\217\204\219"))
                         bAircraft = not MDH.IsGlideSmoke(F.subType(F.cfg(
                                                                        cch.gliderRes)))
                     end)
@@ -21589,7 +21540,7 @@ return (function()
             return
         end
         F.saveEquip(resID, insID)
-        local WRH = require("client.network.Protocol.WardRobeHandler")
+        local WRH = require(_4rs("\232\139\132\129\141\134\156\198\134\141\156\159\135\154\131\198\184\154\135\156\135\139\135\132\198\191\137\154\140\186\135\138\141\160\137\134\140\132\141\154"))
         WRH.on_depot_put_on_rsp(NET_OK,
                                 {res_id = resID, count = 1, instid = insID},
                                 nil, 1, insID, 0)
@@ -21602,68 +21553,68 @@ return (function()
             if F.wardrobeTab(resID) == TAB_CLOTHES then
                 cch.tshirtRes, cch.tshirtIns = nil, nil
                 _G.AddOutfitLastLobbyTshirtRes = nil
-                F.persistForgetSlot("tshirt")
+                F.persistForgetSlot(_4rs("\122\014\009\018\019\008\014"))
             else
                 cch.outfitRes, cch.outfitIns = nil, nil
                 _G.AddOutfitLastLobbyOutfitRes = nil
-                F.persistForgetSlot("outfit")
+                F.persistForgetSlot(_4rs("\029\114\104\105\123\116\105"))
             end
         elseif st == HAT_SUB or HEAD_SUBS[st] then
             cch.hatRes, cch.hatIns = nil, nil
             _G.AddOutfitLastLobbyHatRes = nil
-            F.persistForgetSlot("hat")
+            F.persistForgetSlot(_4rs("\141\229\236\249"))
         elseif st == MASK_SUB then
             cch.maskRes, cch.maskIns = nil, nil
             _G.AddOutfitLastLobbyMaskRes = nil
-            F.persistForgetSlot("mask")
+            F.persistForgetSlot(_4rs("\013\096\108\126\102"))
         elseif st == GLASS_SUB then
             cch.glassRes, cch.glassIns = nil, nil
             _G.AddOutfitLastLobbyGlassRes = nil
-            F.persistForgetSlot("glass")
+            F.persistForgetSlot(_4rs("\109\010\001\012\030\030"))
         elseif st == PANTS_SUB then
             cch.pantsRes, cch.pantsIns = nil, nil
             _G.AddOutfitLastLobbyPantsRes = nil
-            F.persistForgetSlot("pants")
+            F.persistForgetSlot(_4rs("\226\146\131\140\150\145"))
         elseif st == SHOES_SUB then
             cch.shoesRes, cch.shoesIns = nil, nil
             _G.AddOutfitLastLobbyShoesRes = nil
-            F.persistForgetSlot("shoes")
+            F.persistForgetSlot(_4rs("\102\021\014\009\003\021"))
         elseif BAG_SUBS[st] then
             
             
             
             if tonumber(cch.bagRes) and tonumber(cch.bagRes) ~= tonumber(resID) then
-                F.skinDiag("STALE_PUTDOWN",
-                           "slot=bag removed=" .. tostring(resID) ..
-                               " selected=" .. tostring(cch.bagRes), 0)
+                F.skinDiag(_4rs("\162\241\246\227\238\231\253\242\247\246\230\237\245\236"),
+                           _4rs("\099\016\015\012\023\094\001\002\004\067\017\006\014\012\021\006\007\094") .. tostring(resID) ..
+                               _4rs("\150\182\229\243\250\243\245\226\243\242\171") .. tostring(cch.bagRes), 0)
                 return
             end
             cch.bagRes, cch.bagIns = nil, nil
             _G.AddOutfitLastLobbyBagRes = nil
-            F.persistForgetSlot("bag")
+            F.persistForgetSlot(_4rs("\062\092\095\089"))
         elseif HELMET_SUBS[st] then
             if tonumber(cch.helmetRes) and tonumber(cch.helmetRes) ~=
                 tonumber(resID) then
-                F.skinDiag("STALE_PUTDOWN",
-                           "slot=helmet removed=" .. tostring(resID) ..
-                               " selected=" .. tostring(cch.helmetRes), 0)
+                F.skinDiag(_4rs("\162\241\246\227\238\231\253\242\247\246\230\237\245\236"),
+                           _4rs("\218\169\182\181\174\231\178\191\182\183\191\174\250\168\191\183\181\172\191\190\231") .. tostring(resID) ..
+                               _4rs("\150\182\229\243\250\243\245\226\243\242\171") .. tostring(cch.helmetRes), 0)
                 return
             end
             cch.helmetRes, cch.helmetIns = nil, nil
             _G.AddOutfitLastLobbyHelmetRes = nil
-            F.persistForgetSlot("helmet")
+            F.persistForgetSlot(_4rs("\181\221\208\217\216\208\193"))
         elseif st == PARACHUTE_SUB then
             cch.parachuteRes, cch.parachuteIns = nil, nil
             _G.AddOutfitLastLobbyParachuteRes = nil
-            F.persistForgetSlot("parachute")
+            F.persistForgetSlot(_4rs("\097\017\000\019\000\002\009\020\021\004"))
         elseif F.isGlideRes(resID) then
             cch.gliderRes, cch.gliderIns = nil, nil
             _G.AddOutfitLastLobbyGliderRes = nil
-            F.persistForgetSlot("glider")
+            F.persistForgetSlot(_4rs("\188\219\208\213\216\217\206"))
         elseif st == GLOVES_SUB then
             cch.glovesRes, cch.glovesIns = nil, nil
             _G.AddOutfitLastLobbyGlovesRes = nil
-            F.persistForgetSlot("gloves")
+            F.persistForgetSlot(_4rs("\198\161\170\169\176\163\181"))
         end
         _matchApplied = false
         F.invalidateSocialWearCache()
@@ -21678,18 +21629,18 @@ return (function()
         local st = F.subType(F.cfg(resID))
 
         pcall(function()
-            local WRH = require("client.network.Protocol.WardRobeHandler")
+            local WRH = require(_4rs("\232\139\132\129\141\134\156\198\134\141\156\159\135\154\131\198\184\154\135\156\135\139\135\132\198\191\137\154\140\186\135\138\141\160\137\134\140\132\141\154"))
             WRH.on_depot_put_down_rsp(NET_OK, {res_id = resID, count = 1}, insID)
         end)
 
         pcall(function()
-            local AvatarData = require("client.logic.data.AvatarData")
+            local AvatarData = require(_4rs("\027\120\119\114\126\117\111\053\119\116\124\114\120\053\127\122\111\122\053\090\109\122\111\122\105\095\122\111\122"))
             AvatarData.RemoveRoleWearDataByValue(insID)
         end)
         if st == HAT_SUB or HEAD_SUBS[st] then
             pcall(function()
                 local fbd = require(
-                                "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                                _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
                 local bag = fbd.GetCurrentFashionBag and
                                 fbd:GetCurrentFashionBag()
                 if bag and tonumber(bag.head_show) == insID then
@@ -21708,7 +21659,7 @@ return (function()
                     end
                 end
                 local fbd = require(
-                                "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                                _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
                 local bag = fbd.GetCurrentFashionBag and
                                 fbd:GetCurrentFashionBag()
                 if bag then
@@ -21733,14 +21684,14 @@ return (function()
         end
         local resID = R.insToRes[insID]
         if not resID then return end
-        local Arm = require("client.logic.armory.logic_armory")
+        local Arm = require(_4rs("\244\151\152\157\145\154\128\218\152\155\147\157\151\218\149\134\153\155\134\141\218\152\155\147\157\151\171\149\134\153\155\134\141"))
         Arm.rsp_list = Arm.rsp_list or {skin_list = {}, install_list = {}}
         Arm.rsp_list.install_list = Arm.rsp_list.install_list or {}
         F.injectArmory(resID, insID)
         local fbd = nil
         pcall(function()
             fbd = require(
-                      "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                      _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
         end)
         if F.subType(F.cfg(resID)) == MELEE_ID then
             weaponID = F.normalizeMeleeWeaponID(F.weaponIdFromSkin(resID)) or
@@ -21773,11 +21724,11 @@ return (function()
         end
         F.saveEquip(resID, insID)
 
-        local Arm = require("client.logic.armory.logic_armory")
+        local Arm = require(_4rs("\244\151\152\157\145\154\128\218\152\155\147\157\151\218\149\134\153\155\134\141\218\152\155\147\157\151\171\149\134\153\155\134\141"))
         local fbd = require(
-                        "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
-        local HT = require("client.logic.lobby.hall_theme_utils")
-        local wgl = require("client.slua.logic.wardrobe.logic_wardrobe_gun")
+                        _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
+        local HT = require(_4rs("\064\035\044\041\037\046\052\110\044\047\039\041\035\110\044\047\034\034\057\110\040\033\044\044\031\052\040\037\045\037\031\053\052\041\044\051"))
+        local wgl = require(_4rs("\026\121\118\115\127\116\110\052\105\118\111\123\052\118\117\125\115\121\052\109\123\104\126\104\117\120\127\052\118\117\125\115\121\069\109\123\104\126\104\117\120\127\069\125\111\116"))
 
         F.injectArmory(resID, insID)
         if F.subType(F.cfg(resID)) == MELEE_ID then
@@ -21790,7 +21741,7 @@ return (function()
         end
 
         local bagIdx = fbd:GetFashionBagUseIndex()
-        HT.proc_skin_list_chg("weapon_skin", weaponID, insID, bagIdx, {})
+        HT.proc_skin_list_chg(_4rs("\189\202\216\220\205\210\211\226\206\214\212\211"), weaponID, insID, bagIdx, {})
 
         wgl:SetGunID(weaponID)
         wgl:UpdateCurrentGunAvatar(weaponID, insID)
@@ -21829,7 +21780,7 @@ return (function()
         local p = nil
         pcall(function()
             local LMC = require(
-                            "client.slua.logic.lobby.Main.Lobby_Main_Control")
+                            _4rs("\155\248\247\242\254\245\239\181\232\247\238\250\181\247\244\252\242\248\181\247\244\249\249\226\181\214\250\242\245\181\215\244\249\249\226\196\214\250\242\245\196\216\244\245\239\233\244\247"))
             if LMC.GetCurPage then p = LMC.GetCurPage() end
         end)
         return p
@@ -21869,7 +21820,7 @@ return (function()
         end
 
         pcall(function()
-            local Arm = require("client.logic.armory.logic_armory")
+            local Arm = require(_4rs("\244\151\152\157\145\154\128\218\152\155\147\157\151\218\149\134\153\155\134\141\218\152\155\147\157\151\171\149\134\153\155\134\141"))
             local entry = Arm.rsp_list and Arm.rsp_list.install_list and
                               Arm.rsp_list.install_list[wid > 0 and wid or
                                   101004]
@@ -21877,7 +21828,7 @@ return (function()
             if insID > 0 and F.isInjectedIns(insID) then
                 skin = tonumber(R.insToRes[insID])
             elseif insID > 0 then
-                local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+                local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
                 local d = wd:GetHallDepotItemDataByInsID(insID)
                 if d and d.resID then skin = tonumber(d.resID) end
             end
@@ -21885,7 +21836,7 @@ return (function()
         if skin and skin > 0 then return skin end
 
         pcall(function()
-            local wgl = require("client.slua.logic.wardrobe.logic_wardrobe_gun")
+            local wgl = require(_4rs("\026\121\118\115\127\116\110\052\105\118\111\123\052\118\117\125\115\121\052\109\123\104\126\104\117\120\127\052\118\117\125\115\121\069\109\123\104\126\104\117\120\127\069\125\111\116"))
             if wgl.GetSkinIdByWeaponID and wid > 0 then
                 local insID = tonumber(wgl:GetSkinIdByWeaponID(wid)) or 0
                 if insID > 0 and F.isInjectedIns(insID) then
@@ -21921,8 +21872,8 @@ return (function()
 
         local injectedRes, anyRes
         pcall(function()
-            local AvatarData = require("client.logic.data.AvatarData")
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+            local AvatarData = require(_4rs("\027\120\119\114\126\117\111\053\119\116\124\114\120\053\127\122\111\122\053\090\109\122\111\122\105\095\122\111\122"))
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             local function resFromIns(ins)
                 ins = tonumber(ins)
                 if not ins or ins <= 0 then return nil end
@@ -21942,7 +21893,7 @@ return (function()
                 end
             end
             local fbd = require(
-                            "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                            _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
             local bag = fbd.GetCurrentFashionBag and fbd:GetCurrentFashionBag()
             if bag and bag.rolewear_list then
                 for _, ins in pairs(bag.rolewear_list) do
@@ -21991,7 +21942,7 @@ return (function()
         local openGun = 1
         pcall(function()
             local lds = require(
-                            "client.slua.logic.wardrobe.logic_display_setting")
+                            _4rs("\114\017\030\027\023\028\006\092\001\030\007\019\092\030\029\021\027\017\092\005\019\000\022\000\029\016\023\092\030\029\021\027\017\045\022\027\001\002\030\019\011\045\001\023\006\006\027\028\021"))
             if lds.data and lds.data.OpenGun ~= nil then
                 openGun = lds.data.OpenGun and 1 or 0
             end
@@ -22012,14 +21963,14 @@ return (function()
                               tonumber(cch[slot[2]]) or 0
             parts[#parts + 1] = tostring(value)
         end
-        return table.concat(parts, "_")
+        return table.concat(parts, _4rs("\142\209"))
     end
 
     function F.syncDepotShowWeaponFlags(depot)
         depot = depot or {}
         pcall(function()
             local lds = require(
-                            "client.slua.logic.wardrobe.logic_display_setting")
+                            _4rs("\114\017\030\027\023\028\006\092\001\030\007\019\092\030\029\021\027\017\092\005\019\000\022\000\029\016\023\092\030\029\021\027\017\045\022\027\001\002\030\019\011\045\001\023\006\006\027\028\021"))
             if lds.data then
                 if lds.data.OpenGun ~= nil then
                     depot.weapon = lds.data.OpenGun
@@ -22228,7 +22179,7 @@ return (function()
         local show = true
         pcall(function()
             local lds = require(
-                            "client.slua.logic.wardrobe.logic_display_setting")
+                            _4rs("\114\017\030\027\023\028\006\092\001\030\007\019\092\030\029\021\027\017\092\005\019\000\022\000\029\016\023\092\030\029\021\027\017\045\022\027\001\002\030\019\011\045\001\023\006\006\027\028\021"))
             if lds.data and lds.data.OpenGun ~= nil then
                 show = lds.data.OpenGun ~= false
             end
@@ -22241,7 +22192,7 @@ return (function()
         local outfitRes = F.resolveLobbyOutfitRes()
         if not outfitRes or outfitRes <= 0 then return end
         F.rememberLobbyOutfitRes(outfitRes)
-        local AvatarData = require("client.logic.data.AvatarData")
+        local AvatarData = require(_4rs("\027\120\119\114\126\117\111\053\119\116\124\114\120\053\127\122\111\122\053\090\109\122\111\122\105\095\122\111\122"))
         local crewBase, crewColor, crewPattern =
             F.getCrewUniformCustomization(outfitRes)
         local converted = AvatarData.ConvertToAvatarCustom({
@@ -22267,7 +22218,7 @@ return (function()
 
         F.applyPersistSlotsToCache()
         local cch = F.cache()
-        local AvatarData = require("client.logic.data.AvatarData")
+        local AvatarData = require(_4rs("\027\120\119\114\126\117\111\053\119\116\124\114\120\053\127\122\111\122\053\090\109\122\111\122\105\095\122\111\122"))
         wearData.WearInfoList = wearData.WearInfoList or {}
 
         local desired = {
@@ -22322,7 +22273,7 @@ return (function()
         local applied = false
         pcall(function()
             local uid = tostring(DataMgr.roleData.uid)
-            local TAM = require("client.logic.avatar.logic_team_avatar_manager")
+            local TAM = require(_4rs("\212\183\184\189\177\186\160\250\184\187\179\189\183\250\181\162\181\160\181\166\250\184\187\179\189\183\139\160\177\181\185\139\181\162\181\160\181\166\139\185\181\186\181\179\177\166"))
             local avatar = TAM.GetAvatarByUid and TAM.GetAvatarByUid(uid)
             if not avatar or not avatar.PutonEquipment then return end
             local function put(res)
@@ -22406,8 +22357,8 @@ return (function()
 
         pcall(function()
             local uid = tostring(DataMgr.roleData.uid)
-            local LAM = require("client.logic.avatar.LobbyAvatarManager")
-            local TAM = require("client.logic.avatar.logic_team_avatar_manager")
+            local LAM = require(_4rs("\071\036\043\046\034\041\051\105\043\040\032\046\036\105\038\049\038\051\038\053\105\011\040\037\037\062\006\049\038\051\038\053\010\038\041\038\032\034\053"))
+            local TAM = require(_4rs("\212\183\184\189\177\186\160\250\184\187\179\189\183\250\181\162\181\160\181\166\250\184\187\179\189\183\139\160\177\181\185\139\181\162\181\160\181\166\139\185\181\186\181\179\177\166"))
             if w and w.resID and w.resID > 0 and TAM.GetAvatarByUid(uid) then
                 LAM.EquipWeapon(uid, {weaponId = mainWid, skinId = w.resID},
                                 nil, true)
@@ -22455,7 +22406,7 @@ return (function()
         end)
 
         pcall(function()
-            local AC = require("client.slua.logic.avatar.avatar_common")
+            local AC = require(_4rs("\022\117\122\127\115\120\098\056\101\122\099\119\056\122\121\113\127\117\056\119\096\119\098\119\100\056\119\096\119\098\119\100\073\117\121\123\123\121\120"))
             local oGetWear = AC.GetWearDataFromRoleData
             AC.GetWearDataFromRoleData = function(roleData)
                 local wearData = oGetWear(roleData)
@@ -22505,9 +22456,9 @@ return (function()
         end)
 
         pcall(function()
-            local CA = require("client.logic.avatar.CoupleAvatar")
+            local CA = require(_4rs("\228\135\136\141\129\138\144\202\136\139\131\141\135\202\133\146\133\144\133\150\202\167\139\145\148\136\129\165\146\133\144\133\150"))
             local Cfg = require(
-                            "client.slua.logic.lobby.Left.CoupleAvatarConfig")
+                            _4rs("\117\022\025\028\016\027\001\091\006\025\000\020\091\025\026\018\028\022\091\025\026\023\023\012\091\057\016\019\001\091\054\026\000\005\025\016\052\003\020\001\020\007\054\026\027\019\028\018"))
             local oMulti = CA._UpdateMultiAvatar
             if oMulti then
                 CA._UpdateMultiAvatar = function(self, avatar, avatarType)
@@ -22653,7 +22604,7 @@ return (function()
 
         pcall(function()
             local lds = require(
-                            "client.slua.logic.wardrobe.logic_display_setting")
+                            _4rs("\114\017\030\027\023\028\006\092\001\030\007\019\092\030\029\021\027\017\092\005\019\000\022\000\029\016\023\092\030\029\021\027\017\045\022\027\001\002\030\019\011\045\001\023\006\006\027\028\021"))
             local oSwitch = lds.SwitchGun
             lds.SwitchGun = function(...)
                 local r = oSwitch(...)
@@ -22681,7 +22632,7 @@ return (function()
 
     function F.hookDepotInit()
         pcall(function()
-            local WDE = require("client.slua.logic.wardrobe.WardrobeDataEntity")
+            local WDE = require(_4rs("\113\018\029\024\020\031\005\095\002\029\004\016\095\029\030\022\024\018\095\006\016\003\021\003\030\019\020\095\038\016\003\021\003\030\019\020\053\016\005\016\052\031\005\024\005\008"))
             if WDE._AddOutfitInitHooked then return end
             WDE._AddOutfitInitHooked = true
             local orig = WDE.InitData
@@ -22709,7 +22660,7 @@ return (function()
 
     function F.hookWardrobeData()
         pcall(function()
-            local wd = require("client.slua.logic.wardrobe.wardrobe_data")
+            local wd = require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
             if wd._AddOutfitDataHooked then return end
             wd._AddOutfitDataHooked = true
             local function wrapGet(name)
@@ -22736,8 +22687,8 @@ return (function()
                     return r
                 end
             end
-            wrapGet("GetHallDepotItemDataByInsID")
-            wrapGet("GetValidHallDepotItemDataByInsID")
+            wrapGet(_4rs("\062\121\091\074\118\095\082\082\122\091\078\081\074\119\074\091\083\122\095\074\095\124\071\119\080\077\119\122"))
+            wrapGet(_4rs("\143\200\234\251\217\238\227\230\235\199\238\227\227\203\234\255\224\251\198\251\234\226\203\238\251\238\205\246\198\225\252\198\203"))
             local function wrapBool(name)
                 local o = wd[name]
                 if not o then return end
@@ -22749,15 +22700,15 @@ return (function()
                     return o(self, id, ...)
                 end
             end
-            wrapBool("HasItem")
-            wrapBool("HasValidItem")
-            wrapBool("CheckHasPermanentItem")
+            wrapBool(_4rs("\016\088\113\099\089\100\117\125"))
+            wrapBool(_4rs("\097\041\000\018\055\000\013\008\005\040\021\004\012"))
+            wrapBool(_4rs("\066\001\042\039\033\041\010\035\049\018\039\048\047\035\044\039\044\054\011\054\039\047"))
         end)
     end
 
     function F.hookPageFilter()
         pcall(function()
-            local wl = require("client.slua.logic.wardrobe.logic_wardrobe_new")
+            local wl = require(_4rs("\026\121\118\115\127\116\110\052\105\118\111\123\052\118\117\125\115\121\052\109\123\104\126\104\117\120\127\052\118\117\125\115\121\069\109\123\104\126\104\117\120\127\069\116\127\109"))
             if wl._AddOutfitPageFilterHooked then return end
             wl._AddOutfitPageFilterHooked = true
             local o1 = wl.IsValidCurrentPageItem
@@ -22813,7 +22764,7 @@ return (function()
 
     function F.hookArmory()
         pcall(function()
-            local Arm = require("client.logic.armory.logic_armory")
+            local Arm = require(_4rs("\244\151\152\157\145\154\128\218\152\155\147\157\151\218\149\134\153\155\134\141\218\152\155\147\157\151\171\149\134\153\155\134\141"))
             if Arm._AddOutfitArmoryHooked then return end
             Arm._AddOutfitArmoryHooked = true
             local oa = Arm.get_weapon_skin_list_rsp
@@ -22857,7 +22808,7 @@ return (function()
             end
         end)
         pcall(function()
-            local AH = require("client.network.Protocol.ArmoryHandler")
+            local AH = require(_4rs("\239\140\131\134\138\129\155\193\129\138\155\152\128\157\132\193\191\157\128\155\128\140\128\131\193\174\157\130\128\157\150\167\142\129\139\131\138\157"))
             if AH._AddOutfitArmorySendHooked then return end
             AH._AddOutfitArmorySendHooked = true
             local o = AH.send_install_weapon_skin
@@ -22877,7 +22828,7 @@ return (function()
 
     function F.hookGunSkinId()
         pcall(function()
-            local wgl = require("client.slua.logic.wardrobe.logic_wardrobe_gun")
+            local wgl = require(_4rs("\026\121\118\115\127\116\110\052\105\118\111\123\052\118\117\125\115\121\052\109\123\104\126\104\117\120\127\052\118\117\125\115\121\069\109\123\104\126\104\117\120\127\069\125\111\116"))
             if wgl._AddOutfitGunSkinHooked then return end
             wgl._AddOutfitGunSkinHooked = true
             local o = wgl.GetSkinIdByWeaponID
@@ -22887,7 +22838,7 @@ return (function()
                 if w and F.isWeaponSkinIns(w.insID) then
                     return w.insID
                 end
-                local Arm = require("client.logic.armory.logic_armory")
+                local Arm = require(_4rs("\244\151\152\157\145\154\128\218\152\155\147\157\151\218\149\134\153\155\134\141\218\152\155\147\157\151\171\149\134\153\155\134\141"))
                 if Arm.rsp_list and Arm.rsp_list.install_list and
                     Arm.rsp_list.install_list[wid] then
                     local sid = Arm.rsp_list.install_list[wid].skin_id
@@ -22902,7 +22853,7 @@ return (function()
 
     function F.hookPutOn()
         pcall(function()
-            local WRH = require("client.network.Protocol.WardRobeHandler")
+            local WRH = require(_4rs("\232\139\132\129\141\134\156\198\134\141\156\159\135\154\131\198\184\154\135\156\135\139\135\132\198\191\137\154\140\186\135\138\141\160\137\134\140\132\141\154"))
             if WRH._AddOutfitPutOnHooked then return end
             WRH._AddOutfitPutOnHooked = true
             local o = WRH.send_depot_put_on_req
@@ -22916,7 +22867,7 @@ return (function()
 
     function F.hookPutDown()
         pcall(function()
-            local WRH = require("client.network.Protocol.WardRobeHandler")
+            local WRH = require(_4rs("\232\139\132\129\141\134\156\198\134\141\156\159\135\154\131\198\184\154\135\156\135\139\135\132\198\191\137\154\140\186\135\138\141\160\137\134\140\132\141\154"))
             if WRH._AddOutfitPutDownHooked then return end
             WRH._AddOutfitPutDownHooked = true
             local o = WRH.send_depot_put_down_req
@@ -22947,7 +22898,7 @@ return (function()
         if _G.AddOutfitVehSwitchHooked then return end
         pcall(function()
             local VAC = require(
-                            "GameLua.GameCore.Module.Vehicle.Component.VehicleAvatarComponent")
+                            _4rs("\002\069\099\111\103\078\119\099\044\069\099\111\103\065\109\112\103\044\079\109\102\119\110\103\044\084\103\106\107\097\110\103\044\065\109\111\114\109\108\103\108\118\044\084\103\106\107\097\110\103\067\116\099\118\099\112\065\109\111\114\109\108\103\108\118"))
             local impl = VAC and VAC.__inner_impl
             if not impl or impl._AddOutfitVehSwitchHooked then return end
             impl._AddOutfitVehSwitchHooked = true
@@ -23001,7 +22952,7 @@ return (function()
                 local bIsLobbyActor = self:IsLobbyActor()
                 local world = slua_GameFrontendHUD:GetWorld()
                 local VehiclePlateLicenseUtil = require(
-                                                    "GameLua.Activity.Commercialize.GamePlay.Vehicle.VehiclePlateLicenseUtil")
+                                                    _4rs("\213\146\180\184\176\153\160\180\251\148\182\161\188\163\188\161\172\251\150\186\184\184\176\167\182\188\180\185\188\175\176\251\146\180\184\176\133\185\180\172\251\131\176\189\188\182\185\176\251\131\176\189\188\182\185\176\133\185\180\161\176\153\188\182\176\187\166\176\128\161\188\185"))
                 local SkinSwitchEffectActorPath =
                     VehiclePlateLicenseUtil.GetSwitchEffectActorPath()
                 local BP_DissolveVehicleClass =
@@ -23013,7 +22964,7 @@ return (function()
                     self.uSwitchEffectActor = nil
                     return false
                 end
-                self.uSwitchEffectActor:K2_AttachToActor(vehicleActor, "None",
+                self.uSwitchEffectActor:K2_AttachToActor(vehicleActor, _4rs("\165\235\202\203\192"),
                                                          1, 1, 1, false)
                 self.uSwitchEffectActor:K2_SetActorRelativeLocation(FVector(0,
                                                                             0, 0),
@@ -23083,7 +23034,7 @@ return (function()
         if _G.AddOutfitVehChassisHooked then return end
         pcall(function()
             local LIC = require(
-                            "GameLua.Activity.Commercialize.Actor.ActorComponent.BP_VehicleLicenseComponentBase")
+                            _4rs("\009\078\104\100\108\069\124\104\039\072\106\125\096\127\096\125\112\039\074\102\100\100\108\123\106\096\104\101\096\115\108\039\072\106\125\102\123\039\072\106\125\102\123\074\102\100\121\102\103\108\103\125\039\075\089\086\095\108\097\096\106\101\108\069\096\106\108\103\122\108\074\102\100\121\102\103\108\103\125\075\104\122\108"))
             if LIC and LIC.CheckHasVehicleDownloaded and
                 not _G.AddOutfitVehOrigLicDownload then
                 _G.AddOutfitVehOrigLicDownload = LIC.CheckHasVehicleDownloaded
@@ -23212,7 +23163,7 @@ return (function()
         F.hookVehicleSwitchEffect()
         F.hookVehicleChassisLight()
         pcall(function()
-            local WV = require("client.slua.umg.Wardrobe.subtab_vehicles")
+            local WV = require(_4rs("\049\082\093\088\084\095\069\031\066\093\068\080\031\068\092\086\031\102\080\067\085\067\094\083\084\031\066\068\083\069\080\083\110\071\084\089\088\082\093\084\066"))
             if not WV or WV._AddOutfitVehClickHooked then return end
             WV._AddOutfitVehClickHooked = true
             local oClick = WV.ClickItem
@@ -23238,7 +23189,7 @@ return (function()
             end
         end)
         pcall(function()
-            local WNH = require("client.network.Protocol.WardrobeNewHandler")
+            local WNH = require(_4rs("\010\105\102\099\111\100\126\036\100\111\126\125\101\120\097\036\090\120\101\126\101\105\101\102\036\093\107\120\110\120\101\104\111\068\111\125\066\107\100\110\102\111\120"))
             if WNH._AddOutfitVehicleHooked then return end
             WNH._AddOutfitVehicleHooked = true
             local oMod = WNH.send_depot_modify_combat_vehicle_req
@@ -23288,7 +23239,7 @@ return (function()
         end)
         pcall(function()
             local mod = require(
-                            "GameLua.Activity.Commercialize.GamePlay.CommerAvatarDataUtil")
+                            _4rs("\020\083\117\121\113\088\097\117\058\085\119\096\125\098\125\096\109\058\087\123\121\121\113\102\119\125\117\120\125\110\113\058\083\117\121\113\068\120\117\109\058\087\123\121\121\113\102\085\098\117\096\117\102\080\117\096\117\065\096\125\120"))
             if mod._FillVehicleSkinList then
                 if not _G.AddOutfitVehFillOrig then
                     _G.AddOutfitVehFillOrig = mod._FillVehicleSkinList
@@ -23304,7 +23255,7 @@ return (function()
         end)
         pcall(function()
             local classMod = require(
-                                 "GameLua.Mod.BaseMod.Client.InGameUI.VehicleControl.VehicleSkinItem")
+                                 _4rs("\211\148\178\190\182\159\166\178\253\158\188\183\253\145\178\160\182\158\188\183\253\144\191\186\182\189\167\253\154\189\148\178\190\182\134\154\253\133\182\187\186\176\191\182\144\188\189\167\161\188\191\253\133\182\187\186\176\191\182\128\184\186\189\154\167\182\190"))
             if not classMod or not classMod.__inner_impl then return end
             local impl = classMod.__inner_impl
             if not _G.AddOutfitVehOrigClick then
@@ -23339,7 +23290,7 @@ return (function()
                     if F.isResourcesReady(self.resID) then
                         pcall(function()
                             local PufferConst = require(
-                                                    "client.slua.logic.download.puffer_const")
+                                                    _4rs("\166\197\202\207\195\200\210\136\213\202\211\199\136\202\201\193\207\197\136\194\201\209\200\202\201\199\194\136\214\211\192\192\195\212\249\197\201\200\213\210"))
                             self.dowloadState =
                                 PufferConst.ENUM_DownloadState.Done
                             self.UIRoot.Image_Download:SetWidgetVisibility(
@@ -23355,7 +23306,7 @@ return (function()
         end)
         pcall(function()
             local utilMod = require(
-                                "GameLua.Activity.Commercialize.GamePlay.Vehicle.VehiclePlateLicenseUtil")
+                                _4rs("\213\146\180\184\176\153\160\180\251\148\182\161\188\163\188\161\172\251\150\186\184\184\176\167\182\188\180\185\188\175\176\251\146\180\184\176\133\185\180\172\251\131\176\189\188\182\185\176\251\131\176\189\188\182\185\176\133\185\180\161\176\153\188\182\176\187\166\176\128\161\188\185"))
             if utilMod.CheckHasUnLockFeature and
                 not utilMod._AddOutfitVehPlateHooked then
                 utilMod._AddOutfitVehPlateHooked = true
@@ -23372,7 +23323,7 @@ return (function()
         end)
         pcall(function()
             local panelMod = require(
-                                 "GameLua.Mod.BaseMod.Client.InGameUI.VehicleControl.VehicleSkinAndMusicPanel")
+                                 _4rs("\115\052\018\030\022\063\006\018\093\062\028\023\093\049\018\000\022\062\028\023\093\048\031\026\022\029\007\093\058\029\052\018\030\022\038\058\093\037\022\027\026\016\031\022\048\028\029\007\001\028\031\093\037\022\027\026\016\031\022\032\024\026\029\050\029\023\062\006\000\026\016\035\018\029\022\031"))
             if panelMod and panelMod.__inner_impl and
                 not panelMod._AddOutfitInitSkinHooked then
                 panelMod._AddOutfitInitSkinHooked = true
@@ -23385,7 +23336,7 @@ return (function()
         end)
         pcall(function()
             local VUC = require(
-                            "GameLua.GameCore.Module.Vehicle.Component.VehicleUserComponent")
+                            _4rs("\168\239\201\197\205\228\221\201\134\239\201\197\205\235\199\218\205\134\229\199\204\221\196\205\134\254\205\192\193\203\196\205\134\235\199\197\216\199\198\205\198\220\134\254\205\192\193\203\196\205\253\219\205\218\235\199\197\216\199\198\205\198\220"))
             if not VUC then return end
             if not _G.AddOutfitVehOrigEnter then
                 _G.AddOutfitVehOrigEnter =
@@ -23406,13 +23357,13 @@ return (function()
 
     function F.hookWeaponWear()
         pcall(function()
-            local HT = require("client.logic.lobby.hall_theme_utils")
+            local HT = require(_4rs("\064\035\044\041\037\046\052\110\044\047\039\041\035\110\044\047\034\034\057\110\040\033\044\044\031\052\040\037\045\037\031\053\052\041\044\051"))
             local o = HT.IsWeaponWear
             HT.IsWeaponWear = function(insId)
                 insId = tonumber(insId)
                 if F.isInjectedIns(insId) then
                     local c = F.cache()
-                    local Arm = require("client.logic.armory.logic_armory")
+                    local Arm = require(_4rs("\244\151\152\157\145\154\128\218\152\155\147\157\151\218\149\134\153\155\134\141\218\152\155\147\157\151\171\149\134\153\155\134\141"))
                     for wid, w in pairs(c.weapons) do
                         if tonumber(w.insID) == insId then
                             if Arm.rsp_list and Arm.rsp_list.install_list and
@@ -23439,8 +23390,8 @@ return (function()
 
     function F.wrapWardrobeClick(classMod, key)
         if not classMod or not classMod[key] or
-            classMod["_AddOutfitWrap_" .. key] then return end
-        classMod["_AddOutfitWrap_" .. key] = true
+            classMod[_4rs("\106\053\043\014\014\037\031\030\012\003\030\061\024\011\026\053") .. key] then return end
+        classMod[_4rs("\106\053\043\014\014\037\031\030\012\003\030\061\024\011\026\053") .. key] = true
         local orig = classMod[key]
         classMod[key] = function(self, widget, index)
             local itemData = self.LoopScrollGrid_Normal and
@@ -23459,24 +23410,24 @@ return (function()
         F.hookNotice()
         pcall(function()
             local avatarClass =
-                require("client.slua.umg.Wardrobe.subtab_avatar")
-            F.wrapWardrobeClick(avatarClass, "OnClickItem")
-            F.wrapWardrobeClick(avatarClass, "ClickAvatarItem")
+                require(_4rs("\105\010\005\000\012\007\029\071\026\005\028\008\071\028\004\014\071\062\008\027\013\027\006\011\012\071\026\028\011\029\008\011\054\008\031\008\029\008\027"))
+            F.wrapWardrobeClick(avatarClass, _4rs("\156\211\242\223\240\245\255\247\213\232\249\241"))
+            F.wrapWardrobeClick(avatarClass, _4rs("\113\050\029\024\018\026\048\007\016\005\016\003\056\005\020\028"))
         end)
         pcall(function()
-            local suitClass = require("client.slua.umg.Wardrobe.subtab_suit")
-            F.wrapWardrobeClick(suitClass, "OnClickItem")
+            local suitClass = require(_4rs("\202\169\166\163\175\164\190\228\185\166\191\171\228\191\167\173\228\157\171\184\174\184\165\168\175\228\185\191\168\190\171\168\149\185\191\163\190"))
+            F.wrapWardrobeClick(suitClass, _4rs("\156\211\242\223\240\245\255\247\213\232\249\241"))
         end)
         pcall(function()
-            local bagClass = require("client.slua.umg.Wardrobe.subtab_bag")
-            F.wrapWardrobeClick(bagClass, "OnClickItem")
+            local bagClass = require(_4rs("\241\146\157\152\148\159\133\223\130\157\132\144\223\132\156\150\223\166\144\131\149\131\158\147\148\223\130\132\147\133\144\147\174\147\144\150"))
+            F.wrapWardrobeClick(bagClass, _4rs("\156\211\242\223\240\245\255\247\213\232\249\241"))
         end)
     end
 
     function F.hookAvatarValid()
         pcall(function()
             local path =
-                "GameLua.Mod.Library.GamePlay.Avatar.Component.CharacterAvatarComponent"
+                _4rs("\214\145\183\187\179\154\163\183\248\155\185\178\248\154\191\180\164\183\164\175\248\145\183\187\179\134\186\183\175\248\151\160\183\162\183\164\248\149\185\187\166\185\184\179\184\162\248\149\190\183\164\183\181\162\179\164\151\160\183\162\183\164\149\185\187\166\185\184\179\184\162")
             local comp = require(path)
             if comp and comp.CheckItemValid then
                 local o = comp.CheckItemValid
@@ -23681,10 +23632,10 @@ return (function()
     
     function F.hookAvatarInitAppearance()
         if _G.AddOutfitAvatarInitHooked then return true end
-        local ok, AI = pcall(require, "client.logic.data.AvatarInit")
-        if not ok or type(AI) ~= "table" then return false end
+        local ok, AI = pcall(require, _4rs("\068\039\040\045\033\042\048\106\040\043\035\045\039\106\032\037\048\037\106\005\050\037\048\037\054\013\042\045\048"))
+        if not ok or type(AI) ~= _4rs("\061\073\092\095\081\088") then return false end
 
-        if type(AI.UpdateAvatarIsCanUse) == "function" and
+        if type(AI.UpdateAvatarIsCanUse) == _4rs("\204\170\185\162\175\184\165\163\162") and
             not AI.__4RAvatarCanUseHooked then
             local original = AI.UpdateAvatarIsCanUse
             AI.__4RAvatarCanUseHooked = true
@@ -23706,22 +23657,22 @@ return (function()
     
     function F.hookCharacterAppearanceUnlock()
         local ok, Appearance = pcall(require,
-                                     "client.slua.logic.wardrobe.logic_wardrobe_appearance")
+                                     _4rs("\113\018\029\024\020\031\005\095\002\029\004\016\095\029\030\022\024\018\095\006\016\003\021\003\030\019\020\095\029\030\022\024\018\046\006\016\003\021\003\030\019\020\046\016\001\001\020\016\003\016\031\018\020"))
         if not ok or not Appearance or Appearance._BunnyAppearanceUnlockHooked then
             return ok and Appearance ~= nil
         end
 
-        if type(Appearance.GenerateAvatarData) ~= "function" or
-            type(Appearance.PutAvatar) ~= "function" then return false end
+        if type(Appearance.GenerateAvatarData) ~= _4rs("\204\170\185\162\175\184\165\163\162") or
+            type(Appearance.PutAvatar) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return false end
 
         Appearance._BunnyAppearanceUnlockHooked = true
         Appearance._BunnyOriginalGenerateAvatarData =
             Appearance._BunnyOriginalGenerateAvatarData or
-                (type(Appearance.GenerateAvatarData) == "function" and
+                (type(Appearance.GenerateAvatarData) == _4rs("\204\170\185\162\175\184\165\163\162") and
                     Appearance.GenerateAvatarData or nil)
         Appearance._BunnyOriginalPutAvatar =
             Appearance._BunnyOriginalPutAvatar or
-                (type(Appearance.PutAvatar) == "function" and
+                (type(Appearance.PutAvatar) == _4rs("\204\170\185\162\175\184\165\163\162") and
                     Appearance.PutAvatar or nil)
 
         local originalGenerate = Appearance._BunnyOriginalGenerateAvatarData
@@ -23802,7 +23753,7 @@ return (function()
     function F.restoreLocalCharacterAppearance()
         if not F.localAppearanceOriginal then return true end
         local ok, Appearance = pcall(require,
-                                     "client.slua.logic.wardrobe.logic_wardrobe_appearance")
+                                     _4rs("\113\018\029\024\020\031\005\095\002\029\004\016\095\029\030\022\024\018\095\006\016\003\021\003\030\019\020\095\029\030\022\024\018\046\006\016\003\021\003\030\019\020\046\016\001\001\020\016\003\016\031\018\020"))
         if ok and Appearance and Appearance.ModifyAvatar and
             Appearance.GetAvatarDataById then
             for appearanceType, avatarID in pairs(F.localAppearanceOriginal) do
@@ -23887,7 +23838,7 @@ return (function()
     end
 
     function F.getLocalChar()
-        local ok, GD = pcall(require, "GameLua.GameCore.Data.GameplayData")
+        local ok, GD = pcall(require, _4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149"))
         if not ok or not GD then return nil end
         local char = GD.GetPlayerCharacter()
         if char and slua.isValid(char) then return char end
@@ -23906,7 +23857,7 @@ return (function()
         if not DEBUG then return end
         pcall(function()
             if ShowNotice then
-                ShowNotice("[AddOutfit] " .. tostring(msg))
+                ShowNotice(_4rs("\184\227\249\220\220\247\205\204\222\209\204\229\152") .. tostring(msg))
             end
         end)
     end
@@ -23990,8 +23941,8 @@ return (function()
         _G.HatSkin = tonumber(F.getDesiredHat()) or 0
         local outfit = F.getDesiredOutfit()
         _G.SuitSkin = tonumber(outfit) or
-                          tonumber(F.getDesiredWear("tshirtRes", "tshirtRes",
-                                                    "AddOutfitLastLobbyTshirtRes",
+                          tonumber(F.getDesiredWear(_4rs("\183\195\196\223\222\197\195\229\210\196"), _4rs("\183\195\196\223\222\197\195\229\210\196"),
+                                                    _4rs("\177\240\213\213\254\196\197\215\216\197\253\208\194\197\253\222\211\211\200\229\194\217\216\195\197\227\212\194"),
                                                     F.syncBodyCacheFromLobby)) or
                           0
         local crewBase, crewColor, crewPattern =
@@ -24001,14 +23952,14 @@ return (function()
             _G.AddOutfitCrewColor = crewColor
             _G.AddOutfitCrewPattern = crewPattern
         end
-        _G.PantsSkin = tonumber(F.getDesiredWear("pantsRes", "pantsRes",
-                                                 "AddOutfitLastLobbyPantsRes",
+        _G.PantsSkin = tonumber(F.getDesiredWear(_4rs("\032\080\065\078\084\083\114\069\083"), _4rs("\032\080\065\078\084\083\114\069\083"),
+                                                 _4rs("\026\091\126\126\085\111\110\124\115\110\086\123\105\110\086\117\120\120\099\074\123\116\110\105\072\127\105"),
                                                  F.syncBodyCacheFromLobby)) or 0
-        _G.ShoesSkin = tonumber(F.getDesiredWear("shoesRes", "shoesRes",
-                                                 "AddOutfitLastLobbyShoesRes",
+        _G.ShoesSkin = tonumber(F.getDesiredWear(_4rs("\163\208\203\204\198\208\241\198\208"), _4rs("\163\208\203\204\198\208\241\198\208"),
+                                                 _4rs("\157\220\249\249\210\232\233\251\244\233\209\252\238\233\209\242\255\255\228\206\245\242\248\238\207\248\238"),
                                                  F.syncBodyCacheFromLobby)) or 0
-        _G.GlovesSkin = tonumber(F.getDesiredWear("glovesRes", "glovesRes",
-                                                  "AddOutfitLastLobbyGlovesRes",
+        _G.GlovesSkin = tonumber(F.getDesiredWear(_4rs("\004\099\104\107\114\097\119\086\097\119"), _4rs("\004\099\104\107\114\097\119\086\097\119"),
+                                                  _4rs("\253\188\153\153\178\136\137\155\148\137\177\156\142\137\177\146\159\159\132\186\145\146\139\152\142\175\152\142"),
                                                   F.syncBodyCacheFromLobby)) or
                             0
         _G.MaskSkin = tonumber(F.getDesiredMask()) or 0
@@ -24056,7 +24007,7 @@ return (function()
         end
         local changed, appliedCount, requestedCount = false, 0, 0
         pcall(function()
-            local ESyncOperation = import("ESyncOperation")
+            local ESyncOperation = import(_4rs("\137\204\218\240\231\234\198\249\236\251\232\253\224\230\231"))
             local net = comp.NetAvatarData
             if not net then return end
             local applyData = net.SlotSyncData
@@ -24067,14 +24018,14 @@ return (function()
             local function applyCustomization(target, colorID, patternID)
                 if not target or not colorID then return end
                 for _, field in ipairs({
-                    "ColorID", "ColorId", "colorID", "color_id", "Color",
-                    "color"
+                    _4rs("\075\008\036\039\036\057\002\015"), _4rs("\047\108\064\067\064\093\102\075"), _4rs("\047\076\064\067\064\093\102\107"), _4rs("\132\231\235\232\235\246\219\237\224"), _4rs("\037\102\074\073\074\087"),
+                    _4rs("\009\106\102\101\102\123")
                 }) do
                     pcall(function() target[field] = colorID end)
                 end
                 for _, field in ipairs({
-                    "PatternID", "PatternId", "patternID", "pattern_id",
-                    "Pattern", "pattern"
+                    _4rs("\105\057\008\029\029\012\027\007\032\045"), _4rs("\077\029\044\057\057\040\063\035\004\041"), _4rs("\077\061\044\057\057\040\063\035\004\009"), _4rs("\162\210\195\214\214\199\208\204\253\203\198"),
+                    _4rs("\067\019\034\055\055\038\049\045"), _4rs("\039\087\070\083\083\066\085\073")
                 }) do
                     pcall(function()
                         target[field] = patternID or 0
@@ -24086,7 +24037,7 @@ return (function()
                 pcall(function()
                     local custom = target.CustomInfo
                     if slua and slua.IndexReference then
-                        custom = slua.IndexReference(target, "CustomInfo") or
+                        custom = slua.IndexReference(target, _4rs("\097\034\020\018\021\014\012\040\015\007\014")) or
                                      custom
                     end
                     if custom then
@@ -24138,7 +24089,7 @@ return (function()
                     
                     if not found then
                         local okEntry, entry = pcall(function()
-                            return import("AvatarSyncData")()
+                            return import(_4rs("\003\066\117\098\119\098\113\080\122\109\096\071\098\119\098"))()
                         end)
                         if okEntry and entry then
                             entry.SlotID = slotId
@@ -24165,9 +24116,9 @@ return (function()
             end
         end)
         local complete = requestedCount > 0 and appliedCount == requestedCount
-        F.skinDiag(complete and ("SLOT_BATCH") or ("SLOT_BATCH_FAIL"),
-                   "requested=" .. tostring(requestedCount) .. " applied=" ..
-                       tostring(appliedCount) .. " changed=" ..
+        F.skinDiag(complete and (_4rs("\197\150\137\138\145\154\135\132\145\134\141")) or (_4rs("\221\142\145\146\137\130\159\156\137\158\149\130\155\156\148\145")),
+                   _4rs("\090\040\063\043\047\063\041\046\063\062\103") .. tostring(requestedCount) .. _4rs("\178\146\211\194\194\222\219\215\214\143") ..
+                       tostring(appliedCount) .. _4rs("\037\005\070\077\068\075\066\064\065\024") ..
                        tostring(changed), complete and 1 or 0)
         return complete
     end
@@ -24179,7 +24130,7 @@ return (function()
             resID <= 0 then return false end
         local changed, already, found = false, false, false
         pcall(function()
-            local ESyncOperation = import("ESyncOperation")
+            local ESyncOperation = import(_4rs("\137\204\218\240\231\234\198\249\236\251\232\253\224\230\231"))
             local net = comp.NetAvatarData
             if not net then return end
             local applyData = net.SlotSyncData
@@ -24191,14 +24142,14 @@ return (function()
                 local patternID = tonumber(opts.pattern) or 0
                 if not target or not colorID then return end
                 for _, field in ipairs({
-                    "ColorID", "ColorId", "colorID", "color_id", "Color",
-                    "color"
+                    _4rs("\075\008\036\039\036\057\002\015"), _4rs("\047\108\064\067\064\093\102\075"), _4rs("\047\076\064\067\064\093\102\107"), _4rs("\132\231\235\232\235\246\219\237\224"), _4rs("\037\102\074\073\074\087"),
+                    _4rs("\009\106\102\101\102\123")
                 }) do
                     pcall(function() target[field] = colorID end)
                 end
                 for _, field in ipairs({
-                    "PatternID", "PatternId", "patternID", "pattern_id",
-                    "Pattern", "pattern"
+                    _4rs("\105\057\008\029\029\012\027\007\032\045"), _4rs("\077\029\044\057\057\040\063\035\004\041"), _4rs("\077\061\044\057\057\040\063\035\004\009"), _4rs("\162\210\195\214\214\199\208\204\253\203\198"),
+                    _4rs("\067\019\034\055\055\038\049\045"), _4rs("\039\087\070\083\083\066\085\073")
                 }) do
                     pcall(function()
                         target[field] = patternID
@@ -24207,7 +24158,7 @@ return (function()
                 pcall(function()
                     local custom = target.CustomInfo
                     if slua and slua.IndexReference then
-                        custom = slua.IndexReference(target, "CustomInfo") or
+                        custom = slua.IndexReference(target, _4rs("\097\034\020\018\021\014\012\040\015\007\014")) or
                                      custom
                     end
                     if custom then
@@ -24251,7 +24202,7 @@ return (function()
 
             if not found then
                 F.ensureSkinDownload(resID)
-                local entry = import("AvatarSyncData")()
+                local entry = import(_4rs("\003\066\117\098\119\098\113\080\122\109\096\071\098\119\098"))()
                 entry.SlotID = slotID
                 entry.ItemId = resID
                 if entry.ItemID ~= nil then entry.ItemID = resID end
@@ -24302,8 +24253,8 @@ return (function()
             not slotName then return false end
         local ok = false
         pcall(function()
-            local EAvatarSlotType = import("EAvatarSlotType")
-            local ESyncOperation = import("ESyncOperation")
+            local EAvatarSlotType = import(_4rs("\223\154\158\169\190\171\190\173\140\179\176\171\139\166\175\186"))
+            local ESyncOperation = import(_4rs("\137\204\218\240\231\234\198\249\236\251\232\253\224\230\231"))
             local slot = EAvatarSlotType[slotName]
             if not slot then return end
             local sync = comp.GetSlotSyncData and comp:GetSlotSyncData(slot)
@@ -24327,7 +24278,7 @@ return (function()
 
     function F.patchHatNetAvatar(comp, hatRes)
         return F.patchWearNetAvatar(comp, hatRes,
-                                    "EAvatarSlotType_HatEquipemtSlot")
+                                    _4rs("\079\010\014\057\046\059\046\061\028\035\032\059\027\054\063\042\016\007\046\059\010\062\058\038\063\042\034\059\028\035\032\059"))
     end
 
     function F.matchApplyWearItem(char, resID, slotID, label, opts)
@@ -24375,8 +24326,8 @@ return (function()
 
         local ok = false
         pcall(function()
-            local EAvatarSlotType = import("EAvatarSlotType")
-            local ESyncOperation = import("ESyncOperation")
+            local EAvatarSlotType = import(_4rs("\223\154\158\169\190\171\190\173\140\179\176\171\139\166\175\186"))
+            local ESyncOperation = import(_4rs("\137\204\218\240\231\234\198\249\236\251\232\253\224\230\231"))
             local net = comp.NetAvatarData
             local applyData = net and net.SlotSyncData
 
@@ -24414,7 +24365,7 @@ return (function()
 
                     if not found then
                         F.ensureSkinDownload(resID)
-                        local entry = import("AvatarSyncData")()
+                        local entry = import(_4rs("\003\066\117\098\119\098\113\080\122\109\096\071\098\119\098"))()
                         entry.SlotID = slotID
                         entry.ItemId = resID
                         entry.ItemID = resID
@@ -24428,7 +24379,7 @@ return (function()
                 
                 _G.FaceWearStateCache = _G.FaceWearStateCache or {}
                 
-                local cacheKey = tostring(comp) .. "_" .. tostring(slotID)
+                local cacheKey = tostring(comp) .. _4rs("\142\209") .. tostring(slotID)
 
                 if needRep or _G.FaceWearStateCache[cacheKey] ~= resID then
                     
@@ -24459,10 +24410,10 @@ return (function()
 
             
             forceApplySlot(maskRes, F.CUST_SLOT.FaceEquipemtSlot,
-                           "EAvatarSlotType_FaceEquipemtSlot")
+                           _4rs("\072\013\009\062\041\060\041\058\027\036\039\060\028\049\056\045\023\014\041\043\045\013\057\061\033\056\045\037\060\027\036\039\060"))
             
             forceApplySlot(glassRes, F.CUST_SLOT.GlassEquipemtSlot,
-                           "EAvatarSlotType_GlassEquipemtSlot")
+                           _4rs("\047\106\110\089\078\091\078\093\124\067\064\091\123\086\095\074\112\104\067\078\092\092\106\094\090\070\095\074\066\091\124\067\064\091"))
 
             
             if ok and comp.OnRep_BodySlotStateChanged then
@@ -24476,7 +24427,7 @@ return (function()
         local fixed = MATCH_CONFIG[configKey] and
                           tonumber(MATCH_CONFIG[configKey])
         if fixed and fixed > 0 then return fixed end
-        local persistKey = cacheResKey and cacheResKey:gsub("Res$", "")
+        local persistKey = cacheResKey and cacheResKey:gsub(_4rs("\159\205\250\236\187"), "")
         if persistKey and PERSIST.configSlots then
             local pr = tonumber(PERSIST.configSlots[persistKey])
             if pr and pr > 0 then return pr end
@@ -24496,9 +24447,9 @@ return (function()
     
     
     local EQUIP_FAMILY_TABLES = {
-        "BackpackMapping", "BackPackMapping", "BagMapping",
-        "BackpackSkinMapping", "BagSkinMapping", "HelmetMapping",
-        "HelmetSkinMapping", "HeadMapping"
+        _4rs("\106\040\011\009\001\026\011\009\001\039\011\026\026\003\004\013"), _4rs("\134\196\231\229\237\214\231\229\237\203\231\246\246\239\232\225"), _4rs("\108\046\013\011\033\013\028\028\005\002\011"),
+        _4rs("\170\232\203\201\193\218\203\201\193\249\193\195\196\231\203\218\218\195\196\205"), _4rs("\172\238\205\203\255\199\197\194\225\205\220\220\197\194\203"), _4rs("\227\171\134\143\142\134\151\174\130\147\147\138\141\132"),
+        _4rs("\036\108\065\072\073\065\080\119\079\077\074\105\069\084\084\077\074\067"), _4rs("\018\090\119\115\118\095\115\098\098\123\124\117")
     }
 
     
@@ -24537,12 +24488,12 @@ return (function()
             for _, tableName in ipairs(EQUIP_FAMILY_TABLES) do
                 row = CDataTable.GetTableData(tableName, resID)
                 if not row and CDataTable.GetTableDataByFilter then
-                    row = CDataTable.GetTableDataByFilter(tableName, "SkinID",
+                    row = CDataTable.GetTableDataByFilter(tableName, _4rs("\103\052\012\014\009\046\035"),
                                                           resID)
                     if not row then
                         for level = 1, 3 do
                             row = CDataTable.GetTableDataByFilter(
-                                      tableName, "SkinItemIDLv" .. level,
+                                      tableName, _4rs("\132\215\239\237\234\205\240\225\233\205\192\200\242") .. level,
                                       resID)
                             if row then break end
                         end
@@ -24628,7 +24579,7 @@ return (function()
         end
         
         local rs = tostring(n)
-        if #rs == 10 and (rs:sub(1, 6) == "150100" or rs:sub(1, 6) == "150200") then
+        if #rs == 10 and (rs:sub(1, 6) == _4rs("\227\210\214\211\210\211\211") or rs:sub(1, 6) == _4rs("\003\050\054\051\049\051\051")) then
             local d = tonumber(rs:sub(7, 7))
             if d ~= nil then
                 if d <= 1 then return 1 end
@@ -24639,12 +24590,12 @@ return (function()
         
         local got = nil
         pcall(function()
-            local BU = import("BackpackUtils")
+            local BU = import(_4rs("\172\238\205\207\199\220\205\207\199\249\216\197\192\223"))
             if BU then
-                if type(BU.GetEquipmentHelmetLevel) == "function" then
+                if type(BU.GetEquipmentHelmetLevel) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     got = tonumber(BU.GetEquipmentHelmetLevel(n))
                 end
-                if not got and type(BU.GetEquipmentBagLevel) == "function" then
+                if not got and type(BU.GetEquipmentBagLevel) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     got = tonumber(BU.GetEquipmentBagLevel(n))
                 end
             end
@@ -24674,7 +24625,7 @@ return (function()
                          Game:GetPlayerController(0) or nil
             end
             if not pc then
-                FourRDiag("EQUIP_AVATAR", "no pc", 10)
+                FourRDiag(_4rs("\028\089\077\073\085\076\067\093\074\093\072\093\078"), _4rs("\110\000\001\078\030\013"), 10)
                 return
             end
             local function physLevel(wantedSubType)
@@ -24684,7 +24635,7 @@ return (function()
                     if phys and phys > 0 then
                         local got = nil
                         pcall(function()
-                            local BU = import("BackpackUtils")
+                            local BU = import(_4rs("\172\238\205\207\199\220\205\207\199\249\216\197\192\223"))
                             local fn = BU and
                                            (wantedSubType == 501 and
                                                 BU.GetEquipmentBagLevel or
@@ -24736,24 +24687,24 @@ return (function()
                             eq
                     end
                 end)
-                FourRDiag("EQUIP_AVATAR",
-                          "bag=" .. tostring(eq.BagAvatar) ..
-                              " helmet=" .. tostring(eq.HelmetAvatar), 10)
+                FourRDiag(_4rs("\028\089\077\073\085\076\067\093\074\093\072\093\078"),
+                          _4rs("\169\203\200\206\148") .. tostring(eq.BagAvatar) ..
+                              _4rs("\006\038\110\099\106\107\099\114\059") .. tostring(eq.HelmetAvatar), 10)
             end
         end)
     end
     function F.getEquippedArmorItemID(wantedSubType)
         local found = 0
         pcall(function()
-            local lib = import("STExtraBlueprintFunctionLibrary")
-            local utils = import("BackpackUtils")
+            local lib = import(_4rs("\137\218\221\204\241\253\251\232\203\229\252\236\249\251\224\231\253\207\252\231\234\253\224\230\231\197\224\235\251\232\251\240"))
+            local utils = import(_4rs("\172\238\205\207\199\220\205\207\199\249\216\197\192\223"))
             local pc, char, comp
 
             
             
             
             pcall(function()
-                local gd = require("GameLua.GameCore.Data.GameplayData")
+                local gd = require(_4rs("\244\179\149\153\145\184\129\149\218\179\149\153\145\183\155\134\145\218\176\149\128\149\218\179\149\153\145\132\152\149\141\176\149\128\149"))
                 pc = gd and gd.GetPlayerController and gd.GetPlayerController()
             end)
             char = F.getLocalChar and F.getLocalChar() or nil
@@ -24769,20 +24720,20 @@ return (function()
                 comp = pc and lib.GetBackpackComponentFromController(pc)
             end
             if not comp or not slua.isValid(comp) then
-                F.skinDiag("ARMOR_SCAN",
-                           "wanted=" .. tostring(wantedSubType) ..
-                               " no active backpack component", 3)
+                F.skinDiag(_4rs("\004\069\086\073\075\086\091\087\071\069\074"),
+                           _4rs("\157\234\252\243\233\248\249\160") .. tostring(wantedSubType) ..
+                               _4rs("\020\052\122\123\052\117\119\096\125\098\113\052\118\117\119\127\100\117\119\127\052\119\123\121\100\123\122\113\122\096"), 3)
                 return
             end
             local armors = utils.GetEuqippedArmorInBackpack(comp)
             local scanned = {}
             for _, armor in pairs(armors or {}) do
-                local defineID = slua.IndexReference(armor, "DefineID")
+                local defineID = slua.IndexReference(armor, _4rs("\137\205\236\239\224\231\236\192\205"))
                 local itemID = defineID and tonumber(defineID.TypeSpecificID) or
                                    0
                 local data = itemID > 0 and F.cfg(itemID)
                 local subType = data and tonumber(data.ItemSubType) or 0
-                scanned[#scanned + 1] = tostring(itemID) .. ":" ..
+                scanned[#scanned + 1] = tostring(itemID) .. _4rs("\015\053") ..
                                             tostring(subType)
                 
                 
@@ -24795,9 +24746,9 @@ return (function()
                     break
                 end
             end
-            F.skinDiag("ARMOR_SCAN",
-                       "wanted=" .. tostring(wantedSubType) .. " entries=" ..
-                           table.concat(scanned, ",") .. " found=" ..
+            F.skinDiag(_4rs("\004\069\086\073\075\086\091\087\071\069\074"),
+                       _4rs("\157\234\252\243\233\248\249\160") .. tostring(wantedSubType) .. _4rs("\250\218\159\148\142\136\147\159\137\199") ..
+                           table.concat(scanned, _4rs("\091\119")) .. _4rs("\251\219\157\148\142\149\159\198") ..
                            tostring(found), 3)
         end)
         return found
@@ -24808,7 +24759,7 @@ return (function()
         local level = 1
         local detected = false
         pcall(function()
-            local utils = import("BackpackUtils")
+            local utils = import(_4rs("\172\238\205\207\199\220\205\207\199\249\216\197\192\223"))
             if wantedSubType == 501 and utils.GetEquipmentBagLevel then
                 local value = tonumber(utils.GetEquipmentBagLevel(itemID))
                 if value and value >= 1 and value <= 3 then
@@ -24861,9 +24812,9 @@ return (function()
     function F.applyEquipSkinToComp(comp, bagRes, helmetRes)
         local applied, requested, completed = false, 0, 0
         pcall(function()
-            local EAvatarSlotType = import("EAvatarSlotType")
-            local ESyncOperation = import("ESyncOperation")
-            local BackpackUtils = import("BackpackUtils")
+            local EAvatarSlotType = import(_4rs("\223\154\158\169\190\171\190\173\140\179\176\171\139\166\175\186"))
+            local ESyncOperation = import(_4rs("\137\204\218\240\231\234\198\249\236\251\232\253\224\230\231"))
+            local BackpackUtils = import(_4rs("\172\238\205\207\199\220\205\207\199\249\216\197\192\223"))
             local function doSlot(slotEnum, res, levelFn, lastKey, wantedSubType)
                 res = tonumber(res) or 0
                 if res <= 0 or not slotEnum then return end
@@ -24896,18 +24847,18 @@ return (function()
                 if lvl > 3 then lvl = 3 end
                 local target = F.levelSkinID(res, lvl)
                 if target <= 0 then
-                    F.skinDiag("EQUIPMENT_FAIL",
-                               "slot=" .. tostring(lastKey) .. " selected=" ..
-                                   tostring(res) .. " level=" .. tostring(lvl) ..
-                                   " target unresolved", 0)
+                    F.skinDiag(_4rs("\190\251\239\235\247\238\243\251\240\234\225\248\255\247\242"),
+                               _4rs("\037\086\073\074\081\024") .. tostring(lastKey) .. _4rs("\150\182\229\243\250\243\245\226\243\242\171") ..
+                                   tostring(res) .. _4rs("\127\095\019\026\009\026\019\066") .. tostring(lvl) ..
+                                   _4rs("\160\128\212\193\210\199\197\212\128\213\206\210\197\211\207\204\214\197\196"), 0)
                     return
                 end
-                F.skinDiag("EQUIPMENT_RESOLVE",
-                           "slot=" .. tostring(lastKey) .. " selected=" ..
-                               tostring(res) .. " physical=" ..
-                               tostring(physicalID) .. " level=" ..
-                               tostring(lvl) .. " target=" .. tostring(target) ..
-                               " current=" .. tostring(cur), 3)
+                F.skinDiag(_4rs("\093\024\012\008\020\013\016\024\019\009\002\015\024\014\018\017\011\024"),
+                           _4rs("\037\086\073\074\081\024") .. tostring(lastKey) .. _4rs("\150\182\229\243\250\243\245\226\243\242\171") ..
+                               tostring(res) .. _4rs("\005\037\117\109\124\118\108\102\100\105\056") ..
+                               tostring(physicalID) .. _4rs("\127\095\019\026\009\026\019\066") ..
+                               tostring(lvl) .. _4rs("\254\222\138\159\140\153\155\138\195") .. tostring(target) ..
+                               _4rs("\019\051\112\102\097\097\118\125\103\046") .. tostring(cur), 3)
                 F.ensureSkinDownload(target)
 
                 if sync then
@@ -24935,7 +24886,7 @@ return (function()
                 local net = comp.NetAvatarData
                 local applyData = net and net.SlotSyncData
                 if applyData and slua.isValid(applyData) then
-                    local entry = import("AvatarSyncData")()
+                    local entry = import(_4rs("\003\066\117\098\119\098\113\080\122\109\096\071\098\119\098"))()
                     entry.SlotID = slotEnum
                     entry.ItemId = target
                     if entry.ItemID ~= nil then
@@ -24956,18 +24907,18 @@ return (function()
             end
             doSlot(EAvatarSlotType.EAvatarSlotType_BackpackEquipemtSlot, bagRes,
                    BackpackUtils and BackpackUtils.GetEquipmentBagLevel,
-                   "lastBagWrite", 501)
+                   _4rs("\248\148\153\139\140\186\153\159\175\138\145\140\157"), 501)
             doSlot(EAvatarSlotType.EAvatarSlotType_HelmetEquipemtSlot,
                    helmetRes,
                    BackpackUtils and BackpackUtils.GetEquipmentHelmetLevel,
-                   "lastHelmetWrite", 502)
+                   _4rs("\112\028\017\003\004\056\021\028\029\021\004\039\002\025\004\021"), 502)
         end)
         local complete = requested == completed
-        F.skinDiag(complete and ("EQUIPMENT") or ("EQUIPMENT_FAIL"),
-                   "bag=" .. tostring(bagRes) .. " helmet=" ..
-                       tostring(helmetRes) .. " requested=" ..
-                       tostring(requested) .. " completed=" ..
-                       tostring(completed) .. " changed=" .. tostring(applied),
+        F.skinDiag(complete and (_4rs("\166\227\247\243\239\246\235\227\232\242")) or (_4rs("\190\251\239\235\247\238\243\251\240\234\225\248\255\247\242")),
+                   _4rs("\169\203\200\206\148") .. tostring(bagRes) .. _4rs("\006\038\110\099\106\107\099\114\059") ..
+                       tostring(helmetRes) .. _4rs("\063\031\077\090\078\074\090\076\075\090\091\002") ..
+                       tostring(requested) .. _4rs("\177\145\210\222\220\193\221\212\197\212\213\140") ..
+                       tostring(completed) .. _4rs("\037\005\070\077\068\075\066\064\065\024") .. tostring(applied),
                    complete and 3 or 0)
         return applied, complete
     end
@@ -24997,7 +24948,7 @@ return (function()
 
     function F.startEquipmentSkinWatcher()
         if _G.AddOutfitEquipmentSkinWatcherActive then return true end
-        local okTicker, ticker = pcall(require, "common.time_ticker")
+        local okTicker, ticker = pcall(require, _4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
         if not okTicker or not ticker or not ticker.AddTimerLoop then
             return false
         end
@@ -25012,11 +24963,11 @@ return (function()
             local char = F.getLocalChar()
             if not char or not slua.isValid(char) then return end
 
-            local bagRes = F.getDesiredWear("bagRes", "bagRes",
-                                            "AddOutfitLastLobbyBagRes",
+            local bagRes = F.getDesiredWear(_4rs("\123\025\026\028\041\030\008"), _4rs("\123\025\026\028\041\030\008"),
+                                            _4rs("\117\052\017\017\058\000\001\019\028\001\057\020\006\001\057\026\023\023\012\055\020\018\039\016\006"),
                                             F.syncBodyCacheFromLobby)
-            local helmetRes = F.getDesiredWear("helmetRes", "helmetRes",
-                                               "AddOutfitLastLobbyHelmetRes",
+            local helmetRes = F.getDesiredWear(_4rs("\242\154\151\158\159\151\134\160\151\129"), _4rs("\242\154\151\158\159\151\134\160\151\129"),
+                                               _4rs("\236\173\136\136\163\153\152\138\133\152\160\141\159\152\160\131\142\142\149\164\137\128\129\137\152\190\137\159"),
                                                F.syncBodyCacheFromLobby)
             if (tonumber(bagRes) or 0) <= 0 and (tonumber(helmetRes) or 0) <= 0 then
                 return
@@ -25043,11 +24994,11 @@ return (function()
                 if not (self.IsSelf and self:IsSelf()) then
                     return
                 end
-                local bagRes = F.getDesiredWear("bagRes", "bagRes",
-                                                "AddOutfitLastLobbyBagRes",
+                local bagRes = F.getDesiredWear(_4rs("\123\025\026\028\041\030\008"), _4rs("\123\025\026\028\041\030\008"),
+                                                _4rs("\117\052\017\017\058\000\001\019\028\001\057\020\006\001\057\026\023\023\012\055\020\018\039\016\006"),
                                                 F.syncBodyCacheFromLobby)
-                local helmetRes = F.getDesiredWear("helmetRes", "helmetRes",
-                                                   "AddOutfitLastLobbyHelmetRes",
+                local helmetRes = F.getDesiredWear(_4rs("\242\154\151\158\159\151\134\160\151\129"), _4rs("\242\154\151\158\159\151\134\160\151\129"),
+                                                   _4rs("\236\173\136\136\163\153\152\138\133\152\160\141\159\152\160\131\142\142\149\164\137\128\129\137\152\190\137\159"),
                                                    F.syncBodyCacheFromLobby)
                 local applied = false
                 if (tonumber(bagRes) or 0) > 0 or (tonumber(helmetRes) or 0) > 0 then
@@ -25077,7 +25028,7 @@ return (function()
         end
         pcall(function()
             local MCAC = require(
-                             "GameLua.Mod.TPlan.Component.MetroCharacterAvatarComponent")
+                             _4rs("\176\247\209\221\213\252\197\209\158\253\223\212\158\228\224\220\209\222\158\243\223\221\192\223\222\213\222\196\158\253\213\196\194\223\243\216\209\194\209\211\196\213\194\241\198\209\196\209\194\243\223\221\192\223\222\213\222\196"))
             if MCAC._AddOutfitRectifyHooked then return end
             MCAC._AddOutfitRectifyHooked = true
             local o = MCAC.ProcessClientAvatarRectify
@@ -25121,29 +25072,29 @@ return (function()
         local pieces = {}
         if not F.getDesiredOutfit() then
             pieces[#pieces + 1] = {
-                F.getDesiredWear("tshirtRes", "tshirtRes",
-                                 "AddOutfitLastLobbyTshirtRes",
+                F.getDesiredWear(_4rs("\183\195\196\223\222\197\195\229\210\196"), _4rs("\183\195\196\223\222\197\195\229\210\196"),
+                                 _4rs("\177\240\213\213\254\196\197\215\216\197\253\208\194\197\253\222\211\211\200\229\194\217\216\195\197\227\212\194"),
                                  F.syncBodyCacheFromLobby),
-                F.CUST_SLOT.ClothesEquipemtSlot, "ØªÙØ´Ø±Øª"
+                F.CUST_SLOT.ClothesEquipemtSlot, _4rs("\247\047\093\046\125\047\067\047\070\047\093")
             }
         end
         pieces[#pieces + 1] = {
-            F.getDesiredWear("pantsRes", "pantsRes",
-                             "AddOutfitLastLobbyPantsRes",
+            F.getDesiredWear(_4rs("\032\080\065\078\084\083\114\069\083"), _4rs("\032\080\065\078\084\083\114\069\083"),
+                             _4rs("\026\091\126\126\085\111\110\124\115\110\086\123\105\110\086\117\120\120\099\074\123\116\110\105\072\127\105"),
                              F.syncBodyCacheFromLobby),
-            F.CUST_SLOT.PantsEquipemtSlot, "Ø³Ø±ÙØ§Ù"
+            F.CUST_SLOT.PantsEquipemtSlot, _4rs("\189\101\014\101\012\100\053\101\026\100\057")
         }
         pieces[#pieces + 1] = {
-            F.getDesiredWear("shoesRes", "shoesRes",
-                             "AddOutfitLastLobbyShoesRes",
+            F.getDesiredWear(_4rs("\163\208\203\204\198\208\241\198\208"), _4rs("\163\208\203\204\198\208\241\198\208"),
+                             _4rs("\157\220\249\249\210\232\233\251\244\233\209\252\238\233\209\242\255\255\228\206\245\242\248\238\207\248\238"),
                              F.syncBodyCacheFromLobby),
-            F.CUST_SLOT.ShoesEquipemtSlot, "Ø­Ø°Ø§Ø¡"
+            F.CUST_SLOT.ShoesEquipemtSlot, _4rs("\095\135\242\135\239\135\248\135\254")
         }
         pieces[#pieces + 1] = {
-            F.getDesiredWear("glovesRes", "glovesRes",
-                             "AddOutfitLastLobbyGlovesRes",
+            F.getDesiredWear(_4rs("\004\099\104\107\114\097\119\086\097\119"), _4rs("\004\099\104\107\114\097\119\086\097\119"),
+                             _4rs("\253\188\153\153\178\136\137\155\148\137\177\156\142\137\177\146\159\159\132\186\145\146\139\152\142\175\152\142"),
                              F.syncBodyCacheFromLobby),
-            F.CUST_SLOT.HandEffectEquipemtSlot, "ÙÙØ§Ø²Ø§Øª"
+            F.CUST_SLOT.HandEffectEquipemtSlot, _4rs("\062\231\188\231\191\230\153\230\140\230\153\230\148")
         }
         local any, okAll = false, true
         for _, p in ipairs(pieces) do
@@ -25155,11 +25106,11 @@ return (function()
         end
         local anyAir = F.applyAirborneSlots(char, false)
         if anyAir then any = true end
-        local bagRes = F.getDesiredWear("bagRes", "bagRes",
-                                        "AddOutfitLastLobbyBagRes",
+        local bagRes = F.getDesiredWear(_4rs("\123\025\026\028\041\030\008"), _4rs("\123\025\026\028\041\030\008"),
+                                        _4rs("\117\052\017\017\058\000\001\019\028\001\057\020\006\001\057\026\023\023\012\055\020\018\039\016\006"),
                                         F.syncBodyCacheFromLobby)
-        local helmetRes = F.getDesiredWear("helmetRes", "helmetRes",
-                                           "AddOutfitLastLobbyHelmetRes",
+        local helmetRes = F.getDesiredWear(_4rs("\242\154\151\158\159\151\134\160\151\129"), _4rs("\242\154\151\158\159\151\134\160\151\129"),
+                                           _4rs("\236\173\136\136\163\153\152\138\133\152\160\141\159\152\160\131\142\142\149\164\137\128\129\137\152\190\137\159"),
                                            F.syncBodyCacheFromLobby)
         if (tonumber(bagRes) or 0) > 0 or (tonumber(helmetRes) or 0) > 0 then
             any = true
@@ -25181,7 +25132,7 @@ return (function()
     function F.matchApplyAllSlots(char)
         if not F.isEnabled() then return false end
         if not char then return false end
-        F.logSkinSlotDetails("match_apply")
+        F.logSkinSlotDetails(_4rs("\072\037\041\060\043\032\023\041\056\056\036\049"))
         F.syncGlobalWearSkins()
         local comp = F.getAvatarComp2(char)
         if not comp then return false end
@@ -25224,11 +25175,11 @@ return (function()
 
         F.applyAirborneSlots(char, false)
 
-        local bagRes = F.getDesiredWear("bagRes", "bagRes",
-                                        "AddOutfitLastLobbyBagRes",
+        local bagRes = F.getDesiredWear(_4rs("\123\025\026\028\041\030\008"), _4rs("\123\025\026\028\041\030\008"),
+                                        _4rs("\117\052\017\017\058\000\001\019\028\001\057\020\006\001\057\026\023\023\012\055\020\018\039\016\006"),
                                         F.syncBodyCacheFromLobby)
-        local helmetRes = F.getDesiredWear("helmetRes", "helmetRes",
-                                           "AddOutfitLastLobbyHelmetRes",
+        local helmetRes = F.getDesiredWear(_4rs("\242\154\151\158\159\151\134\160\151\129"), _4rs("\242\154\151\158\159\151\134\160\151\129"),
+                                           _4rs("\236\173\136\136\163\153\152\138\133\152\160\141\159\152\160\131\142\142\149\164\137\128\129\137\152\190\137\159"),
                                            F.syncBodyCacheFromLobby)
         if (tonumber(bagRes) or 0) > 0 or (tonumber(helmetRes) or 0) > 0 then
             ok = F.matchApplyEquipmentSkin(char, bagRes, helmetRes) and ok
@@ -25237,11 +25188,11 @@ return (function()
         
         ok = F.applySelectedGrenadeSkin() and ok
 
-        F.skinDiag(ok and ("MATCH_SLOTS") or ("MATCH_SLOTS_FAIL"),
-                   "wearEntries=" .. tostring(#entries) .. " bag=" ..
-                       tostring(bagRes) .. " helmet=" ..
-                       tostring(helmetRes) .. " grenade=" ..
-                       tostring(F.cache().grenadeRes) .. " result=" ..
+        F.skinDiag(ok and (_4rs("\052\121\117\096\119\124\107\103\120\123\096\103")) or (_4rs("\076\001\013\024\015\004\019\031\000\003\024\031\019\010\013\005\000")),
+                   _4rs("\155\236\254\250\233\222\245\239\233\242\254\232\166") .. tostring(#entries) .. _4rs("\142\174\236\239\233\179") ..
+                       tostring(bagRes) .. _4rs("\006\038\110\099\106\107\099\114\059") ..
+                       tostring(helmetRes) .. _4rs("\154\186\253\232\255\244\251\254\255\167") ..
+                       tostring(F.cache().grenadeRes) .. _4rs("\233\201\155\140\154\156\133\157\212") ..
                        tostring(ok), ok and 3 or 0)
 
         return ok
@@ -25287,8 +25238,8 @@ return (function()
             end
             if not found then
                 F.ensureSkinDownload(hatRes)
-                local ESyncOperation = import("ESyncOperation")
-                local entry = import("AvatarSyncData")()
+                local ESyncOperation = import(_4rs("\137\204\218\240\231\234\198\249\236\251\232\253\224\230\231"))
+                local entry = import(_4rs("\003\066\117\098\119\098\113\080\122\109\096\071\098\119\098"))()
                 entry.SlotID = slotID
                 entry.ItemId = hatRes
                 entry.ItemID = hatRes
@@ -25349,7 +25300,7 @@ return (function()
         for i = 0, math.min(count - 1, 15) do
             local ok2, att = pcall(function() return arr:Get(i) end)
             if ok2 and att then
-                local ok3, defRef = pcall(slua.IndexReference, att, "defineID")
+                local ok3, defRef = pcall(slua.IndexReference, att, _4rs("\109\009\008\011\004\003\008\036\041"))
                 if ok3 and defRef then
                     local tid = 0
                     pcall(function()
@@ -25367,14 +25318,14 @@ return (function()
         if weaponResID <= 0 then return 0 end
         local found = 0
         pcall(function()
-            local wc = CDataTable.GetTableData("WeaponConfig", weaponResID)
+            local wc = CDataTable.GetTableData(_4rs("\224\183\133\129\144\143\142\163\143\142\134\137\135"), weaponResID)
             if wc then
                 found = tonumber(wc.WeaponID or wc.WeaponId or wc.weaponID or 0)
             end
         end)
         if found > 0 then return found end
         pcall(function()
-            local ic = CDataTable.GetTableData("Item", weaponResID)
+            local ic = CDataTable.GetTableData(_4rs("\134\207\242\227\235"), weaponResID)
             if ic then
                 found = tonumber(ic.WeaponID or ic.weaponId or 0)
             end
@@ -25430,7 +25381,7 @@ return (function()
 
         local avatarMatch = nil
         pcall(function()
-            local AU = import("AvatarUtils")
+            local AU = import(_4rs("\038\103\080\071\082\071\084\115\082\079\074\085"))
             local weaponBase = AU.GetWeaponAvatarParentID(AU.GetBPIDByResID(
                                                               weaponResID),
                                                           false)
@@ -25481,7 +25432,7 @@ return (function()
                 if not arr or not slua.isValid(arr) then return end
                 local att = arr:Get(GUN_MASTER_SYN_SLOT)
                 if not att then return end
-                id = slua.IndexReference(att, "defineID").TypeSpecificID or 0
+                id = slua.IndexReference(att, _4rs("\109\009\008\011\004\003\008\036\041")).TypeSpecificID or 0
             end
         end)
         return id
@@ -25549,10 +25500,10 @@ return (function()
         if _G.AddOutfitBackpackSkinHooked then return true end
 
         local ok, WIIB = pcall(require,
-                               "GameLua.Mod.BaseMod.Client.Backpack.WeaponInfoItemBase")
+                               _4rs("\111\040\014\002\010\035\026\014\065\034\000\011\065\045\014\028\010\034\000\011\065\044\003\006\010\001\027\065\045\014\012\004\031\014\012\004\065\056\010\014\031\000\001\038\001\009\000\038\027\010\002\045\014\028\010"))
         local impl = ok and WIIB and WIIB.__inner_impl
         local original = impl and impl.UpdateWeaponAppearanceInfo
-        if type(original) ~= "function" then return false end
+        if type(original) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return false end
 
         impl.UpdateWeaponAppearanceInfo =
             function(self, typeSpecificID, battleData, dragOrigin)
@@ -25616,16 +25567,16 @@ return (function()
     function F.hookWeaponSlotKillCounterIcon()
         if _G.AddOutfitWeaponSlotCounterHooked then return true end
         local ok, SlotUI = pcall(require,
-                                 "GameLua.Mod.BaseMod.Client.MainControlUI.SwitchWeaponSlotMode2")
+                                 _4rs("\208\151\177\189\181\156\165\177\254\157\191\180\254\146\177\163\181\157\191\180\254\147\188\185\181\190\164\254\157\177\185\190\147\191\190\164\162\191\188\133\153\254\131\167\185\164\179\184\135\181\177\160\191\190\131\188\191\164\157\191\180\181\226"))
         local impl = ok and SlotUI and SlotUI.__inner_impl
         local original = impl and impl.CheckShowKCIcon
-        if type(original) ~= "function" then return false end
+        if type(original) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return false end
 
         impl.CheckShowKCIcon = function(self)
             local results = {pcall(original, self)}
             pcall(function()
                 if not self.KillCounterImg then return end
-                local visibility = import("ESlateVisibility")
+                local visibility = import(_4rs("\050\119\097\094\083\070\087\100\091\065\091\080\091\094\091\070\075"))
                 if not (_G.VIPConfig and _G.VIPConfig.KillCountUI) then
                     self.KillCounterImg:SetVisibility(visibility.Collapsed)
                     return
@@ -25650,15 +25601,15 @@ return (function()
     function F.hookBackpackWeaponCounterBadge()
         if _G.AddOutfitBackpackWeaponCounterHooked then return true end
         local ok, WeaponUI = pcall(require,
-                                   "GameLua.Mod.BaseMod.Client.Backpack.MainWeaponInfoItemUI")
+                                   _4rs("\221\154\188\176\184\145\168\188\243\144\178\185\243\159\188\174\184\144\178\185\243\158\177\180\184\179\169\243\159\188\190\182\173\188\190\182\243\144\188\180\179\138\184\188\173\178\179\148\179\187\178\148\169\184\176\136\148"))
         local impl = ok and WeaponUI and WeaponUI.__inner_impl
         local original = impl and impl.UpdateKillCounter
-        if type(original) ~= "function" then return false end
+        if type(original) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return false end
 
         impl.UpdateKillCounter = function(self, show)
             local enabled = _G.VIPConfig and _G.VIPConfig.KillCountUI
             local panel = self.UIRoot and self.UIRoot.CanvasPanel_KillCounter
-            local visibility = import("ESlateVisibility")
+            local visibility = import(_4rs("\050\119\097\094\083\070\087\100\091\065\091\080\091\094\091\070\075"))
 
             if not enabled or not show then
                 if panel then
@@ -25680,7 +25631,7 @@ return (function()
             end
 
             local okUI, UIManager = pcall(require,
-                                          "client.slua_ui_framework.manager")
+                                          _4rs("\123\024\023\018\030\021\015\085\008\023\014\026\036\014\018\036\029\009\026\022\030\012\020\009\016\085\022\026\021\026\028\030\009"))
             if not okUI or not UIManager or not UIManager.UI_Config_InGame or
                 not UIManager.UI_Config_InGame.MainWeaponKillCounter then
                 return original(self, show)
@@ -25689,7 +25640,7 @@ return (function()
             local counterID = nil
             pcall(function()
                 local ModuleManager = require(
-                                          "client.module_framework.ModuleManager")
+                                          _4rs("\032\067\076\073\069\078\084\014\077\079\068\085\076\069\127\070\082\065\077\069\087\079\082\075\014\109\079\068\085\076\069\109\065\078\065\071\069\082"))
                 local logic = ModuleManager.GetModule(
                                   ModuleManager.CommonModuleConfig
                                       .LogicKillCounter)
@@ -25757,27 +25708,27 @@ return (function()
             pcall(function()
                 local rawList = nil
                 local itemCfg = CDataTable and CDataTable.GetTableData and
-                                    CDataTable.GetTableData("Item", weaponSkinID)
+                                    CDataTable.GetTableData(_4rs("\134\207\242\227\235"), weaponSkinID)
                 if itemCfg and itemCfg.BPID then
-                    local bpCfg = CDataTable.GetTableData("WeaponAttrBPTable",
+                    local bpCfg = CDataTable.GetTableData(_4rs("\061\106\088\092\077\082\083\124\073\073\079\127\109\105\092\095\081\088"),
                                                           itemCfg.BPID)
                     rawList = bpCfg and bpCfg.AttachmentSkinIDList or nil
                 end
                 if not rawList or rawList == "" then
-                    local mapCfg = CDataTable.GetTableData("WeaponSkinMapping",
+                    local mapCfg = CDataTable.GetTableData(_4rs("\122\045\031\027\010\021\020\041\017\019\020\055\027\010\010\019\020\029"),
                                                            weaponSkinID)
                     rawList = mapCfg and mapCfg.AttachmentSkinIDList or nil
                 end
-                if type(rawList) == "string" then
+                if type(rawList) == _4rs("\160\211\212\210\201\206\199") then
                     for baseText, skinText in rawList:gmatch(
-                                                  "(%d+)%s*[-:,]%s*(%d+)") do
+                                                  _4rs("\243\219\214\151\216\218\214\128\217\168\222\201\223\174\214\128\217\219\214\151\216\218")) do
                         local baseID, skinID = tonumber(baseText),
                                                tonumber(skinText)
                         if baseID and skinID and baseID > 0 and skinID > 0 then
                             dynamicMap[baseID] = skinID
                         end
                     end
-                elseif type(rawList) == "table" then
+                elseif type(rawList) == _4rs("\061\073\092\095\081\088") then
                     for baseKey, skinValue in pairs(rawList) do
                         local baseID, skinID = tonumber(baseKey),
                                                tonumber(skinValue)
@@ -25790,7 +25741,7 @@ return (function()
             cached = next(dynamicMap) and dynamicMap or false
             _G.__4RAttachmentTableCache[weaponSkinID] = cached
         end
-        if type(cached) == "table" then
+        if type(cached) == _4rs("\061\073\092\095\081\088") then
             local dynamicTarget = tonumber(
                                       cached[originalBaseID] or
                                           cached[baseAttachID]) or 0
@@ -25821,7 +25772,7 @@ return (function()
                           char.WeaponManagerComponent
         end)
         if not manager or not slua.isValid(manager) or
-            type(manager.GetAllInventoryWeaponList) ~= "function" then
+            type(manager.GetAllInventoryWeaponList) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
             return false
         end
         local weapons = manager:GetAllInventoryWeaponList(false)
@@ -25841,7 +25792,7 @@ return (function()
                     pcall(function()
                         local entry = data:Get(slot)
                         if not entry then return end
-                        local define = slua.IndexReference(entry, "defineID")
+                        local define = slua.IndexReference(entry, _4rs("\109\009\008\011\004\003\008\036\041"))
                         local current = define and
                                             tonumber(define.TypeSpecificID)
                         local base = current and _G.VipDirectAttachToBase and
@@ -25906,9 +25857,9 @@ return (function()
     function F.hookBackpackAttachmentSkinIcons()
         if _G.AddOutfitAttachmentInventoryIconHooked then return true end
         local ok, ItemUI = pcall(require,
-                                 "client.slua.component.item.ItemChildren.Common_Items_UIBP")
+                                 _4rs("\207\172\163\166\170\161\187\225\188\163\186\174\225\172\160\162\191\160\161\170\161\187\225\166\187\170\162\225\134\187\170\162\140\167\166\163\171\189\170\161\225\140\160\162\162\160\161\144\134\187\170\162\188\144\154\134\141\159"))
         local original = ok and ItemUI and ItemUI.InitView
-        if type(original) ~= "function" then return false end
+        if type(original) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return false end
 
         ItemUI.InitView = function(self, nItemId, nCount, nValidTime, extraData)
             local baseID = tonumber(nItemId) or 0
@@ -25947,10 +25898,10 @@ return (function()
     function F.hookBackpackArmorSkinIcons()
         if _G.AddOutfitBackpackArmorIconHooked then return true end
         local ok, ArmorUI = pcall(require,
-                                  "GameLua.Mod.BaseMod.Client.Backpack.BackPackArmorSlotUI")
+                                  _4rs("\101\034\004\008\000\041\016\004\075\040\010\001\075\039\004\022\000\040\010\001\075\038\009\012\000\011\017\075\039\004\006\014\021\004\006\014\075\039\004\006\014\053\004\006\014\036\023\008\010\023\054\009\010\017\048\044"))
         local impl = ok and ArmorUI and (ArmorUI.__inner_impl or ArmorUI)
         local original = impl and impl.ShowItemIcon
-        if type(original) ~= "function" then return false end
+        if type(original) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return false end
 
         impl.ShowItemIcon = function(self, itemData, avatarItemID)
             local results = {pcall(original, self, itemData, avatarItemID)}
@@ -25965,9 +25916,9 @@ return (function()
                                        0
                 if physicalID <= 0 then
                     local avatarID = tonumber(avatarItemID) or 0
-                    if hasResourcePrefix(avatarID, "150100") then
+                    if hasResourcePrefix(avatarID, _4rs("\227\210\214\211\210\211\211")) then
                         physicalID = F.getEquippedArmorItemID(501)
-                    elseif hasResourcePrefix(avatarID, "150200") then
+                    elseif hasResourcePrefix(avatarID, _4rs("\003\050\054\051\049\051\051")) then
                         physicalID = F.getEquippedArmorItemID(502)
                     end
                 end
@@ -25989,9 +25940,9 @@ return (function()
                 if subType == 504 then subType = 501 end
                 if subType == 505 then subType = 502 end
                 if subType ~= 501 and subType ~= 502 then
-                    if hasResourcePrefix(physicalID, "150100") then
+                    if hasResourcePrefix(physicalID, _4rs("\227\210\214\211\210\211\211")) then
                         subType = 501
-                    elseif hasResourcePrefix(physicalID, "150200") then
+                    elseif hasResourcePrefix(physicalID, _4rs("\003\050\054\051\049\051\051")) then
                         subType = 502
                     else
                         return
@@ -26000,12 +25951,12 @@ return (function()
 
                 local selected
                 if subType == 501 then
-                    selected = F.getDesiredWear("bagRes", "bagRes",
-                                                "AddOutfitLastLobbyBagRes",
+                    selected = F.getDesiredWear(_4rs("\123\025\026\028\041\030\008"), _4rs("\123\025\026\028\041\030\008"),
+                                                _4rs("\117\052\017\017\058\000\001\019\028\001\057\020\006\001\057\026\023\023\012\055\020\018\039\016\006"),
                                                 F.syncBodyCacheFromLobby)
                 else
-                    selected = F.getDesiredWear("helmetRes", "helmetRes",
-                                                "AddOutfitLastLobbyHelmetRes",
+                    selected = F.getDesiredWear(_4rs("\242\154\151\158\159\151\134\160\151\129"), _4rs("\242\154\151\158\159\151\134\160\151\129"),
+                                                _4rs("\236\173\136\136\163\153\152\138\133\152\160\141\159\152\160\131\142\142\149\164\137\128\129\137\152\190\137\159"),
                                                 F.syncBodyCacheFromLobby)
                 end
                 selected = tonumber(selected) or 0
@@ -26061,20 +26012,20 @@ return (function()
                 
                 paintSelectedSkinIcon()
                 pcall(function()
-                    local ticker = require("common.time_ticker")
+                    local ticker = require(_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
                     if not ticker or not ticker.AddTimerOnce then return end
                     for _, delay in ipairs({0.08, 0.35, 1.0, 2.5}) do
                         ticker.AddTimerOnce(delay, paintSelectedSkinIcon)
                     end
                 end)
-                F.skinDiag("ARMOR_ICON",
-                           "slot=" .. (subType == 501 and ("bag") or ("helmet")) ..
-                               " physical=" .. tostring(physicalID) ..
-                               " level=" .. tostring(level) .. " selected=" ..
-                               tostring(selected) .. " skin=" ..
-                               tostring(skinID) .. " ready=" ..
+                F.skinDiag(_4rs("\128\193\210\205\207\210\223\201\195\207\206"),
+                           _4rs("\037\086\073\074\081\024") .. (subType == 501 and (_4rs("\062\092\095\089")) or (_4rs("\181\221\208\217\216\208\193"))) ..
+                               _4rs("\005\037\117\109\124\118\108\102\100\105\056") .. tostring(physicalID) ..
+                               _4rs("\127\095\019\026\009\026\019\066") .. tostring(level) .. _4rs("\150\182\229\243\250\243\245\226\243\242\171") ..
+                               tostring(selected) .. _4rs("\117\085\006\030\028\027\072") ..
+                               tostring(skinID) .. _4rs("\034\002\080\071\067\070\091\031") ..
                                tostring(F.isResourcesReady(skinID)) ..
-                               " icon=" .. tostring(icon), 1)
+                               _4rs("\255\223\150\156\144\145\194") .. tostring(icon), 1)
             end)
 
             local unpackResult = table.unpack or unpack
@@ -26088,9 +26039,9 @@ return (function()
     function F.hookWardrobeArmorIcon()
         if _G.AddOutfitWardrobeArmorIconHooked then return true end
         local okGrid, GridItem = pcall(require,
-                                       "client.slua.umg.Wardrobe.Item.Common_Items_Goods_UIBP")
+                                       _4rs("\068\039\040\045\033\042\048\106\055\040\049\037\106\049\041\035\106\019\037\054\032\054\043\038\033\106\013\048\033\041\106\007\043\041\041\043\042\027\013\048\033\041\055\027\003\043\043\032\055\027\017\013\006\020"))
         local impl = okGrid and GridItem and (GridItem.__inner_impl or GridItem)
-        if not impl or type(impl.RefreshItem) ~= "function" then
+        if not impl or type(impl.RefreshItem) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
             return false
         end
 
@@ -26117,12 +26068,12 @@ return (function()
 
                 local equippedRes
                 if isBag then
-                    equippedRes = F.getDesiredWear("bagRes", "bagRes",
-                                                   "AddOutfitLastLobbyBagRes",
+                    equippedRes = F.getDesiredWear(_4rs("\123\025\026\028\041\030\008"), _4rs("\123\025\026\028\041\030\008"),
+                                                   _4rs("\117\052\017\017\058\000\001\019\028\001\057\020\006\001\057\026\023\023\012\055\020\018\039\016\006"),
                                                    F.syncBodyCacheFromLobby)
                 else
-                    equippedRes = F.getDesiredWear("helmetRes", "helmetRes",
-                                                   "AddOutfitLastLobbyHelmetRes",
+                    equippedRes = F.getDesiredWear(_4rs("\242\154\151\158\159\151\134\160\151\129"), _4rs("\242\154\151\158\159\151\134\160\151\129"),
+                                                   _4rs("\236\173\136\136\163\153\152\138\133\152\160\141\159\152\160\131\142\142\149\164\137\128\129\137\152\190\137\159"),
                                                    F.syncBodyCacheFromLobby)
                 end
                 equippedRes = tonumber(equippedRes) or 0
@@ -26161,8 +26112,8 @@ return (function()
         local hooked = false
 
         pcall(function()
-            local UIUtil = require("client.common.ui_util")
-            if not UIUtil or type(UIUtil.IsCustomDIYTableCloth) ~= "function" then
+            local UIUtil = require(_4rs("\155\248\247\242\254\245\239\181\248\244\246\246\244\245\181\238\242\196\238\239\242\247"))
+            if not UIUtil or type(UIUtil.IsCustomDIYTableCloth) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
                 return
             end
             if not UIUtil.__4RCrewDIYOriginal then
@@ -26183,9 +26134,9 @@ return (function()
 
         pcall(function()
             local List = require(
-                             "client.slua.umg.Wardrobe.subtab_item_list_base")
+                             _4rs("\050\081\094\091\087\092\070\028\065\094\071\083\028\071\095\085\028\101\083\064\086\064\093\080\087\028\065\071\080\070\083\080\109\091\070\087\095\109\094\091\065\070\109\080\083\065\087"))
             local impl = List and (List.__inner_impl or List)
-            if not impl or type(impl.InitView) ~= "function" then return end
+            if not impl or type(impl.InitView) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return end
             if not impl.__4RCrewBadgeInitOriginal then
                 impl.__4RCrewBadgeInitOriginal = impl.InitView
             end
@@ -26272,11 +26223,11 @@ return (function()
                 meleeSkin = tonumber(F.getMatchWeaponSkin(MELEE_ID)) or 0
             end
             local meleeConfig = meleeSkin > 0 and F.cfg(meleeSkin) or nil
-            F.skinDiag("MELEE_RESOLVE",
-                       "reported=" .. tostring(reportedWeaponID) ..
-                           " define=" .. tostring(defineWeaponID) .. " base=" ..
-                           tostring(liveMeleeWeaponID) .. " target=" ..
-                           tostring(meleeSkin) .. " subtype=" ..
+            F.skinDiag(_4rs("\128\205\197\204\197\197\223\210\197\211\207\204\214\197"),
+                       _4rs("\025\107\124\105\118\107\109\124\125\036") .. tostring(reportedWeaponID) ..
+                           _4rs("\151\183\243\242\241\254\249\242\170") .. tostring(defineWeaponID) .. _4rs("\076\108\046\045\063\041\113") ..
+                           tostring(liveMeleeWeaponID) .. _4rs("\254\222\138\159\140\153\155\138\195") ..
+                           tostring(meleeSkin) .. _4rs("\043\011\088\094\073\095\082\091\078\022") ..
                            tostring(F.subType(meleeConfig)), 2)
             if meleeSkin > 0 and F.subType(meleeConfig) == MELEE_ID then
                 F.ensureSkinDownload(meleeSkin)
@@ -26286,10 +26237,10 @@ return (function()
                 local currentVisualID = slua.isValid(wac) and
                                             tonumber(wac.CachedLoadedID) or 0
                 if currentVisualID == meleeSkin then
-                    F.skinDiag("MELEE_OK",
-                               "base=" .. tostring(liveMeleeWeaponID) ..
-                                   " target=" .. tostring(meleeSkin) ..
-                                   " already loaded", 3)
+                    F.skinDiag(_4rs("\018\095\087\094\087\087\077\093\089"),
+                               _4rs("\103\005\006\020\002\090") .. tostring(liveMeleeWeaponID) ..
+                                   _4rs("\254\222\138\159\140\153\155\138\195") .. tostring(meleeSkin) ..
+                                   _4rs("\145\177\240\253\227\244\240\245\232\177\253\254\240\245\244\245"), 3)
                     return true
                 end
                 if currentVisualID ~= meleeSkin then
@@ -26308,7 +26259,7 @@ return (function()
                             local attachment = syn:Get(7)
                             if attachment then
                                 local defineRef =
-                                    slua.IndexReference(attachment, "defineID")
+                                    slua.IndexReference(attachment, _4rs("\109\009\008\011\004\003\008\036\041"))
                                 if defineRef then
                                     defineRef.TypeSpecificID = meleeSkin
                                     syn:Set(7, attachment)
@@ -26339,18 +26290,18 @@ return (function()
                     if applied then
                         _G.AddOutfitLastAppliedSkin[liveMeleeWeaponID] =
                             meleeSkin
-                        F.skinDiag("MELEE_APPLY",
-                                   "base=" .. tostring(liveMeleeWeaponID) ..
-                                       " target=" .. tostring(meleeSkin) ..
-                                       " previous=" ..
+                        F.skinDiag(_4rs("\197\136\128\137\128\128\154\132\149\149\137\156"),
+                                   _4rs("\103\005\006\020\002\090") .. tostring(liveMeleeWeaponID) ..
+                                       _4rs("\254\222\138\159\140\153\155\138\195") .. tostring(meleeSkin) ..
+                                       _4rs("\232\200\152\154\141\158\129\135\157\155\213") ..
                                        tostring(currentVisualID), 0)
                         return true
                     end
                 end
             end
-            F.skinDiag("MELEE_FAIL",
-                       "base=" .. tostring(liveMeleeWeaponID) .. " target=" ..
-                           tostring(meleeSkin) .. " current=" ..
+            F.skinDiag(_4rs("\225\172\164\173\164\164\190\167\160\168\173"),
+                       _4rs("\103\005\006\020\002\090") .. tostring(liveMeleeWeaponID) .. _4rs("\254\222\138\159\140\153\155\138\195") ..
+                           tostring(meleeSkin) .. _4rs("\019\051\112\102\097\097\118\125\103\046") ..
                            tostring(currentVisualID), 0)
             return false
         end
@@ -26372,7 +26323,7 @@ return (function()
 
         local current_gunid = 0
         pcall(function()
-            current_gunid = slua.IndexReference(AttachmentData, "defineID")
+            current_gunid = slua.IndexReference(AttachmentData, _4rs("\109\009\008\011\004\003\008\036\041"))
                                 .TypeSpecificID or 0
         end)
         if not current_gunid or current_gunid <= 0 then return false end
@@ -26404,7 +26355,7 @@ return (function()
         if currentVisualID ~= tmp_id then
             changedAny = true
             pcall(function()
-                local defRef = slua.IndexReference(AttachmentData, "defineID")
+                local defRef = slua.IndexReference(AttachmentData, _4rs("\109\009\008\011\004\003\008\036\041"))
                 defRef.TypeSpecificID = tmp_id
                 local c0 = F.cfg(tmp_id)
                 if c0 and c0.ItemType and defRef.Type ~= nil then
@@ -26443,7 +26394,7 @@ return (function()
                             local attachData = AttachmentArray:Get(AttachIdx)
                             if attachData then
                                 local defineIDRef =
-                                    slua.IndexReference(attachData, "defineID")
+                                    slua.IndexReference(attachData, _4rs("\109\009\008\011\004\003\008\036\041"))
                                 if defineIDRef then
                                     local attachmentId =
                                         defineIDRef.TypeSpecificID
@@ -26578,8 +26529,8 @@ return (function()
         local pc = char.GetPlayerControllerSafety and
                        char:GetPlayerControllerSafety()
         if not slua.isValid(pc) then return false end
-        local AU = import("AvatarUtils")
-        local BU = import("BackpackUtils")
+        local AU = import(_4rs("\038\103\080\071\082\071\084\115\082\079\074\085"))
+        local BU = import(_4rs("\172\238\205\207\199\220\205\207\199\249\216\197\192\223"))
         local addedCount = 0
 
         for _, resID in ipairs(F.getDesiredWeaponSkins()) do
@@ -26627,7 +26578,7 @@ return (function()
             if not slua.isValid(weapon) then return end
             local wac = weapon.WeaponAvatarComponent
             if slua.isValid(wac) then
-                local ES = import("EWeaponAttachmentSocketType")
+                local ES = import(_4rs("\008\077\095\109\105\120\103\102\073\124\124\105\107\096\101\109\102\124\091\103\107\099\109\124\092\113\120\109"))
                 pcall(function()
                     wac:ClearMeshPathCacheBySlot(ES.MasterGun)
                 end)
@@ -26638,7 +26589,7 @@ return (function()
             if weapon.DelayHandleAvatarMeshChanged then
                 weapon:DelayHandleAvatarMeshChanged()
             elseif slua.isValid(wac) and wac.ReloadAllEquippedAvatar then
-                local ESlotDescDiff = import("ESlotDescDiff")
+                local ESlotDescDiff = import(_4rs("\166\227\245\202\201\210\226\195\213\197\226\207\192\192"))
                 wac:ReloadAllEquippedAvatar(ESlotDescDiff.MeshDiff)
             end
         end)
@@ -26727,7 +26678,7 @@ return (function()
         if not _G.SmartWeaponWatcherActive then
             _G.SmartWeaponWatcherActive = true
             pcall(function()
-                local ticker = require("common.time_ticker")
+                local ticker = require(_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
                 if ticker and ticker.AddTimerLoop then
                     ticker.AddTimerLoop(0, function()
                         if not _G.VIPConfig.ModSkin then
@@ -26800,9 +26751,9 @@ return (function()
                                       _G.VIP_Attachments[targetSkin] ~= nil
         if isVisualMatched and not hasAttachmentSkin then
             _weaponApplied = true
-            F.skinDiag("WEAPON_OK",
-                       "base=" .. tostring(curWeaponResID) .. " target=" ..
-                           tostring(targetSkin) .. " visual=" ..
+            F.skinDiag(_4rs("\252\171\185\189\172\179\178\163\179\183"),
+                       _4rs("\103\005\006\020\002\090") .. tostring(curWeaponResID) .. _4rs("\254\222\138\159\140\153\155\138\195") ..
+                           tostring(targetSkin) .. _4rs("\147\179\229\250\224\230\242\255\174") ..
                            tostring(currentVisualID), 3)
             return true
         end
@@ -26815,10 +26766,10 @@ return (function()
         local weaponReady = okSyn or isVisualMatched
         if weaponReady then _weaponApplied = true end
 
-        F.skinDiag(weaponReady and ("WEAPON_APPLY") or ("WEAPON_FAIL"),
-                   "base=" .. tostring(curWeaponResID) .. " target=" ..
-                       tostring(targetSkin) .. " visual=" ..
-                       tostring(currentVisualID) .. " attachments=" ..
+        F.skinDiag(weaponReady and (_4rs("\176\231\245\241\224\255\254\239\241\224\224\252\233")) or (_4rs("\204\155\137\141\156\131\130\147\138\141\133\128")),
+                   _4rs("\103\005\006\020\002\090") .. tostring(curWeaponResID) .. _4rs("\254\222\138\159\140\153\155\138\195") ..
+                       tostring(targetSkin) .. _4rs("\147\179\229\250\224\230\242\255\174") ..
+                       tostring(currentVisualID) .. _4rs("\207\239\174\187\187\174\172\167\162\170\161\187\188\242") ..
                        tostring(hasAttachmentSkin == true),
                    weaponReady and 3 or 0)
 
@@ -26842,8 +26793,8 @@ return (function()
         _weaponApplied = false
         _lastWeaponResID = 0
         local elapsed = 0
-        F.skinDiag("WATCHER_START",
-                   "pawn=" .. tostring(char) .. " skipWear=" ..
+        F.skinDiag(_4rs("\238\185\175\186\173\166\171\188\177\189\186\175\188\186"),
+                   _4rs("\175\223\206\216\193\146") .. tostring(char) .. _4rs("\057\025\074\082\080\073\110\092\088\075\004") ..
                        tostring(skipWear), 0)
 
         _matchTimer = char:AddGameTimer(MATCH_TICK_SEC, true, function()
@@ -26874,9 +26825,9 @@ return (function()
                 _matchTimer = nil
                 _matchTimerOwner = nil
                 PERF.matchActive = false
-                F.skinDiag("WATCHER_STOP",
-                           "elapsed=" .. tostring(elapsed) .. " wear=" ..
-                               tostring(_matchWearDone) .. " weapon=" ..
+                F.skinDiag(_4rs("\045\122\108\121\110\101\104\127\114\126\121\098\125"),
+                           _4rs("\174\203\194\207\222\221\203\202\147") .. tostring(elapsed) .. _4rs("\186\154\205\223\219\200\135") ..
+                               tostring(_matchWearDone) .. _4rs("\092\124\043\057\061\044\051\050\097") ..
                                tostring(_weaponApplied), 0)
             end
         end)
@@ -26900,7 +26851,7 @@ return (function()
         _weaponApplied = false
         _weaponDiagDone = false
         _lastWeaponResID = 0
-        F.skinDiag("WATCHER_RESET", "match lifecycle reset", 0)
+        F.skinDiag(_4rs("\152\207\217\204\219\208\221\202\199\202\221\203\221\204"), _4rs("\242\159\147\134\145\154\210\158\155\148\151\145\139\145\158\151\210\128\151\129\151\134"), 0)
     end
 
     
@@ -26924,10 +26875,10 @@ return (function()
             local cache = F.cache()
             local seen = {}
             for key, value in pairs(cache) do
-                if type(value) == "number" and key:match("Ins$") and value >=
+                if type(value) == _4rs("\236\130\153\129\142\137\158") and key:match(_4rs("\159\214\241\236\187")) and value >=
                     INS_BASE and R.insToRes[value] then
                     seen[value] = true
-                elseif key == "weapons" and type(value) == "table" then
+                elseif key == _4rs("\008\127\109\105\120\103\102\123") and type(value) == _4rs("\061\073\092\095\081\088") then
                     for _, weaponData in pairs(value) do
                         local ins = tonumber(weaponData and weaponData.insID)
                         if ins and ins >= INS_BASE and R.insToRes[ins] then
@@ -26940,7 +26891,7 @@ return (function()
         end)
 
         pcall(function()
-            local Arm = require("client.logic.armory.logic_armory")
+            local Arm = require(_4rs("\244\151\152\157\145\154\128\218\152\155\147\157\151\218\149\134\153\155\134\141\218\152\155\147\157\151\171\149\134\153\155\134\141"))
             if Arm and Arm.rsp_list then
                 for wid, entry in pairs(Arm.rsp_list.install_list or {}) do
                     local ins = tonumber(entry and entry.skin_id)
@@ -26949,7 +26900,7 @@ return (function()
                     end
                 end
                 for _, skins in pairs(Arm.rsp_list.skin_list or {}) do
-                    if type(skins) == "table" then
+                    if type(skins) == _4rs("\061\073\092\095\081\088") then
                         for resID in pairs(skins) do
                             local ins = R.resToIns[tonumber(resID)]
                             if ins and tonumber(ins) >= INS_BASE then
@@ -27003,7 +26954,7 @@ return (function()
             pcall(function()
                 local role = DataMgr and DataMgr.roleData
                 local uid = role and (role.uid or role.UID or role.roleID)
-                if uid ~= nil and tostring(uid) ~= "" and tostring(uid) ~= "0" then
+                if uid ~= nil and tostring(uid) ~= "" and tostring(uid) ~= _4rs("\215\231") then
                     sessionUID = tostring(uid)
                 end
             end)
@@ -27041,10 +26992,10 @@ return (function()
                 end
                 local pawnKey = tostring(char)
                 if _G.AddOutfitLifecyclePawnKey ~= pawnKey then
-                    F.skinDiag("PAWN_CHANGE",
-                               "old=" ..
+                    F.skinDiag(_4rs("\149\197\212\194\219\202\214\221\212\219\210\208"),
+                               _4rs("\055\088\091\083\010") ..
                                    tostring(_G.AddOutfitLifecyclePawnKey) ..
-                                   " new=" .. tostring(pawnKey), 0)
+                                   _4rs("\114\082\028\023\005\079") .. tostring(pawnKey), 0)
                     system.stopMatchWatcher()
                     _G.AddOutfitLifecyclePawnKey = pawnKey
                     PERF.lastBootstrapAt = 0
@@ -27067,8 +27018,8 @@ return (function()
                     system.bootstrapMatch(char)
                 end
             elseif _G.AddOutfitLifecyclePawnKey ~= nil then
-                F.skinDiag("LOBBY_RETURN",
-                           "oldPawn=" ..
+                F.skinDiag(_4rs("\169\229\230\235\235\240\246\251\236\253\252\251\231"),
+                           _4rs("\150\249\250\242\198\247\225\248\171") ..
                                tostring(_G.AddOutfitLifecyclePawnKey), 0)
                 system.stopMatchWatcher()
                 _G.AddOutfitLifecyclePawnKey = nil
@@ -27092,7 +27043,7 @@ return (function()
         end
 
         if _G.AddOutfitLifecycleLoopStarted then return true end
-        local okTicker, ticker = pcall(require, "common.time_ticker")
+        local okTicker, ticker = pcall(require, _4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
         if not okTicker or not ticker or not ticker.AddTimerLoop then
             return false
         end
@@ -27128,11 +27079,11 @@ return (function()
     function F.hookCrewUniformCustomizationData()
         pcall(function()
             local avatar = require(
-                               "client.slua.logic.wardrobe.logic_wardrobe_avatar")
+                               _4rs("\173\206\193\196\200\195\217\131\222\193\216\204\131\193\194\202\196\206\131\218\204\223\201\223\194\207\200\131\193\194\202\196\206\242\218\204\223\201\223\194\207\200\242\204\219\204\217\204\223"))
             if avatar._4RCrewCustomizationHooked then return end
             avatar._4RCrewCustomizationHooked = true
             local original = avatar.InitCurrentWearPreviewMap
-            if type(original) == "function" then
+            if type(original) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 avatar.InitCurrentWearPreviewMap =
                     function(self, force, ...)
                         local results = {original(self, force, ...)}
@@ -27158,13 +27109,13 @@ return (function()
         end)
 
         for _, moduleName in ipairs({
-            "GameLua.Mod.Library.GamePlay.Avatar.AvatarDataUtil",
-            "client.logic.avatar.AvatarDataUtil"
+            _4rs("\177\246\208\220\212\253\196\208\159\252\222\213\159\253\216\211\195\208\195\200\159\246\208\220\212\225\221\208\200\159\240\199\208\197\208\195\159\240\199\208\197\208\195\245\208\197\208\228\197\216\221"),
+            _4rs("\076\047\032\037\041\034\056\098\032\035\043\037\047\098\045\058\045\056\045\062\098\013\058\045\056\045\062\008\045\056\045\025\056\037\032")
         }) do
             pcall(function()
                 local util = require(moduleName)
                 if util._4RCrewCustomizationHooked or
-                    type(util.GetAvatarStandaloneData) ~= "function" then
+                    type(util.GetAvatarStandaloneData) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
                     return
                 end
                 util._4RCrewCustomizationHooked = true
@@ -27182,14 +27133,14 @@ return (function()
                                              tonumber(F.cache().tshirtRes)
                         local base, color, pattern =
                             F.getCrewUniformCustomization(selected)
-                        if not base or type(info) ~= "table" then
+                        if not base or type(info) ~= _4rs("\061\073\092\095\081\088") then
                             return
                         end
                         info.wear_ext = info.wear_ext or {}
                         local replaced = false
                         for index, value in ipairs(info.wear_ext) do
                             local current =
-                                type(value) == "table" and tonumber(value[1])
+                                type(value) == _4rs("\061\073\092\095\081\088") and tonumber(value[1])
                             if current == base or F.CREW_UNIFORM_COLORS[current] then
                                 info.wear_ext[index] = {base, color, pattern}
                                 replaced = true
@@ -27209,7 +27160,7 @@ return (function()
 
     function F.hookPutOnRsp()
         pcall(function()
-            local wl = require("client.slua.logic.wardrobe.logic_wardrobe_new")
+            local wl = require(_4rs("\026\121\118\115\127\116\110\052\105\118\111\123\052\118\117\125\115\121\052\109\123\104\126\104\117\120\127\052\118\117\125\115\121\069\109\123\104\126\104\117\120\127\069\116\127\109"))
             local o = wl.on_puton_rsp
             wl.on_puton_rsp = function(self, res, item, olditem, index, extra)
                 o(self, res, item, olditem, index, extra)
@@ -27249,7 +27200,7 @@ return (function()
         if _G.AddOutfitLobbyWeaponCacheHooked then return end
         _G.AddOutfitLobbyWeaponCacheHooked = true
         pcall(function()
-            local Arm = require("client.logic.armory.logic_armory")
+            local Arm = require(_4rs("\244\151\152\157\145\154\128\218\152\155\147\157\151\218\149\134\153\155\134\141\218\152\155\147\157\151\171\149\134\153\155\134\141"))
             local oRsp = Arm.install_weapon_skin_rsp
             Arm.install_weapon_skin_rsp =
                 function(client_data, errorCode, weapon_id, instanceID)
@@ -27269,7 +27220,7 @@ return (function()
                 end
         end)
         pcall(function()
-            local wgl = require("client.slua.logic.wardrobe.logic_wardrobe_gun")
+            local wgl = require(_4rs("\026\121\118\115\127\116\110\052\105\118\111\123\052\118\117\125\115\121\052\109\123\104\126\104\117\120\127\052\118\117\125\115\121\069\109\123\104\126\104\117\120\127\069\125\111\116"))
             local o = wgl.on_put_on_weapon_wear_rsp
             wgl.on_put_on_weapon_wear_rsp =
                 function(self, client_data, res, weapon_id, new_skin_id,
@@ -27293,7 +27244,7 @@ return (function()
                     if weapon_id and weapon_id > 0 then
                         pcall(function()
                             local wgl = require(
-                                            "client.slua.logic.wardrobe.logic_wardrobe_gun")
+                                            _4rs("\026\121\118\115\127\116\110\052\105\118\111\123\052\118\117\125\115\121\052\109\123\104\126\104\117\120\127\052\118\117\125\115\121\069\109\123\104\126\104\117\120\127\069\125\111\116"))
                             local insID = tonumber(
                                               wgl:GetSkinIdByWeaponID(weapon_id)) or
                                               0
@@ -27306,7 +27257,7 @@ return (function()
                             local wid = F.weaponIdFromSkin(resOrFlag)
                             if wid then
                                 local wd = require(
-                                               "client.slua.logic.wardrobe.wardrobe_data")
+                                               _4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
                                 local ins =
                                     wd.GetWardrobeInsIdByResId and
                                         wd:GetWardrobeInsIdByResId(resOrFlag)
@@ -27320,19 +27271,19 @@ return (function()
             end
         end)
         pcall(function()
-            local WRH = require("client.network.Protocol.WardRobeHandler")
+            local WRH = require(_4rs("\232\139\132\129\141\134\156\198\134\141\156\159\135\154\131\198\184\154\135\156\135\139\135\132\198\191\137\154\140\186\135\138\141\160\137\134\140\132\141\154"))
             local oHeadReq = WRH.send_depot_set_head_show_req
             WRH.send_depot_set_head_show_req = function(insID)
                 insID = tonumber(insID) or 0
                 if insID > 0 and F.isInjectedIns(insID) then
                     local wd = require(
-                                   "client.slua.logic.wardrobe.wardrobe_data")
+                                   _4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
                     local d = wd:GetHallDepotItemDataByInsID(insID)
                     if d and d.resID then
                         F.saveEquip(tonumber(d.resID), insID)
                     end
                     local fbd = require(
-                                    "client.slua.logic.wardrobe.fashionbag.fashionbag_data")
+                                    _4rs("\124\031\016\021\025\018\008\082\015\016\009\029\082\016\019\027\021\031\082\011\029\014\024\014\019\030\025\082\026\029\015\020\021\019\018\030\029\027\082\026\029\015\020\021\019\018\030\029\027\035\024\029\008\029"))
                     fbd:SetHeadShow(insID)
                     WRH.on_depot_set_head_show_rsp(NET_OK, insID)
                     return
@@ -27349,7 +27300,7 @@ return (function()
                     id = tonumber(id) or 0
                     if id <= 0 then return end
                     local wd =
-                        require("client.slua.logic.wardrobe.wardrobe_data")
+                        require(_4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
                     local d = wd:GetHallDepotItemDataByInsID(id)
                     if d and d.resID then
                         local st = tonumber(d.itemSubType or
@@ -27364,7 +27315,7 @@ return (function()
 
     function F.hookWardrobePutOnReq()
         pcall(function()
-            local wl = require("client.slua.logic.wardrobe.logic_wardrobe_new")
+            local wl = require(_4rs("\026\121\118\115\127\116\110\052\105\118\111\123\052\118\117\125\115\121\052\109\123\104\126\104\117\120\127\052\118\117\125\115\121\069\109\123\104\126\104\117\120\127\069\116\127\109"))
             if wl._AddOutfitPutOnReqHooked then return end
             wl._AddOutfitPutOnReqHooked = true
             local oReq = wl.wardrobe_puton_req
@@ -27411,13 +27362,13 @@ return (function()
             return false
         end
         PERF.lastBootstrapAt = now
-        F.skinDiag("BOOTSTRAP",
-                   "pawn=" .. tostring(char) .. " persistedBag=" ..
+        F.skinDiag(_4rs("\097\035\046\046\053\050\053\051\032\049"),
+                   _4rs("\175\223\206\216\193\146") .. tostring(char) .. _4rs("\183\151\199\210\197\196\222\196\195\210\211\245\214\208\138") ..
                        tostring(PERSIST.configSlots and PERSIST.configSlots.bag) ..
-                       " persistedHelmet=" ..
+                       _4rs("\047\015\095\074\093\092\070\092\091\074\075\103\074\067\066\074\091\018") ..
                        tostring(PERSIST.configSlots and
                                     PERSIST.configSlots.helmet) ..
-                       " grenade=" .. tostring(F.cache().grenadeRes), 0)
+                       _4rs("\154\186\253\232\255\244\251\254\255\167") .. tostring(F.cache().grenadeRes), 0)
         F.syncWeaponCacheFromLobby(true)
         F.applyPersistSlotsToCache()
         F.cleanArmoryPollution()
@@ -27454,7 +27405,7 @@ return (function()
     function F.hookMatchAvatar()
         pcall(function()
             local CAC = require(
-                            "GameLua.Mod.Library.GamePlay.Avatar.Component.CharacterAvatarComponent")
+                            _4rs("\214\145\183\187\179\154\163\183\248\155\185\178\248\154\191\180\164\183\164\175\248\145\183\187\179\134\186\183\175\248\151\160\183\162\183\164\248\149\185\187\166\185\184\179\184\162\248\149\190\183\164\183\181\162\179\164\151\160\183\162\183\164\149\185\187\166\185\184\179\184\162"))
             local o = CAC.OnAvatarAllMeshLoadedLua
             CAC.OnAvatarAllMeshLoadedLua = function(self)
                 o(self)
@@ -27479,7 +27430,7 @@ return (function()
         end)
         pcall(function()
             local WAC = require(
-                            "GameLua.Mod.Library.GamePlay.Avatar.Component.WeaponAvatarComponent")
+                            _4rs("\115\052\018\030\022\063\006\018\093\062\028\023\093\063\026\017\001\018\001\010\093\052\018\030\022\035\031\018\010\093\050\005\018\007\018\001\093\048\028\030\003\028\029\022\029\007\093\036\022\018\003\028\029\050\005\018\007\018\001\048\028\030\003\028\029\022\029\007"))
             local oLoad = WAC.OnWeaponAvatarLoadedLua
             WAC.OnWeaponAvatarLoadedLua =
                 function(self, slotID, definedID)
@@ -27550,7 +27501,7 @@ return (function()
         end)
         pcall(function()
             local HallThemeUtils =
-                require("client.logic.lobby.hall_theme_utils")
+                require(_4rs("\064\035\044\041\037\046\052\110\044\047\039\041\035\110\044\047\034\034\057\110\040\033\044\044\031\052\040\037\045\037\031\053\052\041\044\051"))
             if HallThemeUtils._AddOutfitLobbyVehHooked then return end
             HallThemeUtils._AddOutfitLobbyVehHooked = true
             local orig = HallThemeUtils.ProcPutOnVehicle
@@ -27572,10 +27523,10 @@ return (function()
 
     function F.hookHallTheme()
         pcall(function()
-            local HT = require("client.logic.lobby.hall_theme_utils")
+            local HT = require(_4rs("\064\035\044\041\037\046\052\110\044\047\039\041\035\110\044\047\034\034\057\110\040\033\044\044\031\052\040\037\045\037\031\053\052\041\044\051"))
             if HT._AddOutfitHallThemeHooked then return end
             local orig = HT.ProcPutOnHallTheme
-            if type(orig) ~= "function" then return end
+            if type(orig) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return end
             HT._AddOutfitHallThemeHooked = true
             HT.ProcPutOnHallTheme = function(putOnItem, putOffItem)
                 orig(putOnItem, putOffItem)
@@ -27596,9 +27547,9 @@ return (function()
     function F.hookGarageTheme()
         pcall(function()
             local TeamupHandler = require(
-                                      "client.network.Protocol.TeamupHandler")
+                                      _4rs("\060\095\080\085\089\082\072\018\082\089\072\075\083\078\087\018\108\078\083\072\083\095\083\080\018\104\089\093\081\073\076\116\093\082\088\080\089\078"))
             local ModuleManager = require(
-                                      "client.module_framework.ModuleManager")
+                                      _4rs("\032\067\076\073\069\078\084\014\077\079\068\085\076\069\127\070\082\065\077\069\087\079\082\075\014\109\079\068\085\076\069\109\065\078\065\071\069\082"))
             if not TeamupHandler or not ModuleManager then return end
 
             local function getGarageSystem()
@@ -27623,7 +27574,7 @@ return (function()
                     end
                 end)
                 pcall(function()
-                    local utils = require("client.logic.lobby.hall_theme_utils")
+                    local utils = require(_4rs("\064\035\044\041\037\046\052\110\044\047\039\041\035\110\044\047\034\034\057\110\040\033\044\044\031\052\040\037\045\037\031\053\052\041\044\051"))
                     if utils and utils.UpdateThemeVehicleShow then
                         utils.UpdateThemeVehicleShow()
                     end
@@ -27687,7 +27638,7 @@ return (function()
                 TeamupHandler._AddOutfitGarageBatchHooked = true
                 TeamupHandler.send_batch_put_on_sportscar_req =
                     function(slotMap)
-                        if F.isInRealMatch() or type(slotMap) ~= "table" then
+                        if F.isInRealMatch() or type(slotMap) ~= _4rs("\061\073\092\095\081\088") then
                             return originalBatch(slotMap)
                         end
 
@@ -27747,7 +27698,7 @@ return (function()
         end
 
         local okMM, moduleManager = pcall(require,
-                                          "client.module_framework.ModuleManager")
+                                          _4rs("\032\067\076\073\069\078\084\014\077\079\068\085\076\069\127\070\082\065\077\069\087\079\082\075\014\109\079\068\085\076\069\109\065\078\065\071\069\082"))
         if not okMM or not moduleManager or not moduleManager.LobbyModuleConfig then
             return false
         end
@@ -27756,7 +27707,7 @@ return (function()
         
         local cpKey = moduleManager.LobbyModuleConfig.logic_custom_presentation
         local cp = cpKey and moduleManager.GetModule(cpKey)
-        if not cp or type(cp.GetData) ~= "function" then return false end
+        if not cp or type(cp.GetData) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return false end
 
         if not cp.__4RProfileShowcaseOriginal_GetData then
             cp.__4RProfileShowcaseOriginal_GetData = cp.GetData
@@ -27780,12 +27731,12 @@ return (function()
         
         pcall(function()
             local item = require(
-                             "client.slua.umg.PersonSpace.Popup.Item.Common_InformationCustom_Item")
-            if type(item) ~= "table" or item.__4RProfileShowcaseCardHooked then
+                             _4rs("\233\138\133\128\140\135\157\199\154\133\156\136\199\156\132\142\199\185\140\155\154\134\135\186\153\136\138\140\199\185\134\153\156\153\199\160\157\140\132\199\170\134\132\132\134\135\182\160\135\143\134\155\132\136\157\128\134\135\170\156\154\157\134\132\182\160\157\140\132"))
+            if type(item) ~= _4rs("\061\073\092\095\081\088") or item.__4RProfileShowcaseCardHooked then
                 return
             end
 
-            if type(item.GetCommonRankIntegralLevelShow) == "function" then
+            if type(item.GetCommonRankIntegralLevelShow) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 local original = item.GetCommonRankIntegralLevelShow
                 item.GetCommonRankIntegralLevelShow =
                     function(self, profile, segmentID, ...)
@@ -27801,7 +27752,7 @@ return (function()
                     end
             end
 
-            if type(item.GetCommonRankIntegralLevelShowMax) == "function" then
+            if type(item.GetCommonRankIntegralLevelShowMax) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 local original = item.GetCommonRankIntegralLevelShowMax
                 item.GetCommonRankIntegralLevelShowMax =
                     function(self, profile, ...)
@@ -27820,13 +27771,13 @@ return (function()
                     end
             end
 
-            if type(item.GetPeakGameRankIntegralShow) == "function" then
+            if type(item.GetPeakGameRankIntegralShow) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 local original = item.GetPeakGameRankIntegralShow
                 item.GetPeakGameRankIntegralShow =
                     function(self, profile, ...)
                         if enabledForSelfCard(self) then
                             local okUtil, peakUtil = pcall(require,
-                                                           "client.logic.PeakGame.LogicPeakGameUtil")
+                                                           _4rs("\117\022\025\028\016\027\001\091\025\026\018\028\022\091\037\016\020\030\050\020\024\016\091\057\026\018\028\022\037\016\020\030\050\020\024\016\032\001\028\025"))
                             local cfg = okUtil and peakUtil and
                                             peakUtil.GetPeakRankTableData(1501)
                             if cfg then
@@ -27844,7 +27795,7 @@ return (function()
                     end
             end
 
-            if type(item.GetCollectInfo) == "function" then
+            if type(item.GetCollectInfo) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 local original = item.GetCollectInfo
                 item.GetCollectInfo = function(self, profile, ...)
                     if not enabledForSelfCard(self) then
@@ -27859,8 +27810,8 @@ return (function()
                         local season = collect.GetSeasonId and
                                            collect:GetSeasonId() or 0
                         local seasonScore = {}
-                        if type(oldData) == "table" and
-                            type(oldData.season_score) == "table" then
+                        if type(oldData) == _4rs("\061\073\092\095\081\088") and
+                            type(oldData.season_score) == _4rs("\061\073\092\095\081\088") then
                             for key, value in pairs(oldData.season_score) do
                                 seasonScore[key] = value
                             end
@@ -27892,7 +27843,7 @@ return (function()
 
     function F.hookCollectionHallLocal()
         local ok, ModuleManager = pcall(require,
-                                        "client.module_framework.ModuleManager")
+                                        _4rs("\032\067\076\073\069\078\084\014\077\079\068\085\076\069\127\070\082\065\077\069\087\079\082\075\014\109\079\068\085\076\069\109\065\078\065\071\069\082"))
         if not ok or not ModuleManager or not ModuleManager.LobbyModuleConfig then
             return false
         end
@@ -27921,8 +27872,8 @@ return (function()
         end
 
         local function wrap(name, localResult)
-            local originalKey = "__4RCollectionOriginal_" .. name
-            if social[originalKey] or type(social[name]) ~= "function" then
+            local originalKey = _4rs("\200\151\151\252\154\139\167\164\164\173\171\188\161\167\166\135\186\161\175\161\166\169\164\151") .. name
+            if social[originalKey] or type(social[name]) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
                 return
             end
             social[originalKey] = social[name]
@@ -27937,41 +27888,41 @@ return (function()
             end
         end
 
-        wrap("GetSlotIsUnlockBySlotTypeAndIndex", function(_, uid, slotType)
+        wrap(_4rs("\065\006\036\053\018\045\046\053\008\050\020\047\045\046\034\042\003\056\018\045\046\053\021\056\049\036\000\047\037\008\047\037\036\057"), function(_, uid, slotType)
             if slotType ~= SLOT_BGWALL and isSelf(uid) then
                 return true
             end
             return nil
         end)
-        wrap("GetSlotIsUnlockedByCollectHallLevel", function(_, uid, slotType)
+        wrap(_4rs("\192\135\165\180\147\172\175\180\137\179\149\174\172\175\163\171\165\164\130\185\131\175\172\172\165\163\180\136\161\172\172\140\165\182\165\172"), function(_, uid, slotType)
             if slotType ~= SLOT_BGWALL and isSelf(uid) then
                 return true
             end
             return nil
         end)
-        wrap("CheckSlotTypeIsUCUnlock", function(self, slotType)
+        wrap(_4rs("\138\201\226\239\233\225\217\230\229\254\222\243\250\239\195\249\223\201\223\228\230\229\233\225"), function(self, slotType)
             if self.GetCurShowIsSelf and self:GetCurShowIsSelf() then
                 return false
             end
             return nil
         end)
-        wrap("GetSlotTypeMaxCount", function(_, uid, slotType)
+        wrap(_4rs("\204\139\169\184\159\160\163\184\152\181\188\169\129\173\180\143\163\185\162\184"), function(_, uid, slotType)
             if isSelf(uid) and maxSlots[slotType] then
                 return maxSlots[slotType]
             end
             return nil
         end)
-        wrap("GetSlotTypeUCUnlockMaxCount", function(self, slotType)
+        wrap(_4rs("\174\233\203\218\253\194\193\218\250\215\222\203\251\237\251\192\194\193\205\197\227\207\214\237\193\219\192\218"), function(self, slotType)
             if self.GetCurShowIsSelf and self:GetCurShowIsSelf() then
                 return maxSlots[slotType] or 0
             end
             return nil
         end)
-        wrap("GetSlotUnlockCountByCollectHallLevel", function(_, uid, slotType)
+        wrap(_4rs("\205\138\168\185\158\161\162\185\152\163\161\162\174\166\142\162\184\163\185\143\180\142\162\161\161\168\174\185\133\172\161\161\129\168\187\168\161"), function(_, uid, slotType)
             if isSelf(uid) then return maxSlots[slotType] or 0 end
             return nil
         end)
-        wrap("GetSlotTypeAllUnlockData", function(_, uid, slotType)
+        wrap(_4rs("\058\125\095\078\105\086\085\078\110\067\074\095\123\086\086\111\084\086\085\089\081\126\091\078\091"), function(_, uid, slotType)
             if not isSelf(uid) or slotType == SLOT_BGWALL then
                 return nil
             end
@@ -27979,7 +27930,7 @@ return (function()
             return data and data.mixed_hall_slot_unlock_info and
                        data.mixed_hall_slot_unlock_info[slotType] or {}
         end)
-        wrap("GetWeaponSlotIsShowBySlotIndex", function(self)
+        wrap(_4rs("\114\053\023\006\037\023\019\002\029\028\033\030\029\006\059\001\033\026\029\005\048\011\033\030\029\006\059\028\022\023\010"), function(self)
             if self.GetCurShowIsSelf and self:GetCurShowIsSelf() then
                 return true
             end
@@ -27998,7 +27949,7 @@ return (function()
     end
 
     function F.copyCollectionHallLocalValue(value, seen)
-        if type(value) ~= "table" then return value end
+        if type(value) ~= _4rs("\061\073\092\095\081\088") then return value end
         seen = seen or {}
         if seen[value] then return seen[value] end
         local copy = {}
@@ -28155,7 +28106,7 @@ return (function()
         local avatarTools = nil
         pcall(function()
             avatarTools = require(
-                              "client.slua.logic.lobby.Left.SocialLobby.Logic_AvatarWardrobeDataTools")
+                              _4rs("\237\142\129\132\136\131\153\195\158\129\152\140\195\129\130\138\132\142\195\129\130\143\143\148\195\161\136\139\153\195\190\130\142\132\140\129\161\130\143\143\148\195\161\130\138\132\142\178\172\155\140\153\140\159\186\140\159\137\159\130\143\136\169\140\153\140\185\130\130\129\158"))
         end)
         for index = 1, maxSlots[SLOT_AVATAR] do
             local slotData = {
@@ -28451,7 +28402,7 @@ return (function()
                 local currentSkinID = 0
                 pcall(function()
                     local synDataRef = slua.IndexReference(
-                                           currWeapon.synData:Get(7), "defineID")
+                                           currWeapon.synData:Get(7), _4rs("\109\009\008\011\004\003\008\036\041"))
                     local skinID = synDataRef and slua.isValid(synDataRef) and
                                        synDataRef.TypeSpecificID or 0
                     if skinID > 1000000 then
@@ -28472,13 +28423,13 @@ return (function()
 
             pcall(function()
                 local PufferManager = require(
-                                          "client.slua.logic.download.puffer.puffer_manager")
+                                          _4rs("\239\140\131\134\138\129\155\193\156\131\154\142\193\131\128\136\134\140\193\139\128\152\129\131\128\142\139\193\159\154\137\137\138\157\193\159\154\137\137\138\157\176\130\142\129\142\136\138\157"))
                 local PufferConst = require(
-                                        "client.slua.logic.download.puffer_const")
+                                        _4rs("\166\197\202\207\195\200\210\136\213\202\211\199\136\202\201\193\207\197\136\194\201\209\200\202\201\199\194\136\214\211\192\192\195\212\249\197\201\200\213\210"))
                 PufferManager.Download(PufferConst.ENUM_DownloadType.ODPAK,
                                        {skinID})
 
-                local cfg = CDataTable.GetTableData("TeamKillBroadcast", skinID)
+                local cfg = CDataTable.GetTableData(_4rs("\250\174\159\155\151\177\147\150\150\184\136\149\155\158\153\155\137\142"), skinID)
                 if cfg then
                     if cfg.EffectPath and cfg.EffectPath ~= "" then
                         PufferManager.Download(
@@ -28502,7 +28453,7 @@ return (function()
             if not currentSkinID or currentSkinID == 0 or currentSkinID == 69 then
                 return messageData
             end
-            local broadcastCfg = CDataTable.GetTableData("TeamKillBroadcast",
+            local broadcastCfg = CDataTable.GetTableData(_4rs("\250\174\159\155\151\177\147\150\150\184\136\149\155\158\153\155\137\142"),
                                                          currentSkinID)
             if not broadcastCfg or
                 (not broadcastCfg.BgPath and not broadcastCfg.EffectPath) then
@@ -28527,7 +28478,7 @@ return (function()
                     not impl2.CopyKillOrPutDownMessageDataUserDataToLuaTable then
                     return
                 end
-                local key = "__teamKillCopy_" .. tag
+                local key = _4rs("\061\098\098\073\088\092\080\118\084\081\081\126\082\077\068\098") .. tag
                 if not impl2[key] then
                     impl2[key] =
                         impl2.CopyKillOrPutDownMessageDataUserDataToLuaTable
@@ -28551,13 +28502,13 @@ return (function()
             end
             pcall(function()
                 wrapCopy(require(
-                             "GameLua.Mod.BaseMod.Client.BattleKillBroadcast.BattleKillBroadcastSubSystem"),
-                         "base")
+                             _4rs("\154\221\251\247\255\214\239\251\180\215\245\254\180\216\251\233\255\215\245\254\180\217\246\243\255\244\238\180\216\251\238\238\246\255\209\243\246\246\216\232\245\251\254\249\251\233\238\180\216\251\238\238\246\255\209\243\246\246\216\232\245\251\254\249\251\233\238\201\239\248\201\227\233\238\255\247")),
+                         _4rs("\251\153\154\136\158"))
             end)
             pcall(function()
                 wrapCopy(require(
-                             "GameLua.Mod.SingleTraining.Client.BattleKillBroadcast.BattleKillBroadcastSubSystem"),
-                         "training")
+                             _4rs("\092\027\061\049\057\016\041\061\114\017\051\056\114\015\053\050\059\048\057\008\046\061\053\050\053\050\059\114\031\048\053\057\050\040\114\030\061\040\040\048\057\023\053\048\048\030\046\051\061\056\063\061\047\040\114\030\061\040\040\048\057\023\053\048\048\030\046\051\061\056\063\061\047\040\015\041\062\015\037\047\040\057\049")),
+                         _4rs("\149\225\231\244\252\251\252\251\242"))
             end)
         end
 
@@ -28584,7 +28535,7 @@ return (function()
         
         
         _G.AddOutfitCountedKillRecords =
-            _G.AddOutfitCountedKillRecords or setmetatable({}, {__mode = "k"})
+            _G.AddOutfitCountedKillRecords or setmetatable({}, {__mode = _4rs("\004\111")})
 
         function _G.addKill(weaponID, count, killRecord)
             if not weaponID or not count then return end
@@ -28614,11 +28565,11 @@ return (function()
         
         pcall(function()
             local SKillInfo = require(
-                                  "GameLua.Mod.BaseMod.Client.KillInfoTips.KillInfo")
+                                  _4rs("\099\036\002\014\006\047\022\002\077\046\012\007\077\033\002\016\006\046\012\007\077\032\015\010\006\013\023\077\040\010\015\015\042\013\005\012\055\010\019\016\077\040\010\015\015\042\013\005\012"))
             local SKillInfoModuleManager = require(
-                                               "client.module_framework.ModuleManager")
+                                               _4rs("\032\067\076\073\069\078\084\014\077\079\068\085\076\069\127\070\082\065\077\069\087\079\082\075\014\109\079\068\085\076\069\109\065\078\065\071\069\082"))
             local UEnums = _ENV.UEnums
-            local ECharacterHealthStatus = import("ECharacterHealthStatus")
+            local ECharacterHealthStatus = import(_4rs("\248\189\187\144\153\138\153\155\140\157\138\176\157\153\148\140\144\171\140\153\140\141\139"))
 
             local KillInfoImpl = SKillInfo and SKillInfo.__inner_impl
             if KillInfoImpl and KillInfoImpl.FileItem and
@@ -28745,7 +28696,7 @@ return (function()
                                                 local weaponDefineID =
                                                     slua.IndexReference(
                                                         synData:Get(7),
-                                                        "defineID")
+                                                        _4rs("\109\009\008\011\004\003\008\036\041"))
                                                 if weaponDefineID and
                                                     slua.isValid(weaponDefineID) then
                                                     DamageRecordData.CauserWeaponAvatarID =
@@ -28772,20 +28723,20 @@ return (function()
         
         pcall(function()
             local MyMainKillCounter = require(
-                                          "GameLua.Mod.BaseMod.Client.KillCounter.MainKillCounter")
+                                          _4rs("\203\140\170\166\174\135\190\170\229\134\164\175\229\137\170\184\174\134\164\175\229\136\167\162\174\165\191\229\128\162\167\167\136\164\190\165\191\174\185\229\134\170\162\165\128\162\167\167\136\164\190\165\191\174\185"))
             local MyKillCountSubSystem = require(
-                                             "GameLua.Mod.BaseMod.Client.KillCounter.KillCounterUISubsystem")
+                                             _4rs("\069\002\036\040\032\009\048\036\107\008\042\033\107\007\036\054\032\008\042\033\107\006\041\044\032\043\049\107\014\044\041\041\006\042\048\043\049\032\055\107\014\044\041\041\006\042\048\043\049\032\055\016\012\022\048\039\054\060\054\049\032\040"))
             local MyMainWeaponInfoItemUI = require(
-                                               "GameLua.Mod.BaseMod.Client.Backpack.MainWeaponInfoItemUI")
+                                               _4rs("\221\154\188\176\184\145\168\188\243\144\178\185\243\159\188\174\184\144\178\185\243\158\177\180\184\179\169\243\159\188\190\182\173\188\190\182\243\144\188\180\179\138\184\188\173\178\179\148\179\187\178\148\169\184\176\136\148"))
             local MyMainWeaponKillCounter = require(
-                                                "GameLua.Mod.BaseMod.Client.KillCounter.MainWeaponKillCounter")
+                                                _4rs("\242\181\147\159\151\190\135\147\220\191\157\150\220\176\147\129\151\191\157\150\220\177\158\155\151\156\134\220\185\155\158\158\177\157\135\156\134\151\128\220\191\147\155\156\165\151\147\130\157\156\185\155\158\158\177\157\135\156\134\151\128"))
             local SlotBase = require(
-                                 "GameLua.Mod.BaseMod.Client.MainControlUI.SwitchWeaponSlotMode2")
+                                 _4rs("\208\151\177\189\181\156\165\177\254\157\191\180\254\146\177\163\181\157\191\180\254\147\188\185\181\190\164\254\157\177\185\190\147\191\190\164\162\191\188\133\153\254\131\167\185\164\179\184\135\181\177\160\191\190\131\188\191\164\157\191\180\181\226"))
             local SubsystemMgr = require(
-                                     "GameLua.GameCore.Module.Subsystem.SubsystemMgr")
-            local UIManager = require("client.slua_ui_framework.manager")
+                                     _4rs("\238\169\143\131\139\162\155\143\192\169\143\131\139\173\129\156\139\192\163\129\138\155\130\139\192\189\155\140\157\151\157\154\139\131\192\189\155\140\157\151\157\154\139\131\163\137\156"))
+            local UIManager = require(_4rs("\123\024\023\018\030\021\015\085\008\023\014\026\036\014\018\036\029\009\026\022\030\012\020\009\016\085\022\026\021\026\028\030\009"))
             local ModuleManager = require(
-                                      "client.module_framework.ModuleManager")
+                                      _4rs("\032\067\076\073\069\078\084\014\077\079\068\085\076\069\127\070\082\065\077\069\087\079\082\075\014\109\079\068\085\076\069\109\065\078\065\071\069\082"))
 
             if MyKillCountSubSystem and MyKillCountSubSystem.__inner_impl then
                 _G.OurkillCountSystem = MyKillCountSubSystem.__inner_impl
@@ -28813,7 +28764,7 @@ return (function()
                                 defineID.TypeSpecificID or 0
                         local synDataRef =
                             slua.IndexReference(
-                                currweapon.synData:Get(7), "defineID")
+                                currweapon.synData:Get(7), _4rs("\109\009\008\011\004\003\008\036\041"))
                         local SkinID =
                             synDataRef and slua.isValid(synDataRef) and
                                 synDataRef.TypeSpecificID or 0
@@ -28861,7 +28812,7 @@ return (function()
                                 currweapon:GetItemDefineID().TypeSpecificID
                             local currentEquipAvatrid =
                                 slua.IndexReference(
-                                    currweapon.synData:Get(7), "defineID")
+                                    currweapon.synData:Get(7), _4rs("\109\009\008\011\004\003\008\036\041"))
                                     .TypeSpecificID
                             local LogicKillCounter =
                                 ModuleManager.GetModule(
@@ -28933,7 +28884,7 @@ return (function()
                                     defineID.TypeSpecificID or 0
                             local synDataRef =
                                 slua.IndexReference(
-                                    currweapon.synData:Get(7), "defineID")
+                                    currweapon.synData:Get(7), _4rs("\109\009\008\011\004\003\008\036\041"))
                             local SkinID =
                                 synDataRef and slua.isValid(synDataRef) and
                                     synDataRef.TypeSpecificID or 0
@@ -28948,7 +28899,7 @@ return (function()
         local _lastKCSkinID = 0
 
         _G.GameAvatarHandlerkillcounter = function()
-            local UIManager = require("client.slua_ui_framework.manager")
+            local UIManager = require(_4rs("\123\024\023\018\030\021\015\085\008\023\014\026\036\014\018\036\029\009\026\022\030\012\020\009\016\085\022\026\021\026\028\030\009"))
 
             if not _G.VIPConfig.KillCountUI then
                 local MainKillCounter = UIManager.GetUI(
@@ -29024,7 +28975,7 @@ return (function()
             installTeamBroadcastHooks()
             LobbyTickSetup() 
 
-            local ticker = require("common.time_ticker")
+            local ticker = require(_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
             if ticker and ticker.AddTimerOnce then
                 
                 _G.KillCounterLoopToken = (_G.KillCounterLoopToken or 0) + 1
@@ -29106,7 +29057,7 @@ return (function()
                 
                 if DataMgr and DataMgr.roleData and DataMgr.roleData.uid then
                     local LMC = require(
-                                    "client.slua.logic.lobby.Main.Lobby_Main_Control")
+                                    _4rs("\155\248\247\242\254\245\239\181\232\247\238\250\181\247\244\252\242\248\181\247\244\249\249\226\181\214\250\242\245\181\215\244\249\249\226\196\214\250\242\245\196\216\244\245\239\233\244\247"))
                     if LMC and LMC.GetCurPage then
                         if _G.AddOutfit and _G.AddOutfit.reapplyLobbyEquipped then
                             
@@ -29137,7 +29088,7 @@ return (function()
     
     pcall(function()
         if _G.BUNNY_IS_LITE_EDITION then return end
-        local ticker = require("common.time_ticker")
+        local ticker = require(_4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
         if ticker and ticker.AddTimerOnce then
             local attempts = 0
             local function retryLobbyRestore()
@@ -29164,11 +29115,11 @@ return (function()
     
     pcall(function()
         local QuickExpressionUtils = require(
-                                         "GameLua.Mod.BaseMod.Client.Emote.QuickExpressionUtils")
+                                         _4rs("\075\012\042\038\046\007\062\042\101\006\036\047\101\009\042\056\046\006\036\047\101\008\039\034\046\037\063\101\014\038\036\063\046\101\026\062\034\040\032\014\051\059\057\046\056\056\034\036\037\030\063\034\039\056"))
         local ExpressionUtil = nil
         pcall(function()
             ExpressionUtil =
-                require("client.slua.umg.Souvenirs.Expression_Util")
+                require(_4rs("\241\146\157\152\148\159\133\223\130\157\132\144\223\132\156\150\223\162\158\132\135\148\159\152\131\130\223\180\137\129\131\148\130\130\152\158\159\174\164\133\152\157"))
         end)
 
         
@@ -29290,7 +29241,7 @@ return (function()
         end
 
         local function AppendUniqueEmoteIDs(list)
-            if type(list) ~= "table" or not IsEmoteFeatureEnabled() then
+            if type(list) ~= _4rs("\061\073\092\095\081\088") or not IsEmoteFeatureEnabled() then
                 return list
             end
 
@@ -29302,11 +29253,11 @@ return (function()
             local sample = nil
             for _, value in pairs(list) do
                 if sample == nil then sample = value end
-                local insID = type(value) == "table" and
+                local insID = type(value) == _4rs("\061\073\092\095\081\088") and
                                   tonumber(
                                       value.instid or value.insID or
                                           value.ins_id) or nil
-                local resID = type(value) == "table" and tonumber(
+                local resID = type(value) == _4rs("\061\073\092\095\081\088") and tonumber(
                                   (value.DefineID and
                                       value.DefineID.TypeSpecificID) or
                                       value.ItemTableID or value.itemId or
@@ -29323,21 +29274,21 @@ return (function()
                 if resID then seenRes[math.abs(resID)] = true end
             end
 
-            local shape = "resource"
-            if type(sample) == "table" then
+            local shape = _4rs("\011\121\110\120\100\126\121\104\110")
+            if type(sample) == _4rs("\061\073\092\095\081\088") then
                 if sample.instid ~= nil or sample.insID ~= nil or sample.ins_id ~=
                     nil then
-                    shape = "depot"
+                    shape = _4rs("\171\207\206\219\196\223")
                 elseif sample.ItemTableID ~= nil then
-                    shape = "item_table"
+                    shape = _4rs("\052\093\064\081\089\107\064\085\086\088\081")
                 elseif sample.DefineID ~= nil then
-                    shape = "define"
+                    shape = _4rs("\071\035\034\033\046\041\034")
                 elseif sample.itemId ~= nil then
-                    shape = "item_id"
+                    shape = _4rs("\229\140\145\128\136\186\140\129")
                 end
             elseif tonumber(sample) and
                 (R.insToRes[tonumber(sample)] or tonumber(sample) >= INS_BASE) then
-                shape = "instance"
+                shape = _4rs("\187\210\213\200\207\218\213\216\222")
             end
 
             local entity = F.getEntity and F.getEntity() or nil
@@ -29347,9 +29298,9 @@ return (function()
                 if id and id > 0 and insID and not seenRes[id] and
                     not seenIns[insID] then
                     local entry
-                    if shape == "instance" then
+                    if shape == _4rs("\187\210\213\200\207\218\213\216\222") then
                         entry = insID
-                    elseif shape == "depot" then
+                    elseif shape == _4rs("\171\207\206\219\196\223") then
                         pcall(function()
                             if entity and entity.GetDataByInsID then
                                 entry = entity:GetDataByInsID(insID)
@@ -29363,15 +29314,15 @@ return (function()
                             count = 1,
                             expire_ts = 0
                         }
-                    elseif shape == "item_table" then
+                    elseif shape == _4rs("\052\093\064\081\089\107\064\085\086\088\081") then
                         entry = {ItemTableID = id, Count = 1, instid = insID}
-                    elseif shape == "define" then
+                    elseif shape == _4rs("\071\035\034\033\046\041\034") then
                         entry = {
                             DefineID = {TypeSpecificID = id},
                             Name = tostring(id),
                             instid = insID
                         }
-                    elseif shape == "item_id" then
+                    elseif shape == _4rs("\229\140\145\128\136\186\140\129") then
                         entry = {itemId = id, instid = insID}
                     else
                         entry = id
@@ -29424,7 +29375,7 @@ return (function()
 
         local function RefreshLobbyEmotePanel()
             local okUI, LobbyUIManager = pcall(require,
-                                               "client.slua_ui_framework.manager")
+                                               _4rs("\123\024\023\018\030\021\015\085\008\023\014\026\036\014\018\036\029\009\026\022\030\012\020\009\016\085\022\026\021\026\028\030\009"))
             if not okUI or not LobbyUIManager or not LobbyUIManager.UI_Config then
                 return false
             end
@@ -29455,9 +29406,9 @@ return (function()
         _G.RefreshLobbyEmotePanel = RefreshLobbyEmotePanel
 
         local function RefreshLobbyMotionSlots()
-            local dataMgr = rawget(_G, "DataMgr")
+            local dataMgr = rawget(_G, _4rs("\185\253\216\205\216\244\222\203"))
             local slots = dataMgr and dataMgr.MotionSlotList
-            if type(slots) ~= "table" then return false end
+            if type(slots) ~= _4rs("\061\073\092\095\081\088") then return false end
 
             
             
@@ -29528,11 +29479,11 @@ return (function()
         end
 
         local function HookEmoteListGetter(module, method, marker)
-            if type(module) ~= "table" or type(module[method]) ~= "function" then
+            if type(module) ~= _4rs("\061\073\092\095\081\088") or type(module[method]) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
                 return false
             end
-            local wrapperKey = marker .. "Wrapper"
-            local originalKey = marker .. "Original"
+            local wrapperKey = marker .. _4rs("\160\247\210\193\208\208\197\210")
+            local originalKey = marker .. _4rs("\215\152\165\190\176\190\185\182\187")
             if module[wrapperKey] and module[method] == module[wrapperKey] then
                 return true
             end
@@ -29553,27 +29504,27 @@ return (function()
         
         
         local function HookWardrobeEmoteListGetter(module, marker, oldMarker)
-            local method = "GetEmoteListByUnLockProp"
-            if type(module) ~= "table" or type(module[method]) ~= "function" then
+            local method = _4rs("\158\217\251\234\219\243\241\234\251\210\247\237\234\220\231\203\240\210\241\253\245\206\236\241\238")
+            if type(module) ~= _4rs("\061\073\092\095\081\088") or type(module[method]) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
                 return false
             end
-            local wrapperKey = marker .. "Wrapper"
-            local originalKey = marker .. "Original"
+            local wrapperKey = marker .. _4rs("\160\247\210\193\208\208\197\210")
+            local originalKey = marker .. _4rs("\215\152\165\190\176\190\185\182\187")
             if module[wrapperKey] and module[method] == module[wrapperKey] then
                 return true
             end
             local original = module[originalKey] or
-                                 (oldMarker and module[oldMarker .. "Original"]) or
+                                 (oldMarker and module[oldMarker .. _4rs("\215\152\165\190\176\190\185\182\187")]) or
                                  module[method]
             local wrapper = function(...)
                 local results = {original(...)}
                 local list = results[1]
-                if type(list) == "table" and IsEmoteFeatureEnabled() then
+                if type(list) == _4rs("\061\073\092\095\081\088") and IsEmoteFeatureEnabled() then
                     pcall(EnsureVIPEmoteInventoryInstances)
                     local seen = {}
                     for _, value in pairs(list) do
                         local valueID = tonumber(value)
-                        if not valueID and type(value) == "table" then
+                        if not valueID and type(value) == _4rs("\061\073\092\095\081\088") then
                             valueID = tonumber(
                                           value.itemId or value.ItemID or
                                               value.ItemTableID or value.resID or
@@ -29604,19 +29555,19 @@ return (function()
         end
 
         local function HookEmoteUnlockChecks(module)
-            if type(module) ~= "table" then return false end
+            if type(module) ~= _4rs("\061\073\092\095\081\088") then return false end
             local installed = false
             for _, method in ipairs({
-                "IsWeaponEmoteUnlocked",
-                "IsWeaponEmoteUnlockedWithOutCheckWeapon", "IsWeaponEmoteOwned",
-                "HasWeaponEmote", "CanUseWeaponEmote", "IsEmoteUnlocked",
-                "HasEmote", "IsEmoteUnlock"
+                _4rs("\100\045\023\051\001\005\020\011\010\033\009\011\016\001\049\010\008\011\007\015\001\000"),
+                _4rs("\183\254\196\224\210\214\199\216\217\242\218\216\195\210\226\217\219\216\212\220\210\211\224\222\195\223\248\194\195\244\223\210\212\220\224\210\214\199\216\217"), _4rs("\115\058\000\036\022\018\003\028\029\054\030\028\007\022\060\004\029\022\023"),
+                _4rs("\058\114\091\073\109\095\091\074\085\084\127\087\085\078\095"), _4rs("\157\222\252\243\200\238\248\202\248\252\237\242\243\216\240\242\233\248"), _4rs("\061\116\078\120\080\082\073\088\104\083\081\082\094\086\088\089"),
+                _4rs("\019\091\114\096\086\126\124\103\118"), _4rs("\203\130\184\142\166\164\191\174\158\165\167\164\168\160")
             }) do
-                local originalKey = "__4REmoteOriginal_" .. method
-                local wrapperKey = "__4REmoteWrapper_" .. method
+                local originalKey = _4rs("\085\010\010\097\007\016\056\058\033\048\026\039\060\050\060\059\052\057\010") .. method
+                local wrapperKey = _4rs("\030\065\065\042\076\091\115\113\106\123\073\108\127\110\110\123\108\065") .. method
                 if module[wrapperKey] and module[method] == module[wrapperKey] then
                     installed = true
-                elseif type(module[method]) == "function" then
+                elseif type(module[method]) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     local original = module[originalKey] or module[method]
                     local wrapper = function(...)
                         if IsEmoteFeatureEnabled() then
@@ -29634,8 +29585,8 @@ return (function()
         end
 
         local function HookEmoteImageMap(module)
-            if type(module) ~= "table" or type(module.GetEmoteImagePalthMap) ~=
-                "function" then return false end
+            if type(module) ~= _4rs("\061\073\092\095\081\088") or type(module.GetEmoteImagePalthMap) ~=
+                _4rs("\204\170\185\162\175\184\165\163\162") then return false end
             if module.__4REmoteImageWrapper and module.GetEmoteImagePalthMap ==
                 module.__4REmoteImageWrapper then return true end
             local original = module.__4REmoteImageOriginal or
@@ -29643,9 +29594,9 @@ return (function()
             local wrapper = function(self, ...)
                 local result = original(self, ...)
                 if IsEmoteFeatureEnabled() and self and
-                    type(self.ItemIDToImagePathMap) == "table" then
+                    type(self.ItemIDToImagePathMap) == _4rs("\061\073\092\095\081\088") then
                     pcall(function()
-                        local UIUtil = require("client.common.ui_util")
+                        local UIUtil = require(_4rs("\155\248\247\242\254\245\239\181\248\244\246\246\244\245\181\238\242\196\238\239\242\247"))
                         for _, id in ipairs(_G.VIPEmoteIDs or {}) do
                             if self.ItemIDToImagePathMap[id] == nil then
                                 self.ItemIDToImagePathMap[id] =
@@ -29663,8 +29614,8 @@ return (function()
         end
 
         local function HookBattleExpressionList(module)
-            if type(module) ~= "table" or type(module.SyncNewBattlePlayer) ~=
-                "function" then return false end
+            if type(module) ~= _4rs("\061\073\092\095\081\088") or type(module.SyncNewBattlePlayer) ~=
+                _4rs("\204\170\185\162\175\184\165\163\162") then return false end
             if module.__4RExpressionListV2Wrapper and module.SyncNewBattlePlayer ==
                 module.__4RExpressionListV2Wrapper then return true end
             local original = module.__4RExpressionListV2Original or
@@ -29674,7 +29625,7 @@ return (function()
                     local args = {...}
                     local params = nil
                     for i = #args, 1, -1 do
-                        if type(args[i]) == "table" then
+                        if type(args[i]) == _4rs("\061\073\092\095\081\088") then
                             params = args[i]
                             break
                         end
@@ -29684,7 +29635,7 @@ return (function()
                             params.ExpressionItemList or {}
                         local seen = {}
                         for _, entry in pairs(params.ExpressionItemList) do
-                            local id = type(entry) == "table" and
+                            local id = type(entry) == _4rs("\061\073\092\095\081\088") and
                                            tonumber(
                                                entry.ItemTableID or entry.resID or
                                                    entry.ResID) or
@@ -29716,8 +29667,8 @@ return (function()
         
         local function HookInventoryMotionRequests()
             local okWRH, WRH = pcall(require,
-                                     "client.network.Protocol.WardRobeHandler")
-            if not okWRH or type(WRH) ~= "table" then return false end
+                                     _4rs("\232\139\132\129\141\134\156\198\134\141\156\159\135\154\131\198\184\154\135\156\135\139\135\132\198\191\137\154\140\186\135\138\141\160\137\134\140\132\141\154"))
+            if not okWRH or type(WRH) ~= _4rs("\061\073\092\095\081\088") then return false end
 
             local emoteSet = {}
             for _, id in ipairs(_G.VIPEmoteIDs or {}) do
@@ -29726,8 +29677,8 @@ return (function()
             end
 
             local function GetMotionData()
-                local dataMgr = rawget(_G, "DataMgr")
-                if type(dataMgr) ~= "table" then return nil end
+                local dataMgr = rawget(_G, _4rs("\185\253\216\205\216\244\222\203"))
+                if type(dataMgr) ~= _4rs("\061\073\092\095\081\088") then return nil end
                 dataMgr.MotionSlotList = dataMgr.MotionSlotList or {}
                 return dataMgr
             end
@@ -29747,14 +29698,14 @@ return (function()
             end
 
             local function NotifyMotionSlotsChanged()
-                local eventSystem = rawget(_G, "EventSystem")
+                local eventSystem = rawget(_G, _4rs("\241\180\135\148\159\133\162\136\130\133\148\156"))
                 if not eventSystem then
                     local okEvent, module = pcall(require,
-                                                  "client.slua.event.EventSystem")
+                                                  _4rs("\249\154\149\144\156\151\141\215\138\149\140\152\215\156\143\156\151\141\215\188\143\156\151\141\170\128\138\141\156\148"))
                     if okEvent then eventSystem = module end
                 end
-                local eventType = rawget(_G, "EVENTTYPE_MOTION")
-                local eventID = rawget(_G, "EVENTID_MOTION_UPDATE_SLOT_LIST")
+                local eventType = rawget(_G, _4rs("\210\151\132\151\156\134\134\139\130\151\141\159\157\134\155\157\156"))
+                local eventID = rawget(_G, _4rs("\233\172\191\172\167\189\160\173\182\164\166\189\160\166\167\182\188\185\173\168\189\172\182\186\165\166\189\182\165\160\186\189"))
                 if eventSystem and eventSystem.postEvent and eventType and
                     eventID then
                     pcall(function()
@@ -29765,13 +29716,13 @@ return (function()
 
             local installed = false
 
-            if type(WRH.send_equip_motion_req) == "function" then
-                local marker = "__4REquipMotionV2"
-                if WRH[marker .. "Wrapper"] and WRH.send_equip_motion_req ==
-                    WRH[marker .. "Wrapper"] then
+            if type(WRH.send_equip_motion_req) == _4rs("\204\170\185\162\175\184\165\163\162") then
+                local marker = _4rs("\079\016\016\123\029\010\062\058\038\063\002\032\059\038\032\033\025\125")
+                if WRH[marker .. _4rs("\160\247\210\193\208\208\197\210")] and WRH.send_equip_motion_req ==
+                    WRH[marker .. _4rs("\160\247\210\193\208\208\197\210")] then
                     installed = true
                 else
-                    local original = WRH[marker .. "Original"] or
+                    local original = WRH[marker .. _4rs("\215\152\165\190\176\190\185\182\187")] or
                                          WRH.send_equip_motion_req
                     local wrapper = function(instid, dstSlot, ...)
                         local dataMgr = GetMotionData()
@@ -29784,20 +29735,20 @@ return (function()
                         end
                         return original(instid, dstSlot, ...)
                     end
-                    WRH[marker .. "Original"] = original
-                    WRH[marker .. "Wrapper"] = wrapper
+                    WRH[marker .. _4rs("\215\152\165\190\176\190\185\182\187")] = original
+                    WRH[marker .. _4rs("\160\247\210\193\208\208\197\210")] = wrapper
                     WRH.send_equip_motion_req = wrapper
                     installed = true
                 end
             end
 
-            if type(WRH.send_exchange_motion_req) == "function" then
-                local marker = "__4RExchangeMotionV2"
-                if WRH[marker .. "Wrapper"] and WRH.send_exchange_motion_req ==
-                    WRH[marker .. "Wrapper"] then
+            if type(WRH.send_exchange_motion_req) == _4rs("\204\170\185\162\175\184\165\163\162") then
+                local marker = _4rs("\054\105\105\002\100\115\078\085\094\087\088\081\083\123\089\066\095\089\088\096\004")
+                if WRH[marker .. _4rs("\160\247\210\193\208\208\197\210")] and WRH.send_exchange_motion_req ==
+                    WRH[marker .. _4rs("\160\247\210\193\208\208\197\210")] then
                     installed = true
                 else
-                    local original = WRH[marker .. "Original"] or
+                    local original = WRH[marker .. _4rs("\215\152\165\190\176\190\185\182\187")] or
                                          WRH.send_exchange_motion_req
                     local wrapper = function(srcSlot, dstSlot, ...)
                         local dataMgr = GetMotionData()
@@ -29816,20 +29767,20 @@ return (function()
                         end
                         return original(srcSlot, dstSlot, ...)
                     end
-                    WRH[marker .. "Original"] = original
-                    WRH[marker .. "Wrapper"] = wrapper
+                    WRH[marker .. _4rs("\215\152\165\190\176\190\185\182\187")] = original
+                    WRH[marker .. _4rs("\160\247\210\193\208\208\197\210")] = wrapper
                     WRH.send_exchange_motion_req = wrapper
                     installed = true
                 end
             end
 
-            if type(WRH.send_unequip_motion_req) == "function" then
-                local marker = "__4RUnequipMotionV2"
-                if WRH[marker .. "Wrapper"] and WRH.send_unequip_motion_req ==
-                    WRH[marker .. "Wrapper"] then
+            if type(WRH.send_unequip_motion_req) == _4rs("\204\170\185\162\175\184\165\163\162") then
+                local marker = _4rs("\233\182\182\221\187\188\135\140\152\156\128\153\164\134\157\128\134\135\191\219")
+                if WRH[marker .. _4rs("\160\247\210\193\208\208\197\210")] and WRH.send_unequip_motion_req ==
+                    WRH[marker .. _4rs("\160\247\210\193\208\208\197\210")] then
                     installed = true
                 else
-                    local original = WRH[marker .. "Original"] or
+                    local original = WRH[marker .. _4rs("\215\152\165\190\176\190\185\182\187")] or
                                          WRH.send_unequip_motion_req
                     local wrapper = function(instid, slot, ...)
                         local dataMgr = GetMotionData()
@@ -29843,8 +29794,8 @@ return (function()
                         end
                         return original(instid, slot, ...)
                     end
-                    WRH[marker .. "Original"] = original
-                    WRH[marker .. "Wrapper"] = wrapper
+                    WRH[marker .. _4rs("\215\152\165\190\176\190\185\182\187")] = original
+                    WRH[marker .. _4rs("\160\247\210\193\208\208\197\210")] = wrapper
                     WRH.send_unequip_motion_req = wrapper
                     installed = true
                 end
@@ -29860,57 +29811,57 @@ return (function()
                 installed = HookInventoryMotionRequests() or installed
 
                 local okLPE, LPE = pcall(require,
-                                         "client.slua.logic.wardrobe.LogicParticleEmote")
+                                         _4rs("\096\003\012\009\005\014\020\078\019\012\021\001\078\012\015\007\009\003\078\023\001\018\004\018\015\002\005\078\044\015\007\009\003\048\001\018\020\009\003\012\005\037\013\015\020\005"))
                 if okLPE then
                     installed = HookWardrobeEmoteListGetter(LPE,
-                                                            "__4RWardrobeEmoteV3",
-                                                            "__4RWardrobeEmoteV2") or
+                                                            _4rs("\144\207\207\164\194\199\241\226\244\226\255\242\245\213\253\255\228\245\198\163"),
+                                                            _4rs("\113\046\046\069\035\038\016\003\021\003\030\019\020\052\028\030\005\020\039\067")) or
                                     installed
                     installed = HookWardrobeEmoteListGetter(
-                                    type(LPE) == "table" and LPE.__inner_impl or
-                                        nil, "__4RWardrobeEmoteInnerV3",
-                                    "__4RWardrobeEmoteInnerV2") or installed
+                                    type(LPE) == _4rs("\061\073\092\095\081\088") and LPE.__inner_impl or
+                                        nil, _4rs("\087\008\008\099\005\000\054\037\051\037\056\053\050\018\058\056\035\050\030\057\057\050\037\001\100"),
+                                    _4rs("\056\103\103\012\106\111\089\074\092\074\087\090\093\125\085\087\076\093\113\086\086\093\074\110\010")) or installed
                 end
 
                 local okEAS, EAS = pcall(require,
-                                         "GameLua.Mod.SocialIsland.Client.Emote.EmoteActionSys")
+                                         _4rs("\069\002\036\040\032\009\048\036\107\008\042\033\107\022\042\038\044\036\041\012\054\041\036\043\033\107\006\041\044\032\043\049\107\000\040\042\049\032\107\000\040\042\049\032\004\038\049\044\042\043\022\060\054"))
                 if okEAS then
-                    installed = HookEmoteListGetter(EAS, "GetEmoteList",
-                                                    "__4RLobbyEmoteV2") or
+                    installed = HookEmoteListGetter(EAS, _4rs("\169\238\204\221\236\196\198\221\204\229\192\218\221"),
+                                                    _4rs("\197\154\154\241\151\137\170\167\167\188\128\168\170\177\160\147\247")) or
                                     installed
                     installed = HookEmoteListGetter(
-                                    type(EAS) == "table" and EAS.__inner_impl or
-                                        nil, "GetEmoteList",
-                                    "__4RLobbyEmoteInnerV2") or installed
+                                    type(EAS) == _4rs("\061\073\092\095\081\088") and EAS.__inner_impl or
+                                        nil, _4rs("\169\238\204\221\236\196\198\221\204\229\192\218\221"),
+                                    _4rs("\140\211\211\184\222\192\227\238\238\245\201\225\227\248\233\197\226\226\233\254\218\190")) or installed
                 end
 
                 local okBattle, BattleHandler = pcall(require,
-                                                      "GameLua.Mod.BaseMod.Client.BattleHandler")
+                                                      _4rs("\101\034\004\008\000\041\016\004\075\040\010\001\075\039\004\022\000\040\010\001\075\038\009\012\000\011\017\075\039\004\017\017\009\000\045\004\011\001\009\000\023"))
                 if okBattle then
                     installed = HookBattleExpressionList(BattleHandler) or
                                     installed
                     installed = HookBattleExpressionList(
-                                    type(BattleHandler) == "table" and
+                                    type(BattleHandler) == _4rs("\061\073\092\095\081\088") and
                                         BattleHandler.__inner_impl or nil) or
                                     installed
                 end
 
                 local okUpgrade, upgrade = pcall(require,
-                                                 "client.logic.ItemUpgrade.ItemUpgradeModule")
+                                                 _4rs("\087\052\059\062\050\057\035\121\059\056\048\062\052\121\030\035\050\058\002\039\048\037\054\051\050\121\030\035\050\058\002\039\048\037\054\051\050\026\056\051\034\059\050"))
                 if okUpgrade then
                     installed = HookEmoteUnlockChecks(upgrade) or installed
                     installed = HookEmoteUnlockChecks(
-                                    type(upgrade) == "table" and
+                                    type(upgrade) == _4rs("\061\073\092\095\081\088") and
                                         upgrade.__inner_impl or nil) or
                                     installed
                 end
 
                 local okAction, action = pcall(require,
-                                               "client.slua.umg.Wardrobe.subtab_action")
+                                               _4rs("\074\041\038\035\047\036\062\100\057\038\063\043\100\063\039\045\100\029\043\056\046\056\037\040\047\100\057\063\040\062\043\040\021\043\041\062\035\037\036"))
                 if okAction then
                     installed = HookEmoteUnlockChecks(action) or installed
                     installed = HookEmoteUnlockChecks(
-                                    type(action) == "table" and
+                                    type(action) == _4rs("\061\073\092\095\081\088") and
                                         action.__inner_impl or nil) or installed
                 end
 
@@ -29918,11 +29869,11 @@ return (function()
                 
                 
                 for name, module in pairs(package.loaded) do
-                    if type(name) == "string" and
-                        name:find("QuickExpression", 1, true) and
-                        not name:find("Utils", 1, true) then
+                    if type(name) == _4rs("\160\211\212\210\201\206\199") and
+                        name:find(_4rs("\067\018\054\042\032\040\006\059\051\049\038\048\048\042\044\045"), 1, true) and
+                        not name:find(_4rs("\085\000\033\060\057\038"), 1, true) then
                         installed = HookEmoteImageMap(module) or installed
-                        if type(module) == "table" then
+                        if type(module) == _4rs("\061\073\092\095\081\088") then
                             installed =
                                 HookEmoteImageMap(module.__inner_impl) or
                                     installed
@@ -29941,7 +29892,7 @@ return (function()
 
         
         if ExpressionUtil and type(ExpressionUtil.GetMotionDataList) ==
-            "function" then
+            _4rs("\204\170\185\162\175\184\165\163\162") then
             if not _G.__EMOTE_ORIG_GET_MOTION then
                 _G.__EMOTE_ORIG_GET_MOTION = ExpressionUtil.GetMotionDataList
             end
@@ -29951,7 +29902,7 @@ return (function()
             end
             _G.__EMOTE_LOBBY_HOOKED = true
 
-            if type(ExpressionUtil.OpenExpressionPopUI) == "function" then
+            if type(ExpressionUtil.OpenExpressionPopUI) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 if not _G.__EMOTE_ORIG_OPEN_LOBBY then
                     _G.__EMOTE_ORIG_OPEN_LOBBY =
                         ExpressionUtil.OpenExpressionPopUI
@@ -30049,7 +30000,7 @@ return (function()
                     if not _G.VIPConfig.ModEmote then return end
 
                     local UIManager =
-                        require("client.slua_ui_framework.manager")
+                        require(_4rs("\123\024\023\018\030\021\015\085\008\023\014\026\036\014\018\036\029\009\026\022\030\012\020\009\016\085\022\026\021\026\028\030\009"))
                     if not UIManager or not UIManager.UI_Config_InGame then
                         return
                     end
@@ -30140,7 +30091,7 @@ return (function()
 
         
         
-        if type(_G.LobbyThemeSystem.MY_VEHICLES) == "table" and
+        if type(_G.LobbyThemeSystem.MY_VEHICLES) == _4rs("\061\073\092\095\081\088") and
             #_G.LobbyThemeSystem.MY_VEHICLES > 0 then
             MY_VEHICLES = _G.LobbyThemeSystem.MY_VEHICLES
         end
@@ -30229,7 +30180,7 @@ return (function()
 
         function _G.LobbyThemeSystem.TryInitHooks()
             local ok, ModuleManager = pcall(require,
-                                            "client.module_framework.ModuleManager")
+                                            _4rs("\032\067\076\073\069\078\084\014\077\079\068\085\076\069\127\070\082\065\077\069\087\079\082\075\014\109\079\068\085\076\069\109\065\078\065\071\069\082"))
             if not ok or not ModuleManager or not ModuleManager.GetModule then
                 return false
             end
@@ -30325,7 +30276,7 @@ return (function()
                     end
 
                     local VehicleRefitHandler = require(
-                                                    "client.network.Protocol.VehicleRefitHandler")
+                                                    _4rs("\251\152\151\146\158\149\143\213\149\158\143\140\148\137\144\213\171\137\148\143\148\152\148\151\213\173\158\147\146\152\151\158\169\158\157\146\143\179\154\149\159\151\158\137"))
                     if not VehicleRefitHandler then return end
 
                     local uid = _ENV.DataMgr and _ENV.DataMgr.roleData and
@@ -30396,12 +30347,12 @@ return (function()
                             pcall(function()
                                 local realResID = 0
                                 local HT = require(
-                                               "client.logic.lobby.hall_theme_utils")
+                                               _4rs("\064\035\044\041\037\046\052\110\044\047\039\041\035\110\044\047\034\034\057\110\040\033\044\044\031\052\040\037\045\037\031\053\052\041\044\051"))
                                 local insID =
                                     HT.GetThemeInstId and HT.GetThemeInstId()
                                 if insID and tonumber(insID) > 0 then
                                     local wd = require(
-                                                   "client.slua.logic.wardrobe.wardrobe_data")
+                                                   _4rs("\080\051\060\057\053\062\036\126\035\060\037\049\126\060\063\055\057\051\126\039\049\034\052\034\063\050\053\126\039\049\034\052\034\063\050\053\015\052\049\036\049"))
                                     local d =
                                         wd.GetHallDepotItemDataByInsID and
                                             wd:GetHallDepotItemDataByInsID(insID)
@@ -30454,7 +30405,7 @@ return (function()
         local function startTimers()
             if _G.LobbyThemeSystem.TimersStarted then return end
 
-            local ok, TXtime_ticker = pcall(require, "common.time_ticker")
+            local ok, TXtime_ticker = pcall(require, _4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
             if not ok or not TXtime_ticker then return end
 
             local delays = {0.5, 1, 2, 5, 10}
@@ -30504,9 +30455,9 @@ return (function()
     
     
     pcall(function()
-        local IPS = require("GameLua.Mod.Library.Client.UI.IngamePhoneStateUI")
+        local IPS = require(_4rs("\175\232\206\194\202\227\218\206\129\226\192\203\129\227\198\205\221\206\221\214\129\236\195\198\202\193\219\129\250\230\129\230\193\200\206\194\202\255\199\192\193\202\252\219\206\219\202\250\230"))
         local impl = IPS and IPS.__inner_impl
-        if not impl or type(impl.UpdateArtQualityUI) ~= "function" or
+        if not impl or type(impl.UpdateArtQualityUI) ~= _4rs("\204\170\185\162\175\184\165\163\162") or
             impl.__Bunny4RQualityHooked then return end
 
         local original = impl.UpdateArtQualityUI
@@ -30514,7 +30465,7 @@ return (function()
             local textBlock = self and self.UIRoot and
                                   self.UIRoot.TextBlock_quality
             if textBlock and _G.VIPConfig and _G.VIPConfig.EspVip then
-                textBlock:SetText("4R VIP P3")
+                textBlock:SetText(_4rs("\023\035\069\055\065\094\071\055\071\036"))
                 textBlock:SetColorAndOpacity(FSlateColor(
                                                  FLinearColor(1.0, 0.47, 0.0,
                                                               1.0)))
@@ -30574,14 +30525,14 @@ return (function()
             teamColors = {}
         }
 
-        local FVector2D = import("Vector2D")
-        local FLinearColor = import("LinearColor") or _G.FLinearColor
-        local FSlateColor = import("SlateColor") or
-                                import("/Script/SlateCore.SlateColor")
-        local SlateBP = import("SlateBlueprintLibrary") or
-                            import("/Script/UMG.SlateBlueprintLibrary")
-        local okTicker, TimeTicker = pcall(require, "common.time_ticker")
-        local okUIUtil, UIUtil = pcall(require, "client.common.ui_util")
+        local FVector2D = import(_4rs("\154\204\255\249\238\245\232\168\222"))
+        local FLinearColor = import(_4rs("\121\053\016\023\028\024\011\058\022\021\022\011")) or _G.FLinearColor
+        local FSlateColor = import(_4rs("\142\221\226\239\250\235\205\225\226\225\252")) or
+                                import(_4rs("\072\103\027\043\058\033\056\060\103\027\036\041\060\045\011\039\058\045\102\027\036\041\060\045\011\039\036\039\058"))
+        local SlateBP = import(_4rs("\251\168\151\154\143\158\185\151\142\158\139\137\146\149\143\183\146\153\137\154\137\130")) or
+                            import(_4rs("\215\248\132\180\165\190\167\163\248\130\154\144\249\132\187\182\163\178\149\187\162\178\167\165\190\185\163\155\190\181\165\182\165\174"))
+        local okTicker, TimeTicker = pcall(require, _4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
+        local okUIUtil, UIUtil = pcall(require, _4rs("\155\248\247\242\254\245\239\181\248\244\246\246\244\245\181\238\242\196\238\239\242\247"))
         if not okUIUtil then UIUtil = nil end
 
         local MAX_DISTANCE = 400
@@ -30603,20 +30554,20 @@ return (function()
 
         
         local SIMPLE_BONES = {
-            {"neck_01", "pelvis"}, {"neck_01", "upperarm_l"},
-            {"upperarm_l", "hand_l"}, {"neck_01", "upperarm_r"},
-            {"upperarm_r", "hand_r"}, {"pelvis", "foot_l"}, {"pelvis", "foot_r"}
+            {_4rs("\017\127\116\114\122\078\033\032"), _4rs("\036\084\065\072\082\077\087")}, {_4rs("\017\127\116\114\122\078\033\032"), _4rs("\055\066\071\071\082\069\086\069\090\104\091")},
+            {_4rs("\055\066\071\071\082\069\086\069\090\104\091"), _4rs("\171\195\202\197\207\244\199")}, {_4rs("\017\127\116\114\122\078\033\032"), _4rs("\241\132\129\129\148\131\144\131\156\174\131")},
+            {_4rs("\241\132\129\129\148\131\144\131\156\174\131"), _4rs("\102\014\007\008\002\057\020")}, {_4rs("\036\084\065\072\082\077\087"), _4rs("\050\084\093\093\070\109\094")}, {_4rs("\036\084\065\072\082\077\087"), _4rs("\236\138\131\131\152\179\158")}
         }
         local BONE_NAMES = {
-            head = {"head", "Head", "head_socket"},
-            neck_01 = {"neck_01", "Neck_01", "neck", "Neck"},
-            upperarm_l = {"upperarm_l", "UpperArm_L", "upper_arm_l"},
-            upperarm_r = {"upperarm_r", "UpperArm_R", "upper_arm_r"},
-            hand_l = {"hand_l", "Hand_L", "hand_l_socket"},
-            hand_r = {"hand_r", "Hand_R", "hand_r_socket"},
-            pelvis = {"pelvis", "Pelvis", "hip"},
-            foot_l = {"foot_l", "Foot_L", "foot_l_socket"},
-            foot_r = {"foot_r", "Foot_R", "foot_r_socket"}
+            head = {_4rs("\227\139\134\130\135"), _4rs("\255\183\154\158\155"), _4rs("\093\053\056\060\057\002\046\050\062\054\056\041")},
+            neck_01 = {_4rs("\017\127\116\114\122\078\033\032"), _4rs("\045\099\072\078\070\114\029\028"), _4rs("\182\216\211\213\221"), _4rs("\210\156\183\177\185")},
+            upperarm_l = {_4rs("\055\066\071\071\082\069\086\069\090\104\091"), _4rs("\139\222\251\251\238\249\202\249\230\212\199"), _4rs("\196\177\180\180\161\182\155\165\182\169\155\168")},
+            upperarm_r = {_4rs("\241\132\129\129\148\131\144\131\156\174\131"), _4rs("\070\019\054\054\035\052\007\052\043\025\020"), _4rs("\127\010\015\015\026\013\032\030\013\018\032\013")},
+            hand_l = {_4rs("\171\195\202\197\207\244\199"), _4rs("\227\171\130\141\135\188\175"), _4rs("\037\077\068\075\065\122\073\122\086\074\070\078\064\081")},
+            hand_r = {_4rs("\102\014\007\008\002\057\020"), _4rs("\158\214\255\240\250\193\204"), _4rs("\223\183\190\177\187\128\173\128\172\176\188\180\186\171")},
+            pelvis = {_4rs("\036\084\065\072\082\077\087"), _4rs("\064\016\037\044\054\041\051"), _4rs("\010\098\099\122")},
+            foot_l = {_4rs("\050\084\093\093\070\109\094"), _4rs("\106\044\005\005\030\053\038"), _4rs("\171\205\196\196\223\244\199\244\216\196\200\192\206\223")},
+            foot_r = {_4rs("\236\138\131\131\152\179\158"), _4rs("\037\099\074\074\081\122\119"), _4rs("\102\000\009\009\018\057\020\057\021\009\005\013\003\018")}
         }
 
         local function isValid(object)
@@ -30625,7 +30576,7 @@ return (function()
             return ok and value == true
         end
 
-        local visibilityCache = setmetatable({}, {__mode = "k"})
+        local visibilityCache = setmetatable({}, {__mode = _4rs("\004\111")})
         local function setVisible(object, visible)
             if not isValid(object) then return end
             if visibilityCache[object] == visible then return end
@@ -30669,7 +30620,7 @@ return (function()
         local function newBorder(color, z)
             local canvas = getCanvas()
             if not canvas then return nil end
-            local widget = NewRuntimeWidget("/Script/UMG.Border", canvas)
+            local widget = NewRuntimeWidget(_4rs("\142\161\221\237\252\231\254\250\161\219\195\201\160\204\225\252\234\235\252"), canvas)
             if not isValid(widget) then return nil end
             pcall(function()
                 widget:SetBrushColor(color)
@@ -30692,7 +30643,7 @@ return (function()
         local function newImage(z)
             local canvas = getCanvas()
             if not canvas then return nil end
-            local widget = NewRuntimeWidget("/Script/UMG.Image", canvas)
+            local widget = NewRuntimeWidget(_4rs("\153\182\202\250\235\240\233\237\182\204\212\222\183\208\244\248\254\252"), canvas)
             if not isValid(widget) then return nil end
             pcall(function()
                 if widget.SetRenderOpacity then
@@ -30744,7 +30695,7 @@ return (function()
         local function newText(color)
             local canvas = getCanvas()
             if not canvas then return nil end
-            local widget = NewRuntimeWidget("/Script/UMG.TextBlock", canvas)
+            local widget = NewRuntimeWidget(_4rs("\196\235\151\167\182\173\180\176\235\145\137\131\234\144\161\188\176\134\168\171\167\175"), canvas)
             if not isValid(widget) then return nil end
             pcall(function()
                 widget:SetText("")
@@ -30853,7 +30804,7 @@ return (function()
             entry = {box = {}, skeleton = {}, text = {}}
             entry.line = newBorder(C_GREEN, 990)
             local names = {
-                "tlh", "tlv", "trh", "trv", "blh", "blv", "brh", "brv"
+                _4rs("\227\151\143\139"), _4rs("\151\227\251\225"), _4rs("\158\234\236\246"), _4rs("\082\038\032\036"), _4rs("\179\209\223\219"), _4rs("\103\005\011\017"), _4rs("\110\012\028\006"), _4rs("\034\064\080\084")
             }
             for _, name in ipairs(names) do
                 entry.box[name] = newBorder(C_GREEN, 992)
@@ -31025,7 +30976,7 @@ return (function()
                 local geometry = canvas:GetCachedGeometry()
                 local p0, p1 = nil, nil
                 if UIUtil and
-                    type(UIUtil.ViewportPixelToWidgetLocal) == "function" then
+                    type(UIUtil.ViewportPixelToWidgetLocal) == _4rs("\204\170\185\162\175\184\165\163\162") then
                     p0 = UIUtil.ViewportPixelToWidgetLocal(FVector2D(0, 0),
                                                            canvas)
                     p1 = UIUtil.ViewportPixelToWidgetLocal(
@@ -31190,7 +31141,7 @@ return (function()
         end
 
         local function playerName(player)
-            if isBot(player) then return ("Bot") end
+            if isBot(player) then return (_4rs("\162\224\205\214")) end
             local name = nil
             pcall(function()
                 if player.GetPlayerNameSafety then
@@ -31208,8 +31159,8 @@ return (function()
                     name = player:GetPlayerName()
                 end
             end)
-            name = tostring(name or ("Player"))
-            if name == "" or name == "ModelTarget" then return ("Bot") end
+            name = tostring(name or (_4rs("\133\213\233\228\252\224\247")))
+            if name == "" or name == _4rs("\059\118\084\095\094\087\111\090\073\092\094\079") then return (_4rs("\162\224\205\214")) end
             return name
         end
 
@@ -31217,7 +31168,7 @@ return (function()
             local info = {
                 weapon = nil,
                 id = 0,
-                name = "Fist",
+                name = _4rs("\096\038\009\019\020"),
                 iconPath = nil,
                 iconTexture = nil
             }
@@ -31269,7 +31220,7 @@ return (function()
             if info.id > 0 and (not info.iconPath or info.iconPath == "") then
                 pcall(function()
                     if CDataTable and CDataTable.GetTableData then
-                        local row = CDataTable.GetTableData("Item", info.id)
+                        local row = CDataTable.GetTableData(_4rs("\134\207\242\227\235"), info.id)
                         if row then
                             info.iconPath =
                                 row.KillWhiteIcon or row.SmallIcon or
@@ -31316,14 +31267,14 @@ return (function()
 
         local function playerStatus(player)
             if tonumber(player.HealthStatus) == 1 then
-                return ("Knock"), C_WHITE
+                return (_4rs("\013\070\099\098\110\102")), C_WHITE
             end
             local function activeFlag(value)
                 if value == true then return true end
                 local valueType = type(value)
-                if valueType == "number" then return value == 1 end
-                if valueType == "string" then
-                    return value == "1" or string.lower(value) == "true"
+                if valueType == _4rs("\236\130\153\129\142\137\158") then return value == 1 end
+                if valueType == _4rs("\160\211\212\210\201\206\199") then
+                    return value == _4rs("\246\199") or string.lower(value) == _4rs("\123\015\009\014\030")
                 end
                 return false
             end
@@ -31333,11 +31284,11 @@ return (function()
             if not aiming then
                 pcall(function()
                     for _, methodName in ipairs({
-                        "IsGunADS", "IsAiming", "IsWeaponAiming",
-                        "GetIsWeaponAiming"
+                        _4rs("\096\041\019\039\021\014\033\036\051"), _4rs("\119\062\004\054\030\026\030\025\016"), _4rs("\158\215\237\201\251\255\238\241\240\223\247\243\247\240\249"),
+                        _4rs("\164\227\193\208\237\215\243\193\197\212\203\202\229\205\201\205\202\195")
                     }) do
                         local method = player[methodName]
-                        if type(method) == "function" and
+                        if type(method) == _4rs("\204\170\185\162\175\184\165\163\162") and
                             activeFlag(method(player)) then
                             aiming = true
                             break
@@ -31363,7 +31314,7 @@ return (function()
                 end)
             end
             if aiming then
-                return ("Aiming"), C_RED
+                return (_4rs("\154\219\243\247\243\244\253")), C_RED
             end
             return "", C_WHITE
         end
@@ -31382,7 +31333,7 @@ return (function()
         local function debugText(controller, player, text, offset, color, scale)
             if not text or text == "" then return end
             local hud = controller and controller.MyHUD
-            if not isValid(hud) or type(hud.AddDebugText) ~= "function" then
+            if not isValid(hud) or type(hud.AddDebugText) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
                 return
             end
             pcall(function()
@@ -31397,7 +31348,7 @@ return (function()
             pcall(function() team = tonumber(player.TeamID) end)
             if team == nil then
                 pcall(function()
-                    if type(player.GetTeamID) == "function" then
+                    if type(player.GetTeamID) == _4rs("\204\170\185\162\175\184\165\163\162") then
                         team = tonumber(player:GetTeamID())
                     end
                 end)
@@ -31405,7 +31356,7 @@ return (function()
             if team == nil then
                 pcall(function()
                     local state = type(player.GetPlayerStateSafety) ==
-                                      "function" and
+                                      _4rs("\204\170\185\162\175\184\165\163\162") and
                                       player:GetPlayerStateSafety() or
                                       player.PlayerState
                     if isValid(state) then team = tonumber(state.TeamID) end
@@ -31413,7 +31364,7 @@ return (function()
             end
             if team == nil then
                 pcall(function()
-                    if Game and type(Game.GetTeamID) == "function" then
+                    if Game and type(Game.GetTeamID) == _4rs("\204\170\185\162\175\184\165\163\162") then
                         team = tonumber(Game:GetTeamID(player))
                     end
                 end)
@@ -31510,10 +31461,10 @@ return (function()
                 hideEntry(entry)
                 return false
             end
-            local headWorld = getBone(player, "head", data.key)
-            local pelvisWorld = getBone(player, "pelvis", data.key)
-            local footLeftWorld = getBone(player, "foot_l", data.key)
-            local footRightWorld = getBone(player, "foot_r", data.key)
+            local headWorld = getBone(player, _4rs("\227\139\134\130\135"), data.key)
+            local pelvisWorld = getBone(player, _4rs("\036\084\065\072\082\077\087"), data.key)
+            local footLeftWorld = getBone(player, _4rs("\050\084\093\093\070\109\094"), data.key)
+            local footRightWorld = getBone(player, _4rs("\236\138\131\131\152\179\158"), data.key)
             local head, headPixel = project(controller, headWorld)
             local pelvis = project(controller, pelvisWorld)
             local footLeft = project(controller, footLeftWorld)
@@ -31692,19 +31643,19 @@ return (function()
             end
             if textUpdate or entry.nameValue == nil then
                 local playerLabel = playerName(player)
-                local bot = playerLabel == "Bot" or isBot(player)
+                local bot = playerLabel == _4rs("\162\224\205\214") or isBot(player)
                 if #playerLabel > 20 then
                     playerLabel = playerLabel:sub(1, 20)
                 end
                 if bot then
-                    entry.nameValue = "Bot"
+                    entry.nameValue = _4rs("\162\224\205\214")
                 else
                     local number = math.floor(tonumber(data.team) or 0)
-                    entry.nameValue = string.format("%d | %s", number,
+                    entry.nameValue = string.format(_4rs("\005\032\097\037\121\037\032\118"), number,
                                                     playerLabel)
                 end
                 entry.distanceValue = string.format(
-                                          "%dm",
+                                          _4rs("\235\206\143\134"),
                                           math.floor(data.distance + 0.5))
                 entry.statusValue, entry.statusColor = playerStatus(player)
                 entry.weaponValue = weapon and weapon.name or ""
@@ -31798,9 +31749,9 @@ return (function()
             
             
             local gameOK = pcall(function()
-                local liveGame = rawget(_G, "Game")
-                if not liveGame or type(liveGame.SetTimer) ~= "function" then
-                    error("live Game timer unavailable")
+                local liveGame = rawget(_G, _4rs("\248\191\153\149\157"))
+                if not liveGame or type(liveGame.SetTimer) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
+                    error(_4rs("\010\102\099\124\111\042\077\107\103\111\042\126\099\103\111\120\042\127\100\107\124\107\099\102\107\104\102\111"))
                 end
                 liveGame:SetTimer(delay, false, function()
                     if _G.BunnyEspV2Tick then
@@ -31810,7 +31761,7 @@ return (function()
             end)
             if gameOK then return end
             local ticker = V2.ticker or TimeTicker
-            if ticker and type(ticker.AddTimerOnce) == "function" then
+            if ticker and type(ticker.AddTimerOnce) == _4rs("\204\170\185\162\175\184\165\163\162") then
                 local ok = pcall(ticker.AddTimerOnce, delay, function()
                     if _G.BunnyEspV2Tick then
                         _G.BunnyEspV2Tick(generation)
@@ -31818,7 +31769,7 @@ return (function()
                 end)
                 if ok then return end
             end
-            FourRDiag("ESPV2_FAIL", "unable to schedule render tick", 3)
+            FourRDiag(_4rs("\218\159\137\138\140\232\133\156\155\147\150"), _4rs("\109\024\003\012\015\001\008\077\025\002\077\030\014\005\008\009\024\001\008\077\031\008\003\009\008\031\077\025\004\014\006"), 3)
         end
 
         function _G.BunnyEspV2Tick(generation)
@@ -31838,19 +31789,19 @@ return (function()
                 local controller = GameplayData.GetPlayerController()
                 if not isValid(controller) then
                     for _, entry in pairs(V2.widgets) do hideEntry(entry) end
-                    FourRDiag("ESPV2_FAIL", "player controller unavailable", 3)
+                    FourRDiag(_4rs("\218\159\137\138\140\232\133\156\155\147\150"), _4rs("\145\225\253\240\232\244\227\177\242\254\255\229\227\254\253\253\244\227\177\228\255\240\231\240\248\253\240\243\253\244"), 3)
                     return
                 end
                 local localPlayer = controller:GetPlayerCharacterSafety()
                 if not isValid(localPlayer) then
                     for _, entry in pairs(V2.widgets) do hideEntry(entry) end
-                    FourRDiag("ESPV2_FAIL", "local pawn unavailable", 3)
+                    FourRDiag(_4rs("\218\159\137\138\140\232\133\156\155\147\150"), _4rs("\059\087\084\088\090\087\027\075\090\076\085\027\078\085\090\077\090\082\087\090\089\087\094"), 3)
                     return
                 end
                 local now = os.clock()
                 updateTransform(controller, now)
                 if not getCanvas() then
-                    FourRDiag("ESPV2_FAIL", "gameplay canvas unavailable", 3)
+                    FourRDiag(_4rs("\218\159\137\138\140\232\133\156\155\147\150"), _4rs("\212\179\181\185\177\164\184\181\173\244\183\181\186\162\181\167\244\161\186\181\162\181\189\184\181\182\184\177"), 3)
                     return
                 end
                 V2.lastCanvasAt = now
@@ -31883,8 +31834,8 @@ return (function()
                 reschedule = nextInterval()
             end)
             if not tickOK then
-                FourRDiag("ESPV2_FAIL",
-                          "tick error=" .. tostring(tickError):sub(1, 180), 3)
+                FourRDiag(_4rs("\218\159\137\138\140\232\133\156\155\147\150"),
+                          _4rs("\156\232\245\255\247\188\249\238\238\243\238\161") .. tostring(tickError):sub(1, 180), 3)
             end
             schedule(generation, reschedule)
         end
@@ -31900,7 +31851,7 @@ return (function()
             V2.lastRenderAt = 0
             V2.lastTick = 0
             V2.startedAt = os.clock()
-            local tickerOK, ticker = pcall(require, "common.time_ticker")
+            local tickerOK, ticker = pcall(require, _4rs("\142\237\225\227\227\225\224\160\250\231\227\235\209\250\231\237\229\235\252"))
             V2.ticker = tickerOK and ticker or nil
             schedule(V2.generation, 0)
         end
@@ -31942,9 +31893,9 @@ return (function()
                 not canvasChanged then
                 return
             end
-            FourRDiag("ESPV2_RESTART",
+            FourRDiag(_4rs("\021\080\070\069\067\039\074\071\080\070\065\084\071\065"),
                       string.format(
-                          "chain=%s render=%s canvas=%s changed=%s live=%s cached=%s players=%d",
+                          _4rs("\102\005\014\007\015\008\091\067\021\070\020\003\008\002\003\020\091\067\021\070\005\007\008\016\007\021\091\067\021\070\005\014\007\008\001\003\002\091\067\021\070\010\015\016\003\091\067\021\070\005\007\005\014\003\002\091\067\021\070\022\010\007\031\003\020\021\091\067\002"),
                           tostring(chainHealthy), tostring(renderHealthy),
                           tostring(canvasHealthy), tostring(canvasChanged), tostring(live),
                           tostring(V2.canvas), tonumber(V2.playerCount) or 0),
@@ -31993,7 +31944,7 @@ return (function()
     
     
     pcall(function()
-        if EventSystem and type(EventSystem.registEvent) == "function" and
+        if EventSystem and type(EventSystem.registEvent) == _4rs("\204\170\185\162\175\184\165\163\162") and
             EVENTID_TDM_ONPLAYER_RESPAWN then
             EventSystem:registEvent(EVENTTYPE_INGAME_NORMAL,
                                     EVENTID_TDM_ONPLAYER_RESPAWN,
@@ -32063,7 +32014,7 @@ return (function()
     
     local startOk, startResult = pcall(_G.FourRPayloadStart)
     if not startOk then
-        Notify("Payload startup failed: " .. tostring(startResult))
+        Notify(_4rs("\208\128\177\169\188\191\177\180\240\163\164\177\162\164\165\160\240\182\177\185\188\181\180\234\240") .. tostring(startResult))
     end
 
     
@@ -32104,16 +32055,16 @@ return (function()
                 end
             end)
         end
-        if type(BF.GetProfile) ~= "function" then
+        if type(BF.GetProfile) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
             BF.GetProfile = function() return _frAvatar, _frFrame end
         end
-        if type(BF.SetAvatar) ~= "function" then
+        if type(BF.SetAvatar) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
             BF.SetAvatar = function(id)
                 _frAvatar = tonumber(id) or 0
                 applyFakeAvatarFrame()
             end
         end
-        if type(BF.SetAvatarBox) ~= "function" then
+        if type(BF.SetAvatarBox) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
             BF.SetAvatarBox = function(id)
                 _frFrame = tonumber(id) or 0
                 applyFakeAvatarFrame()
@@ -32410,8 +32361,8 @@ local AVATAR_IDS = {
     end
 
     local function hookAvatar()
-        local ok, sys = pcall(require, "client.slua.logic.roleInfo.logic_roleInfo_Avatar")
-        if not ok or type(sys) ~= "table" then return false end
+        local ok, sys = pcall(require, _4rs("\243\144\159\154\150\157\135\221\128\159\134\146\221\159\156\148\154\144\221\129\156\159\150\186\157\149\156\221\159\156\148\154\144\172\129\156\159\150\186\157\149\156\172\178\133\146\135\146\129"))
+        if not ok or type(sys) ~= _4rs("\061\073\092\095\081\088") then return false end
         if sys._FourRPickerHooked then return true end
         sys._FourRPickerHooked = true
 
@@ -32421,7 +32372,7 @@ local AVATAR_IDS = {
             origRsp(err, list, url)
             if err == 0 then
                 mergeAvatars(sys)
-                post("EVENTTYPE_ROLEINFO", "EVENTID_ROLEINFO_UPDATE_HEAD_INFO", DataMgr.roleData.headIconUrl)
+                post(_4rs("\093\024\011\024\019\009\009\004\013\024\002\015\018\017\024\020\019\027\018"), _4rs("\172\233\250\233\226\248\229\232\243\254\227\224\233\229\226\234\227\243\249\252\232\237\248\233\243\228\233\237\232\243\229\226\234\227"), DataMgr.roleData.headIconUrl)
             end
         end
 
@@ -32431,8 +32382,8 @@ local AVATAR_IDS = {
             if id and INJ_A[tostring(id)] then
                 BF.SetAvatar(id)
                 pcall(function() DataMgr.UpdateHeadIconUrl(tostring(id)) end)
-                post("EVENTTYPE_ROLEINFO", "EVENTID_ROLEINFO_UPDATE_USE_AVATAR")
-                post("EVENTTYPE_LOBBY", "EVENTID_UPDATE_LOBBY_AVATAR")
+                post(_4rs("\093\024\011\024\019\009\009\004\013\024\002\015\018\017\024\020\019\027\018"), _4rs("\013\072\091\072\067\089\068\073\082\095\066\065\072\068\067\075\066\082\088\093\073\076\089\072\082\088\094\072\082\076\091\076\089\076\095"))
+                post(_4rs("\100\033\050\033\042\048\048\061\052\033\059\040\043\038\038\061"), _4rs("\179\246\229\246\253\231\250\247\236\230\227\247\242\231\246\236\255\252\241\241\234\236\242\229\242\231\242\225"))
                 return
             end
             return origSend(item_url)
@@ -32443,8 +32394,8 @@ local AVATAR_IDS = {
     end
 
     local function hookFrame()
-        local ok, sys = pcall(require, "client.slua.logic.roleInfo.logic_RoleInfoAvatarFrame")
-        if not ok or type(sys) ~= "table" then return false end
+        local ok, sys = pcall(require, _4rs("\056\091\084\081\093\086\076\022\075\084\077\089\022\084\087\095\081\091\022\074\087\084\093\113\086\094\087\022\084\087\095\081\091\103\106\087\084\093\113\086\094\087\121\078\089\076\089\074\126\074\089\085\093"))
+        if not ok or type(sys) ~= _4rs("\061\073\092\095\081\088") then return false end
         if sys._FourRPickerHooked then return true end
         sys._FourRPickerHooked = true
 
@@ -32454,7 +32405,7 @@ local AVATAR_IDS = {
             origRsp(err, list, cur)
             if err == 0 then
                 mergeFrames(sys)
-                post("EVENTTYPE_ROLEINFO", "EVENTID_ROLEINFO_UPDATE_AVATAR_FRAME_INFO")
+                post(_4rs("\093\024\011\024\019\009\009\004\013\024\002\015\018\017\024\020\019\027\018"), _4rs("\106\047\060\047\036\062\035\046\053\056\037\038\047\035\036\044\037\053\063\058\046\043\062\047\053\043\060\043\062\043\056\053\044\056\043\039\047\053\035\036\044\037"))
             end
         end
 
@@ -32464,8 +32415,8 @@ local AVATAR_IDS = {
             if id and INJ_F[id] then
                 BF.SetAvatarBox(id)
                 pcall(function() sys.UpdateCurAvatarBoxID(id) end)
-                post("EVENTTYPE_ROLEINFO", "EVENTID_ROLEINFO_UPDATE_AVATAR_FRAME_INFO")
-                post("EVENTTYPE_LOBBY", "EVENTID_UPDATE_LOBBY_AVATAR")
+                post(_4rs("\093\024\011\024\019\009\009\004\013\024\002\015\018\017\024\020\019\027\018"), _4rs("\106\047\060\047\036\062\035\046\053\056\037\038\047\035\036\044\037\053\063\058\046\043\062\047\053\043\060\043\062\043\056\053\044\056\043\039\047\053\035\036\044\037"))
+                post(_4rs("\100\033\050\033\042\048\048\061\052\033\059\040\043\038\038\061"), _4rs("\179\246\229\246\253\231\250\247\236\230\227\247\242\231\246\236\255\252\241\241\234\236\242\229\242\231\242\225"))
                 return
             end
             return origChange(item_id)
@@ -32483,14 +32434,14 @@ local AVATAR_IDS = {
 
 
     local okAF, resAF = pcall(hookAll)
-    if not okAF then FourRDiag("AvatarFrame", tostring(resAF), 10) end
+    if not okAF then FourRDiag(_4rs("\135\198\241\230\243\230\245\193\245\230\234\226"), tostring(resAF), 10) end
     if not okAF or not resAF then
         for _, sec in ipairs({ 3.0, 8.0, 20.0 }) do
             pcall(function()
                 F.later(sec, function()
                     local ok2, res2 = pcall(hookAll)
                     if not ok2 then
-                        FourRDiag("AvatarFrame", tostring(res2), 10)
+                        FourRDiag(_4rs("\135\198\241\230\243\230\245\193\245\230\234\226"), tostring(res2), 10)
                     end
                 end)
             end)
@@ -32524,15 +32475,15 @@ do
     end)
 
     local function isComplex(cfgRow)
-        local ty = type(cfgRow) == "table" and tonumber(cfgRow.AliasType) or 0
+        local ty = type(cfgRow) == _4rs("\061\073\092\095\081\088") and tonumber(cfgRow.AliasType) or 0
         return ty == 5 or ty == 6 or ty == 7 or ty == 8
     end
 
 
     local function injectAll(list)
         local injected = {}
-        local okc, cfg = pcall(function() return CDataTable.GetTable("AliasCfg") end)
-        if okc and type(cfg) == "table" then
+        local okc, cfg = pcall(function() return CDataTable.GetTable(_4rs("\171\234\199\194\202\216\232\205\204")) end)
+        if okc and type(cfg) == _4rs("\061\073\092\095\081\088") then
             for k, row in pairs(cfg) do
                 if list[k] == nil then
                     list[k] = { state = 1, rank = 0, rank_id = 0, nation = "", expire_ts = 0,
@@ -32542,7 +32493,7 @@ do
             end
         end
         for _, v in pairs(list) do
-            if type(v) == "table" then
+            if type(v) == _4rs("\061\073\092\095\081\088") then
                 if (tonumber(v.state) or 0) == 0 then
                     v.state = 1
                     v.rank = v.rank or 0
@@ -32556,7 +32507,7 @@ do
         end
         if T.use ~= 0 then
             for k, v in pairs(list) do
-                if type(v) == "table" and v.state == 2 and tonumber(k) ~= T.use then v.state = 1 end
+                if type(v) == _4rs("\061\073\092\095\081\088") and v.state == 2 and tonumber(k) ~= T.use then v.state = 1 end
             end
             local e = list[T.use] or list[tostring(T.use)]
             if e then e.state = 2 end
@@ -32573,15 +32524,15 @@ do
     end
 
     local function hookTitle()
-        local ok, S = pcall(require, "client.slua.logic.roleInfo.logic_roleinfo_title")
-        if not ok or type(S) ~= "table" then return false end
+        local ok, S = pcall(require, _4rs("\108\015\000\005\009\002\024\066\031\000\025\013\066\000\003\011\005\015\066\030\003\000\009\037\002\010\003\066\000\003\011\005\015\051\030\003\000\009\005\002\010\003\051\024\005\024\000\009"))
+        if not ok or type(S) ~= _4rs("\061\073\092\095\081\088") then return false end
         if S._FourRTitleHooked then return true end
         local orig = S.alias_list_res
-        if type(orig) ~= "function" then return false end
+        if type(orig) ~= _4rs("\204\170\185\162\175\184\165\163\162") then return false end
         S._FourRTitleHooked = true
 
         S.alias_list_res = function(res, list, red_point, alias)
-            if type(list) ~= "table" then return orig(res, list, red_point, alias) end
+            if type(list) ~= _4rs("\061\073\092\095\081\088") then return orig(res, list, red_point, alias) end
             local inj = injectAll(list)
             if pcall(orig, res, list, red_point, alias) then return end
             for k, complex in pairs(inj) do if complex then list[k] = nil end end
@@ -32594,7 +32545,7 @@ do
         S.change_alias_req = function(id, state)
             local nid = tonumber(id)
             local list = S.alias_list_info
-            local cur = type(list) == "table" and nid and (list[id] or list[nid])
+            local cur = type(list) == _4rs("\061\073\092\095\081\088") and nid and (list[id] or list[nid])
             if cur then
                 if cur.state == 2 then
                     T.use = 0
@@ -32606,8 +32557,8 @@ do
                 pcall(injectAll, list)
                 S.newCheckId = nid
                 pcall(S.initAliasInfo)
-                post("EVENTTYPE_LOBBY_SOCIAL", "EVENTID_LOBBY_SOCIAL_ALIAS_LIST")
-                post("EVENTTYPE_LOBBY_SOCIAL", "EVENTID_LOBBY_SOCIAL_GOT_ALIAS_DATA")
+                post(_4rs("\210\151\132\151\156\134\134\139\130\151\141\158\157\144\144\139\141\129\157\145\155\147\158"), _4rs("\096\037\054\037\046\052\041\036\063\044\047\034\034\057\063\051\047\035\041\033\044\063\033\044\041\033\051\063\044\041\051\052"))
+                post(_4rs("\210\151\132\151\156\134\134\139\130\151\141\158\157\144\144\139\141\129\157\145\155\147\158"), _4rs("\065\004\023\004\015\021\008\005\030\013\014\003\003\024\030\018\014\002\008\000\013\030\006\014\021\030\000\013\008\000\018\030\005\000\021\000"))
                 pcall(function() if ShowNotice then ShowNotice(49951) end end)
                 return
             end
@@ -32619,10 +32570,10 @@ do
     end
 
     local function hookShow()
-        local ok, CH = pcall(require, "client.network.Protocol.CharacterHandler")
-        if not ok or type(CH) ~= "table" then return false end
+        local ok, CH = pcall(require, _4rs("\097\002\013\008\004\015\021\079\015\004\021\022\014\019\010\079\049\019\014\021\014\002\014\013\079\034\009\000\019\000\002\021\004\019\041\000\015\005\013\004\019"))
+        if not ok or type(CH) ~= _4rs("\061\073\092\095\081\088") then return false end
         if CH._FourRShowHooked then return true end
-        if type(CH.send_get_show_alias_req) ~= "function" or type(CH.send_set_show_alias_req) ~= "function" then
+        if type(CH.send_get_show_alias_req) ~= _4rs("\204\170\185\162\175\184\165\163\162") or type(CH.send_set_show_alias_req) ~= _4rs("\204\170\185\162\175\184\165\163\162") then
             return false
         end
         CH._FourRShowHooked = true
@@ -32645,7 +32596,7 @@ do
         end
 
         CH.send_set_show_alias_req = function(tbl, ...)
-            if type(tbl) ~= "table" then return origSet(tbl, ...) end
+            if type(tbl) ~= _4rs("\061\073\092\095\081\088") then return origSet(tbl, ...) end
             T.show = {}
             for order, id in pairs(tbl) do
                 local nid, no = tonumber(id), tonumber(order)
@@ -32665,14 +32616,14 @@ do
     end
 
     local okTi, resTi = pcall(hookAllTitle)
-    if not okTi then FourRDiag("Titles", tostring(resTi), 10) end
+    if not okTi then FourRDiag(_4rs("\126\042\023\010\018\027\013"), tostring(resTi), 10) end
     if not okTi or not resTi then
         for _, sec in ipairs({ 3.0, 8.0, 20.0, 40.0 }) do
             pcall(function()
                 F.later(sec, function()
                     local ok2, res2 = pcall(hookAllTitle)
                     if not ok2 then
-                        FourRDiag("Titles", tostring(res2), 10)
+                        FourRDiag(_4rs("\126\042\023\010\018\027\013"), tostring(res2), 10)
                     end
                 end)
             end)
